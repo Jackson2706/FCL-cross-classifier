@@ -1,0 +1,56 @@
+schema_version: 1
+family_order: [E1, E2, E3, E4, E5, E6, E7]
+
+common_overrides:
+  local_learning_rate: 0.01
+  times: 1
+  prev: 0
+
+families:
+  E1:
+    enabled: true
+    base_config: configs/fedrua_paper.yaml
+    seeds: [0, 1, 2, 3, 4]
+    preliminary: false
+    variants:
+      full:
+        # Spec variants 1, 5, and 8 are identical under the paper defaults.
+        aliases: [uncertainty_aware, density_gated_fgsm]
+        overrides: {}
+      bn_only:
+        overrides:
+          generator_distillation: true
+          oh: 0.0
+          kd_weight: 0.0
+          reliability_mode: none
+          singleton_reliability: {mode: disabled}
+          boundary_mode: none
+      bn_cls:
+        overrides:
+          generator_distillation: true
+          oh: 1.0
+          kd_weight: 0.0
+          reliability_mode: none
+          singleton_reliability: {mode: disabled}
+          boundary_mode: none
+      uniform_weight:
+        overrides:
+          generator_distillation: true
+          oh: 1.0
+          kd_weight: 0.5
+          reliability_mode: none
+          singleton_reliability: {mode: disabled}
+          boundary_mode: none
+      no_adv:
+        overrides:
+          boundary_mode: none
+      ungated_fgsm:
+        overrides:
+          density_gate_mode: all
+
+  E2: {enabled: false, note: "scope TBD, not yet designed"}
+  E3: {enabled: false, note: "scope TBD, not yet designed"}
+  E4: {enabled: false, note: "scope TBD, not yet designed"}
+  E5: {enabled: false, note: "scope TBD, not yet designed"}
+  E6: {enabled: false, note: "scope TBD, not yet designed"}
+  E7: {enabled: false, note: "scope TBD, not yet designed"}

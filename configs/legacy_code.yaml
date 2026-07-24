@@ -59,6 +59,8 @@ client_dropout_rate: 0.0
 partial_participation_rate: 1.0
 task_schedule_seed: 0
 reliability_mode: none
+singleton_reliability:
+  mode: disabled
 boundary_mode: none
 robustness_mode: none
 model_heterogeneity: false

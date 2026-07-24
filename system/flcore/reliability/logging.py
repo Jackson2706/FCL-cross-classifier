@@ -21,6 +21,8 @@ class ReliabilityLogger:
     def add_batch(
         self, weights, labels, source_clients, correct, missing_signals=(),
         density_gate=None, density_distance=None, density_tau=None,
+        singleton_mask=None, singleton_mode="disabled",
+        singleton_expert_available=None,
     ):
         try:
             batch = {
@@ -29,7 +31,13 @@ class ReliabilityLogger:
                 "source_clients": source_clients.detach().cpu().long(),
                 "correct": correct.detach().cpu().bool(),
                 "missing_signals": list(missing_signals),
+                "singleton_mode": str(singleton_mode),
             }
+            if singleton_mask is not None:
+                batch["singleton_mask"] = singleton_mask.detach().cpu().bool()
+                batch["singleton_expert_available"] = (
+                    singleton_expert_available.detach().cpu().bool()
+                )
             if density_gate is not None:
                 batch["density_gate"] = density_gate.detach().cpu().bool()
                 batch["density_distance"] = density_distance.detach().cpu().float()
@@ -95,6 +103,28 @@ class ReliabilityLogger:
                 },
                 "missing_signals": missing,
             }
+            singleton_batches = [
+                batch for batch in self._batches if "singleton_mask" in batch
+            ]
+            if singleton_batches:
+                singleton_mask = torch.cat([
+                    batch["singleton_mask"] for batch in singleton_batches
+                ])
+                available = torch.cat([
+                    batch["singleton_expert_available"]
+                    for batch in singleton_batches
+                ])
+                unavailable = singleton_mask & ~available
+                record["singleton_reliability"] = {
+                    "mode": singleton_batches[0]["singleton_mode"],
+                    "samples": int(singleton_mask.sum()),
+                    "expert_available": int((singleton_mask & available).sum()),
+                    "expert_unavailable": int(unavailable.sum()),
+                    "mean_weight": (
+                        float(weights[singleton_mask].mean())
+                        if singleton_mask.any() else None
+                    ),
+                }
             gated_batches = [batch for batch in self._batches if "density_gate" in batch]
             if gated_batches:
                 gates = torch.cat([batch["density_gate"] for batch in gated_batches])

@@ -82,6 +82,8 @@ reliability_trust_floor: 0.25
 reliability_accept_threshold: 0.05
 calibration_temperature: 1.0
 ece_bins: 15
+singleton_reliability:
+  mode: entropy_bn_trust
 
 # Safe journal defaults. Async and other later-phase modules remain disabled.
 async_mode: false

@@ -24,7 +24,8 @@ class ReliabilityScorer:
 
     MODES = {
         "none", "entropy", "mutual_information", "bn_realism",
-        "trust_only", "multi_signal", "calibrated", "oracle_debug",
+        "trust_only", "entropy_bn", "entropy_bn_trust",
+        "multi_signal", "calibrated", "oracle_debug",
     }
 
     def __init__(self, mode="none", **cfg):
@@ -105,7 +106,10 @@ class ReliabilityScorer:
         if logits_or_ensemble is not None:
             logits = self._stack_logits(logits_or_ensemble).to(dtype=reference.dtype)
 
-        if self.mode in {"entropy", "multi_signal", "calibrated"}:
+        if self.mode in {
+            "entropy", "entropy_bn", "entropy_bn_trust",
+            "multi_signal", "calibrated",
+        }:
             if logits is None:
                 entropy_factor = torch.ones(batch_size, device=reference.device)
                 self.last_missing_signals.append("entropy")
@@ -129,7 +133,10 @@ class ReliabilityScorer:
             uncertainty = (predictive_entropy - expected_entropy).clamp_min(0.0)
             return torch.exp(-self.beta * uncertainty).clamp(0.0, 1.0).detach()
 
-        if self.mode in {"bn_realism", "multi_signal", "calibrated"}:
+        if self.mode in {
+            "bn_realism", "entropy_bn", "entropy_bn_trust",
+            "multi_signal", "calibrated",
+        }:
             if bn_distance is None:
                 bn_factor = torch.ones(batch_size, device=reference.device)
                 self.last_missing_signals.append("bn_distance")
@@ -144,7 +151,9 @@ class ReliabilityScorer:
             if self.mode == "bn_realism":
                 return bn_factor.clamp(0.0, 1.0).detach()
 
-        if self.mode in {"trust_only", "multi_signal", "calibrated"}:
+        if self.mode in {
+            "trust_only", "entropy_bn_trust", "multi_signal", "calibrated",
+        }:
             if trust is None:
                 trust_factor = torch.ones(batch_size, device=reference.device)
                 self.last_missing_signals.append("trust")
@@ -157,7 +166,9 @@ class ReliabilityScorer:
             if self.mode == "trust_only":
                 return trust_factor.detach()
 
-        if self.mode in {"multi_signal", "calibrated"}:
+        if self.mode in {"entropy_bn", "entropy_bn_trust", "multi_signal", "calibrated"}:
+            if self.mode == "entropy_bn":
+                return (entropy_factor * bn_factor).clamp(0.0, 1.0).detach()
             return (entropy_factor * bn_factor * trust_factor).clamp(0.0, 1.0).detach()
 
         if targets is None or logits is None:

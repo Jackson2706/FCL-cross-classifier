@@ -46,6 +46,11 @@ reliability_trust_floor: 0.0
 reliability_accept_threshold: 0.0
 calibration_temperature: 1.0
 ece_bins: 15
+# Historical sole-expert weighting for homogeneous generator/classifier replay.
+# Disabled is a strict legacy pass-through. Heterogeneous distillation aggregation
+# does not use this policy.
+singleton_reliability:
+  mode: disabled
 # Optional development/smoke cap per client and task; null evaluates all samples.
 ece_max_batches: null
 

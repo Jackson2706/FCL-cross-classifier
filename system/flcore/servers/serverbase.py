@@ -23,6 +23,7 @@ from flcore.metrics.backward_transfer import metric_backward_transfer
 from flcore.scheduler.task_scheduler import ASYNC_CONFIG_DEFAULTS
 from flcore.scheduler.consolidation import CONSOLIDATION_CONFIG_DEFAULTS
 from flcore.reliability.scorer import RELIABILITY_CONFIG_DEFAULTS
+from flcore.reliability.singleton import SINGLETON_RELIABILITY_MODES
 from flcore.boundary.attacks import BOUNDARY_CONFIG_DEFAULTS
 from flcore.robustness.scenarios import ROBUSTNESS_CONFIG_DEFAULTS
 from flcore.hetero.metrics import (
@@ -110,6 +111,16 @@ class Server(object):
             key: getattr(args, key, default)
             for key, default in RELIABILITY_CONFIG_DEFAULTS.items()
         }
+        singleton_cfg = getattr(args, "singleton_reliability", {}) or {}
+        if not isinstance(singleton_cfg, dict):
+            raise ValueError("singleton_reliability must be a mapping")
+        singleton_mode = str(singleton_cfg.get("mode", "disabled")).lower()
+        if singleton_mode not in SINGLETON_RELIABILITY_MODES:
+            raise ValueError(
+                "singleton_reliability.mode must be one of: "
+                + ", ".join(sorted(SINGLETON_RELIABILITY_MODES))
+            )
+        self.singleton_reliability_config = {"mode": singleton_mode}
         self.boundary_config = {
             key: getattr(args, key, default)
             for key, default in BOUNDARY_CONFIG_DEFAULTS.items()
@@ -179,6 +190,9 @@ class Server(object):
             # Old JSON configs omit these fields; persist their effective defaults.
             resolved.update(self.async_config)
             resolved.update(self.reliability_config)
+            resolved["singleton_reliability"] = dict(
+                self.singleton_reliability_config
+            )
             resolved.update(self.boundary_config)
             resolved.update(self.robustness_config)
             if self.heterogeneity_config.enabled:
@@ -289,6 +303,20 @@ class Server(object):
                         "ece": calibration.get("ece") if calibration else None,
                         "latest_calibration": calibration,
                     })
+            singleton_history = getattr(
+                self, "singleton_reliability_history", None
+            )
+            if singleton_history is not None:
+                summary["singleton_reliability"] = {
+                    "mode": self.singleton_reliability_config["mode"],
+                    "latest_snapshot": (
+                        singleton_history[-1] if singleton_history else None
+                    ),
+                    "boundary_history": list(singleton_history),
+                    "unavailable_samples": int(getattr(
+                        self, "singleton_unavailable_count", 0
+                    )),
+                }
             boundary = getattr(self, "boundary_metrics", None)
             if boundary:
                 boundary_summary = dict(boundary)

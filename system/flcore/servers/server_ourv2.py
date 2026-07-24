@@ -38,6 +38,7 @@ from flcore.reliability.objectives import (
 )
 from flcore.reliability.scorer import ReliabilityScorer
 from flcore.reliability.signals import bn_feature_distance
+from flcore.reliability.singleton import singleton_owners
 from flcore.robustness.privacy import (
     membership_inference_proxy,
     memorization_summary,
@@ -287,13 +288,32 @@ class OursV2(Server):
         self.reliability_scorer = ReliabilityScorer(
             reliability_cfg["reliability_mode"], **reliability_cfg
         )
+        self.singleton_reliability_mode = self.singleton_reliability_config["mode"]
+        singleton_scorer_mode = (
+            "none" if self.singleton_reliability_mode in {"disabled", "uniform"}
+            else self.singleton_reliability_mode
+        )
+        self.singleton_reliability_scorer = ReliabilityScorer(
+            singleton_scorer_mode, **reliability_cfg
+        )
+        self.singleton_class_owners = {}
+        self.singleton_reliability_history = (
+            [] if self.singleton_reliability_mode != "disabled" else None
+        )
+        self.singleton_unavailable_count = 0
+        # Singleton routing is intentionally limited to the homogeneous generator
+        # and classifier paths below. Heterogeneous _distillation_weights() modes
+        # are out of scope and must not inherit this ownership policy.
         self.reliability_logger = (
             ReliabilityLogger(
                 self.save_folder,
                 reliability_cfg["reliability_accept_threshold"],
             )
             if self.offlog
-            and str(reliability_cfg["reliability_mode"]).lower() != "none"
+            and (
+                str(reliability_cfg["reliability_mode"]).lower() != "none"
+                or self.singleton_reliability_mode != "disabled"
+            )
             else None
         )
         self.boundary_mode = str(self.boundary_config["boundary_mode"]).lower()
@@ -548,6 +568,8 @@ class OursV2(Server):
                     self.send_models()
                 self.eval(task=task, glob_iter=global_round, flag="global")
 
+            self._refresh_singleton_class_owners(task)
+
             # --- NEW: Filter anomalous client classifiers BEFORE Coplay ---
             if getattr(self.args, 'use_filter', True):
                 self.filter_anomalous_clients()
@@ -697,6 +719,12 @@ class OursV2(Server):
                 f"{event.trigger}; clients={list(event.participating_client_ids)}, "
                 f"missing={list(event.missing_client_ids)}."
             )
+            if getattr(
+                self, "singleton_reliability_mode", "disabled"
+            ) != "disabled":
+                OursV2._refresh_singleton_class_owners(
+                    self, event.boundary_k, global_round=global_round
+                )
             previous_client_info = self.client_info_dict
             self.client_info_dict = {
                 snapshot.client_id: {
@@ -740,6 +768,32 @@ class OursV2(Server):
                 task=event.boundary_k, glob_iter=global_round
             )
             self._write_metrics_summary()
+
+    def _refresh_singleton_class_owners(self, boundary, global_round=None):
+        """Snapshot full-federation historical ownership once per consolidation."""
+
+        if self.singleton_reliability_mode == "disabled":
+            return
+        self.singleton_class_owners = singleton_owners(self.clients)
+        snapshot = {
+            "boundary": int(boundary),
+            "global_round": (
+                int(global_round) if global_round is not None else None
+            ),
+            "owners": {
+                str(class_id): int(client_id)
+                for class_id, client_id in self.singleton_class_owners.items()
+            },
+        }
+        self.singleton_reliability_history.append(snapshot)
+        pairs = [
+            f"class={class_id}:owner={client_id}"
+            for class_id, client_id in self.singleton_class_owners.items()
+        ]
+        print(
+            "[Singleton Reliability] "
+            f"boundary={boundary} owners=[{', '.join(pairs)}]"
+        )
 
     def _receive_async_models(self):
         """Accept only fresh uploads and renormalize sample weights over them."""
@@ -900,7 +954,9 @@ class OursV2(Server):
                 teacher_classes = torch.as_tensor(
                     list(info["label"]), device=labels.device, dtype=labels.dtype
                 )
-                mask = torch.isin(labels, teacher_classes)
+                mask = self._teacher_routing_mask(
+                    labels, teacher_classes, client_id
+                )
                 if mask.sum() > 0:
                     valid_t += 1
                     relevant_imgs = gen_imgs[mask]
@@ -939,6 +995,12 @@ class OursV2(Server):
                             targets=relevant_labels,
                             bn_distance=bn_distance,
                             trust=trust,
+                        )
+                        weights, _, _, _ = self._apply_singleton_reliability(
+                            relevant_imgs,
+                            relevant_labels,
+                            weights,
+                            torch.full_like(relevant_labels, int(client_id)),
                         )
 
                     total_cls += weighted_classification_loss(
@@ -1013,6 +1075,75 @@ class OursV2(Server):
 
     def get_bn_loss(self, teacher_model, gen_imgs):
         return bn_feature_distance(teacher_model, gen_imgs, per_sample=False)
+
+    def _singleton_routing_masks(self, labels):
+        singleton_mask = torch.zeros_like(labels, dtype=torch.bool)
+        available = torch.zeros_like(labels, dtype=torch.bool)
+        owner_ids = torch.full_like(labels, -1)
+        if self.singleton_reliability_mode == "disabled":
+            return singleton_mask, available, owner_ids
+        for class_id, client_id in self.singleton_class_owners.items():
+            mask = labels == class_id
+            singleton_mask |= mask
+            owner_ids[mask] = int(client_id)
+            if client_id in self.client_info_dict:
+                available |= mask
+        return singleton_mask, available, owner_ids
+
+    def _teacher_routing_mask(self, labels, teacher_classes, client_id):
+        """Keep ordinary routing except where an available sole expert is forced."""
+
+        mask = torch.isin(labels, teacher_classes)
+        singleton_mask, available, owner_ids = self._singleton_routing_masks(labels)
+        forced_elsewhere = singleton_mask & available & owner_ids.ne(int(client_id))
+        forced_here = singleton_mask & available & owner_ids.eq(int(client_id))
+        return (mask & ~forced_elsewhere) | forced_here
+
+    def _apply_singleton_reliability(
+        self, imgs, labels, ordinary_weights, ordinary_source_ids
+    ):
+        """Override only available singleton samples; preserve all other weights."""
+
+        singleton_mask, available, owner_ids = self._singleton_routing_masks(labels)
+        weights = ordinary_weights.clone()
+        source_ids = ordinary_source_ids.clone()
+        unavailable = singleton_mask & ~available
+        self.singleton_unavailable_count += int(unavailable.sum())
+        if self.singleton_reliability_mode == "disabled":
+            return weights, source_ids, singleton_mask, available
+
+        for owner_id in torch.unique(owner_ids[available]).tolist():
+            mask = available & owner_ids.eq(owner_id)
+            teacher = self.client_info_dict[owner_id]["model"].eval().to(self.device)
+            with torch.no_grad():
+                teacher_logits = self.robustness_scenario.teacher_logits(
+                    owner_id, teacher(imgs[mask]), labels[mask]
+                )
+                if self.singleton_reliability_mode == "uniform":
+                    singleton_weights = torch.ones_like(
+                        labels[mask], dtype=ordinary_weights.dtype
+                    )
+                else:
+                    bn_distance = None
+                    if self.singleton_reliability_mode in {
+                        "entropy_bn", "entropy_bn_trust"
+                    }:
+                        bn_distance = bn_feature_distance(
+                            teacher, imgs[mask], per_sample=True
+                        )
+                    trust = imgs.new_full(
+                        (int(mask.sum()),),
+                        self.client_trust.get(owner_id, 1.0),
+                    )
+                    singleton_weights = self.singleton_reliability_scorer.score(
+                        teacher_logits,
+                        targets=labels[mask],
+                        bn_distance=bn_distance,
+                        trust=trust,
+                    )
+            weights[mask] = singleton_weights
+            source_ids[mask] = int(owner_id)
+        return weights, source_ids, singleton_mask, available
 
     def _reliability_teacher_signals(self, imgs, labels, require_bn=False):
         """Return ensemble logits, source IDs, source trust, and source BN distance."""
@@ -1098,28 +1229,48 @@ class OursV2(Server):
             else:
                 logits = self.global_model(imgs)
 
-            if self.reliability_scorer.mode == "none":
+            singleton_mask = torch.zeros_like(batch_labels, dtype=torch.bool)
+            singleton_available = torch.zeros_like(batch_labels, dtype=torch.bool)
+            if (
+                self.reliability_scorer.mode == "none"
+                and self.singleton_reliability_mode == "disabled"
+            ):
                 # Compatibility contract: this is the exact historical objective.
                 loss = self.KD_loss(logits, batch_labels, T=2.0)
                 weights = torch.ones_like(batch_labels, dtype=logits.dtype)
                 source_ids = torch.full_like(batch_labels, -1)
             else:
                 with torch.no_grad():
-                    ensemble, source_ids, trust, bn_distance = (
-                        self._reliability_teacher_signals(imgs, batch_labels)
-                    )
-                    use_teacher_ensemble = self.reliability_scorer.mode in {
-                        "entropy", "mutual_information", "multi_signal", "calibrated"
-                    }
-                    score_logits = (
-                        ensemble if use_teacher_ensemble and ensemble is not None
-                        else logits.detach()
-                    )
-                    weights = self.reliability_scorer.score(
-                        score_logits,
-                        targets=batch_labels,
-                        bn_distance=bn_distance,
-                        trust=trust,
+                    if self.reliability_scorer.mode == "none":
+                        self._update_client_trust()
+                        weights = torch.ones_like(
+                            batch_labels, dtype=logits.dtype
+                        )
+                        source_ids = torch.full_like(batch_labels, -1)
+                    else:
+                        ensemble, source_ids, trust, bn_distance = (
+                            self._reliability_teacher_signals(imgs, batch_labels)
+                        )
+                        use_teacher_ensemble = self.reliability_scorer.mode in {
+                            "entropy", "mutual_information",
+                            "multi_signal", "calibrated",
+                        }
+                        score_logits = (
+                            ensemble
+                            if use_teacher_ensemble and ensemble is not None
+                            else logits.detach()
+                        )
+                        weights = self.reliability_scorer.score(
+                            score_logits,
+                            targets=batch_labels,
+                            bn_distance=bn_distance,
+                            trust=trust,
+                        )
+                    (
+                        weights, source_ids,
+                        singleton_mask, singleton_available,
+                    ) = self._apply_singleton_reliability(
+                        imgs, batch_labels, weights, source_ids
                     )
                 kd = float(getattr(self.args, "kd", 0.5))
                 temperature = 1.0 / kd if kd > 0.0 else 2.0
@@ -1187,6 +1338,15 @@ class OursV2(Server):
                 self._boundary_regularizer_batches.append(float(regularizer.detach()))
 
             if self.reliability_logger is not None:
+                # Correctness is the existing synthetic-label proxy from the
+                # global classifier, not a true held-out oracle classifier.
+                singleton_log_fields = {}
+                if self.singleton_reliability_mode != "disabled":
+                    singleton_log_fields = {
+                        "singleton_mask": singleton_mask,
+                        "singleton_mode": self.singleton_reliability_mode,
+                        "singleton_expert_available": singleton_available,
+                    }
                 self.reliability_logger.add_batch(
                     weights,
                     batch_labels,
@@ -1196,6 +1356,7 @@ class OursV2(Server):
                     density_gate=density_mask,
                     density_distance=density_distance,
                     density_tau=density_threshold,
+                    **singleton_log_fields,
                 )
             loss.backward()
             self.optimizer_c.step()

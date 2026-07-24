@@ -202,6 +202,7 @@ class Server(object):
                 "generator_grad_clip",
                 float(getattr(self.args, "generator_grad_clip", 10.0)),
             )
+            resolved.setdefault("eval_checkpoint", "pre_consolidation")
             resolved.setdefault("seed", int(getattr(self.args, "seed", 0)))
 
             config_path = os.path.join(self.save_folder, "resolved_config.json")

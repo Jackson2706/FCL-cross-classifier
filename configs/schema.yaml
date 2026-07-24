@@ -26,6 +26,11 @@ wandb:
 # Asynchronous task scheduling is disabled in the legacy path. The distribution
 # value is retained as the future scheduler's default mode when async_mode is set.
 async_mode: false
+# Boundary evaluation timing. pre_consolidation preserves the legacy sequence
+# (evaluate, then broadcast); post_consolidation broadcasts first, then evaluates.
+# In heterogeneous distillation modes, post_consolidation means after clients
+# undergo client_distill(), not necessarily after an exact parameter copy.
+eval_checkpoint: pre_consolidation
 client_task_speed_distribution: fixed_groups
 max_task_lag: 0
 client_dropout_rate: 0.0

@@ -85,6 +85,7 @@ ece_bins: 15
 
 # Safe journal defaults. Async and other later-phase modules remain disabled.
 async_mode: false
+eval_checkpoint: post_consolidation
 client_task_speed_distribution: fixed_groups
 max_task_lag: 0
 client_dropout_rate: 0.0

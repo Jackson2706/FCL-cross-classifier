@@ -244,6 +244,15 @@ class ResNetGenerator(nn.Module):
 class OursV2(Server):
     def __init__(self, args, times):
         super().__init__(args, times)
+        self.eval_checkpoint = getattr(args, "eval_checkpoint", "pre_consolidation")
+        if self.eval_checkpoint not in {
+            "pre_consolidation",
+            "post_consolidation",
+        }:
+            raise ValueError(
+                "eval_checkpoint must be one of: "
+                "pre_consolidation, post_consolidation"
+            )
         self.img_size = 32 if 'cifar' in self.dataset.lower() else 224
         self.nz = 256 if 'cifar100' in self.dataset.lower() else 100
         self.generated_samples_per_class = args.generated_samples_per_class if hasattr(args, 'generated_samples_per_class') else 100
@@ -555,10 +564,24 @@ class OursV2(Server):
             self._record_calibration(task=task, global_round=global_round)
             self._record_boundary_robustness(task=task, global_round=global_round)
             self.visualize_synthetic_data(task)
-            self.eval_task(task=task, glob_iter=task, flag="global")
-            self.send_models()
+            self._evaluate_and_broadcast_boundary(task=task, glob_iter=task)
             self._write_metrics_summary()
         self._log_final_summary()
+
+    def _evaluate_and_broadcast_boundary(self, task, glob_iter):
+        """Evaluate around the boundary broadcast at the configured checkpoint.
+
+        In heterogeneous distillation modes, broadcasting performs client-side
+        ``client_distill()`` rather than an exact parameter copy, so
+        post-consolidation evaluation means after that client distillation.
+        """
+
+        if self.eval_checkpoint == "post_consolidation":
+            self.send_models()
+            self.eval_task(task=task, glob_iter=glob_iter, flag="global")
+        else:
+            self.eval_task(task=task, glob_iter=glob_iter, flag="global")
+            self.send_models()
 
     def _train_async(self):
         """Run asynchronous client clocks with completion-watermark consolidation."""
@@ -713,12 +736,9 @@ class OursV2(Server):
                 )
             finally:
                 self.client_info_dict = previous_client_info
-            self.eval_task(
-                task=event.boundary_k,
-                glob_iter=global_round,
-                flag="global",
+            self._evaluate_and_broadcast_boundary(
+                task=event.boundary_k, glob_iter=global_round
             )
-            self.send_models()
             self._write_metrics_summary()
 
     def _receive_async_models(self):

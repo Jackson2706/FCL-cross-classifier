@@ -52,6 +52,7 @@ generated_samples_per_class: 100
 
 # Journal simulation flags: disabled to preserve the current implementation.
 async_mode: false
+eval_checkpoint: pre_consolidation
 client_task_speed_distribution: fixed_groups
 max_task_lag: 0
 client_dropout_rate: 0.0

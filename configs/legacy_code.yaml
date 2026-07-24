@@ -61,6 +61,10 @@ task_schedule_seed: 0
 reliability_mode: none
 singleton_reliability:
   mode: disabled
+classifier_distillation: false
+classifier_kd_weight: null
+classifier_kd_weighting: uniform
+classifier_kd_temperature: null
 boundary_mode: none
 density_gate_mode: median
 robustness_mode: none

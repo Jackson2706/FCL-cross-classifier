@@ -58,6 +58,10 @@ ece_max_batches: null
 # kd value (0.5) when omitted; kd retains its inverse-temperature convention.
 generator_distillation: false
 kd_weight: 0.5
+classifier_distillation: false
+classifier_kd_weight: null
+classifier_kd_weighting: uniform
+classifier_kd_temperature: null
 # Enabled-path stability guard; non-positive disables clipping but still checks finiteness.
 generator_grad_clip: 10.0
 boundary_mode: none

@@ -263,6 +263,12 @@ class OursV2(Server):
         self.kd_weight = float(
             getattr(args, "kd_weight", getattr(args, "kd", 0.5))
         )
+        (
+            self.classifier_distillation,
+            self.classifier_kd_weight,
+            self.classifier_kd_weighting,
+            self.classifier_kd_temperature,
+        ) = self._resolve_classifier_kd_config(args, self.kd_weight)
         self.generator_grad_clip = float(
             getattr(args, "generator_grad_clip", 10.0)
         )
@@ -442,6 +448,38 @@ class OursV2(Server):
                 quorum=getattr(args, 'consolidation_quorum', 1.0),
             )
             self._async_last_task_upload = {}
+
+    @staticmethod
+    def _resolve_classifier_kd_config(args, kd_weight):
+        enabled = bool(getattr(args, "classifier_distillation", False))
+        configured_weight = getattr(args, "classifier_kd_weight", None)
+        weight = (
+            float(kd_weight)
+            if configured_weight is None
+            else float(configured_weight)
+        )
+        if weight < 0.0:
+            raise ValueError("classifier_kd_weight must be non-negative")
+        weighting = str(
+            getattr(args, "classifier_kd_weighting", "uniform")
+        ).lower()
+        if weighting not in {"uniform", "reliability"}:
+            raise ValueError(
+                "classifier_kd_weighting must be one of: uniform, reliability"
+            )
+        configured_temperature = getattr(
+            args, "classifier_kd_temperature", None
+        )
+        if configured_temperature is None:
+            kd = float(getattr(args, "kd", 0.5))
+            temperature = 1.0 / kd if kd > 0.0 else 2.0
+        else:
+            temperature = float(configured_temperature)
+            if temperature <= 0.0:
+                raise ValueError(
+                    "classifier_kd_temperature must be positive"
+                )
+        return enabled, weight, weighting, temperature
 
     def filter_anomalous_clients(self):
         """
@@ -1216,6 +1254,73 @@ class OursV2(Server):
                     )
         return ensemble, source_ids, trust, bn_distance
 
+    def _classifier_kd_teacher_targets(self, imgs, labels, ensemble=None):
+        """Select one class-support-eligible teacher target per valid sample."""
+
+        teacher_ids = list(self.client_info_dict)
+        batch_size = labels.numel()
+        source_ids = torch.full_like(labels, -1)
+        valid = torch.zeros(batch_size, device=labels.device, dtype=torch.bool)
+        if not teacher_ids:
+            return None, valid, source_ids
+
+        if ensemble is None:
+            teacher_logits = []
+            with torch.no_grad():
+                for client_id in teacher_ids:
+                    teacher = (
+                        self.client_info_dict[client_id]["model"]
+                        .eval()
+                        .to(self.device)
+                    )
+                    logits = teacher(imgs)
+                    teacher_logits.append(
+                        self.robustness_scenario.teacher_logits(
+                            client_id, logits, labels
+                        )
+                    )
+            ensemble = torch.stack(teacher_logits, dim=0)
+
+        support = torch.stack([
+            torch.isin(
+                labels,
+                torch.as_tensor(
+                    list(self.client_info_dict[client_id]["label"]),
+                    device=labels.device,
+                    dtype=labels.dtype,
+                ),
+            )
+            for client_id in teacher_ids
+        ])
+        target_probability = torch.softmax(
+            ensemble.detach(), dim=-1
+        ).gather(
+            2, labels.view(1, -1, 1).expand(len(teacher_ids), -1, 1)
+        ).squeeze(-1)
+        selected_index = target_probability.masked_fill(
+            ~support, -torch.inf
+        ).argmax(dim=0)
+        valid = support.any(dim=0)
+
+        # Reuse the singleton interface so KD and reliability agree on routing.
+        _, singleton_available, owner_ids = self._singleton_routing_masks(labels)
+        teacher_id_to_index = {
+            int(client_id): index for index, client_id in enumerate(teacher_ids)
+        }
+        for owner_id in torch.unique(owner_ids[singleton_available]).tolist():
+            mask = singleton_available & owner_ids.eq(owner_id)
+            selected_index[mask] = teacher_id_to_index[int(owner_id)]
+            valid[mask] = True
+
+        teacher_id_tensor = torch.tensor(
+            teacher_ids, device=labels.device, dtype=torch.long
+        )
+        source_ids[valid] = teacher_id_tensor[selected_index[valid]]
+        selected_logits = ensemble[
+            selected_index, torch.arange(batch_size, device=labels.device)
+        ].detach()
+        return selected_logits, valid, source_ids
+
     def train_global_classifier(self, seen_classes=None):
         self.global_model.train()
         self.global_generator.eval()
@@ -1239,6 +1344,9 @@ class OursV2(Server):
         num_batches = math.ceil(total_samples / batch_size)
         replay_losses = []
         adversarial_losses = []
+        classifier_kd_losses = []
+        kd_valid_samples = 0
+        kd_ineligible_samples = 0
         
         for i in range(num_batches):
             start_idx = i * batch_size
@@ -1261,6 +1369,7 @@ class OursV2(Server):
 
             singleton_mask = torch.zeros_like(batch_labels, dtype=torch.bool)
             singleton_available = torch.zeros_like(batch_labels, dtype=torch.bool)
+            ensemble = None
             if (
                 self.reliability_scorer.mode == "none"
                 and self.singleton_reliability_mode == "disabled"
@@ -1310,6 +1419,30 @@ class OursV2(Server):
                 loss = torch.mean(weights * per_sample_ce)
 
             replay_losses.append(float(loss.detach()))
+            loss_kd = logits.new_tensor(0.0)
+            if self.classifier_distillation:
+                teacher_logits, kd_valid, _ = (
+                    self._classifier_kd_teacher_targets(
+                        imgs, batch_labels, ensemble=ensemble
+                    )
+                )
+                valid_count = int(kd_valid.sum())
+                kd_valid_samples += valid_count
+                kd_ineligible_samples += current_batch_size - valid_count
+                if valid_count:
+                    kd_weights = (
+                        torch.ones_like(weights[kd_valid])
+                        if self.classifier_kd_weighting == "uniform"
+                        else weights[kd_valid]
+                    )
+                    loss_kd = weighted_kl_distillation_loss(
+                        teacher_logits[kd_valid],
+                        logits[kd_valid],
+                        kd_weights,
+                        self.classifier_kd_temperature,
+                    )
+                    loss = loss + self.classifier_kd_weight * loss_kd
+                classifier_kd_losses.append(float(loss_kd.detach()))
 
             density_mask = density_distance = density_threshold = None
             if self.boundary_mode in {"fgsm", "pgd_light"}:
@@ -1397,6 +1530,31 @@ class OursV2(Server):
             "loss_replay": float(np.mean(replay_losses)) if replay_losses else None,
             "loss_adv": float(np.mean(adversarial_losses)) if adversarial_losses else None,
         }
+
+        if self.classifier_distillation:
+            self.last_classifier_losses.update({
+                "loss_hard": (
+                    float(np.mean(replay_losses)) if replay_losses else None
+                ),
+                "loss_kd": (
+                    float(np.mean(classifier_kd_losses))
+                    if classifier_kd_losses else None
+                ),
+                "kd_valid_samples": kd_valid_samples,
+                "kd_ineligible_samples": kd_ineligible_samples,
+                "classifier_kd_weighting": self.classifier_kd_weighting,
+            })
+            terms = self.last_classifier_losses
+            print(
+                "[Classifier Distillation] "
+                f"L_hard={terms['loss_hard']:.6f} "
+                f"L_kd={terms['loss_kd']:.6f} "
+                f"weight={self.classifier_kd_weight:.6f} "
+                f"temperature={self.classifier_kd_temperature:.6f} "
+                f"weighting={self.classifier_kd_weighting} "
+                f"valid={terms['kd_valid_samples']} "
+                f"ineligible={terms['kd_ineligible_samples']}"
+            )
 
         if self.reliability_logger is not None:
             self.reliability_logger.finish_consolidation(

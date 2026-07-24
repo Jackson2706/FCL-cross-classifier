@@ -69,6 +69,10 @@ gen_type: advanced
 generator_distillation: true
 kd: 0.5
 kd_weight: 0.5
+classifier_distillation: false
+classifier_kd_weight: null
+classifier_kd_weighting: uniform
+classifier_kd_temperature: null
 generator_grad_clip: 10.0
 oh: 1.0
 bn: 1.0

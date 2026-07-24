@@ -62,6 +62,7 @@ reliability_mode: none
 singleton_reliability:
   mode: disabled
 boundary_mode: none
+density_gate_mode: median
 robustness_mode: none
 model_heterogeneity: false
 client_model_pool:

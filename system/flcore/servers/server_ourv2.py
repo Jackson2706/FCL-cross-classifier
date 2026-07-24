@@ -322,6 +322,11 @@ class OursV2(Server):
                 f"Unknown boundary_mode: {self.boundary_mode}. "
                 f"Choose from: {sorted(BOUNDARY_MODES)}"
             )
+        self.density_gate_mode = str(
+            self.boundary_config["density_gate_mode"]
+        ).lower()
+        if self.density_gate_mode not in {"median", "all"}:
+            raise ValueError("density_gate_mode must be one of: median, all")
         if self.boundary_config["prototype_feature_layer"] != "penultimate":
             raise ValueError("Only prototype_feature_layer=penultimate is supported")
         self.boundary_diagnostics_enabled = bool(
@@ -588,7 +593,31 @@ class OursV2(Server):
             self.visualize_synthetic_data(task)
             self._evaluate_and_broadcast_boundary(task=task, glob_iter=task)
             self._write_metrics_summary()
+        self._write_final_checkpoint()
         self._log_final_summary()
+
+    def _write_final_checkpoint(self):
+        """Atomically persist the models after every task has completed."""
+
+        checkpoint_dir = os.path.join(self.save_folder, "checkpoints")
+        os.makedirs(checkpoint_dir, exist_ok=True)
+        checkpoint_path = os.path.join(checkpoint_dir, "final_model.pt")
+        temporary_path = os.path.join(
+            checkpoint_dir, f".final_model.pt.{os.getpid()}.tmp"
+        )
+        checkpoint = {
+            "global_model": self.global_model.state_dict(),
+            "num_tasks_completed": int(self.num_tasks),
+            "note": getattr(self.args, "note", None),
+        }
+        if hasattr(self, "global_generator"):
+            checkpoint["global_generator"] = self.global_generator.state_dict()
+        try:
+            torch.save(checkpoint, temporary_path)
+            os.replace(temporary_path, checkpoint_path)
+        finally:
+            if os.path.exists(temporary_path):
+                os.remove(temporary_path)
 
     def _evaluate_and_broadcast_boundary(self, task, glob_iter):
         """Evaluate around the boundary broadcast at the configured checkpoint.
@@ -676,6 +705,7 @@ class OursV2(Server):
         self._consolidate_ready_boundaries(final_round)
 
         self._write_metrics_summary()
+        self._write_final_checkpoint()
         self._log_final_summary()
 
     def _cache_async_task_upload(self, client, task_id):
@@ -1290,7 +1320,9 @@ class OursV2(Server):
                     if density_distance is None:
                         density_distance = imgs.new_zeros(current_batch_size)
                     density_mask, density_threshold = density_gate(
-                        density_distance, self.boundary_config["density_tau"]
+                        density_distance,
+                        self.boundary_config["density_tau"],
+                        self.density_gate_mode,
                     )
                 clamp_min, clamp_max = self._input_bounds(imgs)
                 epsilon = float(self.boundary_config["adv_epsilon"])
@@ -1382,7 +1414,8 @@ class OursV2(Server):
                 ])),
                 "density_tau": self.boundary_config["density_tau"],
                 "density_tau_policy": (
-                    "per_batch_median" if self.boundary_config["density_tau"] is None
+                    "all" if self.density_gate_mode == "all"
+                    else "per_batch_median" if self.boundary_config["density_tau"] is None
                     else "fixed"
                 ),
             }

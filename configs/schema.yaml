@@ -66,6 +66,8 @@ pgd_steps: 3
 # null uses adv_epsilon / 2.
 pgd_alpha: null
 lambda_adv: 1.0
+# median preserves density gating; all accepts every eligible synthetic sample.
+density_gate_mode: median
 # null uses the per-batch median d_BN; samples strictly below it are accepted.
 density_tau: null
 # Robust evaluation runs only when boundary_mode is active.

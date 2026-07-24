@@ -11,6 +11,7 @@ BOUNDARY_CONFIG_DEFAULTS = {
     "pgd_alpha": None,
     "lambda_adv": 1.0,
     "density_tau": None,
+    "density_gate_mode": "median",
     "boundary_robust_eval": True,
     "robust_eval_max_batches": None,
     "boundary_diagnostics": False,
@@ -79,13 +80,18 @@ def pgd_light_attack(
     return adversarial
 
 
-def density_gate(bn_distance, tau=None):
-    """Gate samples below tau; null tau uses the batch median distance."""
+def density_gate(bn_distance, tau=None, mode="median"):
+    """Gate samples by BN distance, or accept all samples when mode is ``all``."""
 
     if bn_distance.ndim != 1:
         raise ValueError("bn_distance must contain one value per sample")
+    mode = str(mode).lower()
+    if mode not in {"median", "all"}:
+        raise ValueError("density_gate_mode must be one of: median, all")
     if bn_distance.numel() == 0:
         return torch.zeros_like(bn_distance, dtype=torch.bool), None
+    if mode == "all":
+        return torch.ones_like(bn_distance, dtype=torch.bool), None
     threshold = torch.median(bn_distance.detach()) if tau is None else bn_distance.new_tensor(float(tau))
     return bn_distance < threshold, float(threshold)
 

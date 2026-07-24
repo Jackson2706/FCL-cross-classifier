@@ -77,6 +77,28 @@ def test_density_gate_uses_strict_threshold_and_batch_median():
     assert abs(median_tau - 0.2) < 1e-6
 
 
+def test_density_gate_omitted_mode_exactly_matches_median_mode():
+    distances = torch.tensor([0.5, 0.1, 0.9, 0.3])
+    omitted, omitted_tau = density_gate(distances)
+    explicit, explicit_tau = density_gate(distances, mode="median")
+    assert torch.equal(omitted, explicit)
+    assert omitted_tau == explicit_tau
+
+
+def test_density_gate_all_mode_accepts_every_sample():
+    distances = torch.tensor([-100.0, 0.0, 100.0])
+    gate, threshold = density_gate(distances, tau=-1000.0, mode="all")
+    assert torch.equal(gate, torch.ones(3, dtype=torch.bool))
+    assert threshold is None
+
+
+def test_density_gate_median_mode_preserves_explicit_tau_override():
+    distances = torch.tensor([0.1, 0.4, 0.2])
+    gate, threshold = density_gate(distances, tau=0.3, mode="median")
+    assert torch.equal(gate, torch.tensor([True, False, True]))
+    assert abs(threshold - 0.3) < 1e-6
+
+
 def test_robust_accuracy_matches_hand_built_case():
     model = TwoClassLinear().eval()
     loader = DataLoader(
@@ -168,6 +190,9 @@ if __name__ == "__main__":
     test_fgsm_matches_exact_sign_gradient_formula()
     test_pgd_remains_in_linf_epsilon_ball_and_valid_range()
     test_density_gate_uses_strict_threshold_and_batch_median()
+    test_density_gate_omitted_mode_exactly_matches_median_mode()
+    test_density_gate_all_mode_accepts_every_sample()
+    test_density_gate_median_mode_preserves_explicit_tau_override()
     test_robust_accuracy_matches_hand_built_case()
     test_adversarial_term_is_exactly_zero_when_lambda_is_zero()
     test_margin_distribution_and_boundary_ratios_match_hand_built_logits()

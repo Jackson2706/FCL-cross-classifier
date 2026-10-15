@@ -46,6 +46,37 @@ class ClientRoundState:
     dropped: bool
 
 
+def build_task_scheduler_from_args(args, num_clients, num_tasks, rounds_per_task):
+    """Construct a TaskScheduler from an args/config namespace.
+
+    Returns (scheduler, scheduler_kwargs) so callers that need to build a second
+    instance from the same kwargs (e.g. a forecast pass) can do so without
+    reconstructing the kwargs dict themselves.
+    """
+
+    async_mode = getattr(args, 'async_mode', False)
+    scheduler_mode = (
+        getattr(args, 'client_task_speed_distribution', 'fixed_groups')
+        if async_mode else 'synchronous'
+    )
+    scheduler_kwargs = dict(
+        num_clients=num_clients,
+        num_tasks=num_tasks,
+        rounds_per_task=rounds_per_task,
+        mode=scheduler_mode,
+        max_task_lag=getattr(args, 'max_task_lag', 0),
+        client_dropout_rate=getattr(args, 'client_dropout_rate', 0.0),
+        permanent_dropout_rate=getattr(args, 'permanent_dropout_rate', 0.0),
+        partial_participation_rate=getattr(args, 'partial_participation_rate', 1.0),
+        seed=getattr(args, 'task_schedule_seed', 0),
+        num_speed_groups=getattr(args, 'num_speed_groups', 2),
+        speed_interval=getattr(args, 'speed_interval', [0.5, 1.0]),
+        custom_schedule_path=getattr(args, 'custom_schedule_path', None),
+        allow_task_jumps=getattr(args, 'allow_task_jumps', False),
+    )
+    return TaskScheduler(**scheduler_kwargs), scheduler_kwargs
+
+
 class TaskScheduler:
     """Materialize deterministic per-client task clocks and participation.
 

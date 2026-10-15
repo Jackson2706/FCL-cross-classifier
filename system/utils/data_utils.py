@@ -10,6 +10,80 @@ import torch.utils.data as data
 import torchvision.transforms as transforms
 from wilds import get_dataset
 
+DEFAULT_CIFAR100_CLASS_ORDER_PATH = (
+    '/media/jackson/Data/FedGCC/dataset/class_order/class_order_cifar100.npy'
+)
+_CIFAR100_CLASS_ORDER_PATH_OVERRIDE = None
+_CIFAR_DATA_MODE = 'legacy_full_raw'
+_CIFAR_NUM_CLIENTS = None
+
+
+def set_cifar100_class_order_path(path):
+    """Override the default CIFAR-100 class-order file globally (None = use default)."""
+    global _CIFAR100_CLASS_ORDER_PATH_OVERRIDE
+    _CIFAR100_CLASS_ORDER_PATH_OVERRIDE = path
+
+
+def set_cifar_data_mode(mode='legacy_full_raw', num_clients=None):
+    """Select the explicit CIFAR sampling/preprocessing contract.
+
+    ``legacy_full_raw`` reproduces the historical loader.  It gives every
+    client the complete class file and applies no transform.  The versioned
+    ``disjoint_normalized`` protocol partitions each class file into disjoint
+    client shards and applies the declared train/test transform.  New evidence
+    must use the latter; the legacy mode remains available only to reproduce
+    old artifacts.
+    """
+
+    global _CIFAR_DATA_MODE, _CIFAR_NUM_CLIENTS
+    mode = str(mode).lower()
+    if mode not in {'legacy_full_raw', 'disjoint_normalized'}:
+        raise ValueError(
+            'cifar_data_mode must be legacy_full_raw or disjoint_normalized'
+        )
+    if mode == 'disjoint_normalized':
+        if num_clients is None or int(num_clients) <= 0:
+            raise ValueError(
+                'positive num_clients is required for disjoint_normalized mode'
+            )
+        _CIFAR_NUM_CLIENTS = int(num_clients)
+    else:
+        _CIFAR_NUM_CLIENTS = None
+    _CIFAR_DATA_MODE = mode
+
+
+def _load_disjoint_class_shards(
+    datadir,
+    classes,
+    client_index,
+    num_clients,
+    train_images_per_class,
+    test_images_per_class,
+    train,
+):
+    """Load one deterministic, disjoint shard per class and client."""
+
+    xs, ys = [], []
+    shard_id = int(client_index) % int(num_clients)
+    for class_id in classes:
+        data = np.load(os.path.join(datadir, f'{int(class_id)}.npy'))
+        if train:
+            pool = data[:train_images_per_class]
+        else:
+            start = train_images_per_class
+            pool = data[start:start + test_images_per_class]
+        index_shards = np.array_split(np.arange(len(pool)), int(num_clients))
+        indices = index_shards[shard_id]
+        if len(indices) == 0:
+            raise ValueError(
+                f'empty class shard for class {class_id}, client {client_index}; '
+                'reduce num_clients or increase samples per class'
+            )
+        xs.append(pool[indices])
+        ys.append(np.full(len(indices), int(class_id), dtype=np.int64))
+    return torch.tensor(np.concatenate(xs)), torch.from_numpy(np.concatenate(ys))
+
+
 img_size = 32
 cifar100_train_transform = transforms.Compose([
                             transforms.ToPILImage(),
@@ -80,7 +154,7 @@ def read_client_data_FCL_cifar100(
     count_labels=False, 
     train=True,
     datadir='/media/jackson/Data/FedGCC/dataset/cifar100-classes/',
-    class_order_path='/media/jackson/Data/FedGCC/dataset/class_order/class_order_cifar100.npy',
+    class_order_path=None,
     train_images_per_class=500,
     test_images_per_class=100
 ):
@@ -88,6 +162,12 @@ def read_client_data_FCL_cifar100(
     Reads client data for Federated Continual Learning.
     Flexible for any number of clients, tasks, and classes per task.
     """
+    if class_order_path is None:
+        class_order_path = (
+            _CIFAR100_CLASS_ORDER_PATH_OVERRIDE
+            or DEFAULT_CIFAR100_CLASS_ORDER_PATH
+        )
+
     # 1. Load class orders
     all_class_orders = np.load(class_order_path, allow_pickle=True)
     
@@ -106,18 +186,32 @@ def read_client_data_FCL_cifar100(
     
     target_classes = client_class_order[start_idx:end_idx]
 
-    # 4. Load the actual data using parameterized variables
-    x, y = load_data(
-        datadir, 
-        target_classes, 
-        train_images_per_class=train_images_per_class, 
-        test_images_per_class=test_images_per_class, 
-        train=train
-    )
+    # 4. Load the actual data using the explicitly selected evidence protocol.
+    if _CIFAR_DATA_MODE == 'disjoint_normalized':
+        x, y = _load_disjoint_class_shards(
+            datadir,
+            target_classes,
+            index,
+            _CIFAR_NUM_CLIENTS,
+            train_images_per_class,
+            test_images_per_class,
+            train,
+        )
+    else:
+        x, y = load_data(
+            datadir,
+            target_classes,
+            train_images_per_class=train_images_per_class,
+            test_images_per_class=test_images_per_class,
+            train=train,
+        )
     
     x = x.type(torch.FloatTensor)
     y = torch.Tensor(y.type(torch.long))
-    data = Transform_dataset(x, y)
+    transform = None
+    if _CIFAR_DATA_MODE == 'disjoint_normalized':
+        transform = cifar100_train_transform if train else cifar100_test_transform
+    data = Transform_dataset(x, y, transform=transform)
 
     # 5. Optional: Count labels
     if count_labels:
@@ -136,14 +230,26 @@ def read_client_data_FCL_cifar10(index, task = 0, classes_per_task = 2, count_la
     class_order = np.load('/media/jackson/Data/FedGCC/dataset/class_order/class_order_cifar10.npy', allow_pickle=True)
     class_order = class_order[index]
 
-    if train:
-        x, y = load_data(datadir, class_order[task*classes_per_task:(task+1)*classes_per_task], train_images_per_class=5000, test_images_per_class=1000, train=True)
+    target_classes = class_order[task*classes_per_task:(task+1)*classes_per_task]
+    if _CIFAR_DATA_MODE == 'disjoint_normalized':
+        x, y = _load_disjoint_class_shards(
+            datadir, target_classes, index, _CIFAR_NUM_CLIENTS,
+            5000, 1000, train,
+        )
     else:
-        x, y = load_data(datadir, class_order[task*classes_per_task:(task+1)*classes_per_task], train_images_per_class=5000, test_images_per_class=1000, train=False)
+        x, y = load_data(
+            datadir, target_classes,
+            train_images_per_class=5000,
+            test_images_per_class=1000,
+            train=train,
+        )
     # x = x.type(torch.FloatTensor)
     # print(x.shape)
     y = torch.Tensor(y.type(torch.long))
-    data = Transform_dataset(x, y)
+    transform = None
+    if _CIFAR_DATA_MODE == 'disjoint_normalized':
+        transform = cifar100_train_transform if train else cifar100_test_transform
+    data = Transform_dataset(x, y, transform=transform)
 
     if count_labels:
         label_info = {}

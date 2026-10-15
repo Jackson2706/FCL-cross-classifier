@@ -1,8 +1,10 @@
 import copy
+import csv
 import json
 import math
 import os
 import random
+import tempfile
 import time
 import numpy as np
 import torch
@@ -13,8 +15,13 @@ from flcore.boundary.attacks import (
     density_gated_adversarial_loss,
     fgsm_attack,
     pgd_light_attack,
+    random_linf_attack,
 )
 from flcore.boundary.evaluation import evaluate_robust_accuracy
+from flcore.boundary.generator_diagnostics import (
+    FixedLatentBank,
+    run_generator_diagnostics,
+)
 from flcore.boundary.diagnostics import (
     class_center_distance_matrix,
     classification_margins,
@@ -28,6 +35,7 @@ from flcore.boundary.diagnostics import (
     top_two_margins,
 )
 from flcore.clients.client_ourv2 import clientOursV2
+from flcore.experts.cache import ExpertCache, resolve_expert_cache_config
 from flcore.hetero.aggregator import client_distill, server_distill
 from flcore.reliability.calibration import expected_calibration_error
 from flcore.reliability.logging import ReliabilityLogger
@@ -47,7 +55,7 @@ from flcore.robustness.privacy import (
 from flcore.robustness.scenarios import RobustnessScenario
 from flcore.scheduler.consolidation import ConsolidationManager
 from flcore.servers.serverbase import Server
-from flcore.scheduler.task_scheduler import TaskScheduler
+from flcore.scheduler.task_scheduler import TaskScheduler, build_task_scheduler_from_args
 from torch import nn, optim
 from torch.nn.utils import spectral_norm
 from torch.utils.data import DataLoader
@@ -245,6 +253,10 @@ class ResNetGenerator(nn.Module):
 class OursV2(Server):
     def __init__(self, args, times):
         super().__init__(args, times)
+        self.expert_cache_config = resolve_expert_cache_config(args)
+        self.expert_cache = ExpertCache()
+        self._expert_cache_update_counter = 0
+        self._expert_cache_records = []
         self.eval_checkpoint = getattr(args, "eval_checkpoint", "pre_consolidation")
         if self.eval_checkpoint not in {
             "pre_consolidation",
@@ -256,6 +268,33 @@ class OursV2(Server):
             )
         self.img_size = 32 if 'cifar' in self.dataset.lower() else 224
         self.nz = 256 if 'cifar100' in self.dataset.lower() else 100
+        self.generator_diagnostics_enabled = bool(
+            getattr(args, "generator_diagnostics", False)
+        )
+        self.generator_diagnostics_samples_per_class = int(
+            getattr(args, "generator_diagnostics_samples_per_class", 64)
+        )
+        self.oracle_classifier_path = getattr(
+            args, "oracle_classifier_path", None
+        )
+        self.generator_diagnostics_seed = int(
+            getattr(args, "generator_diagnostics_seed", 12345)
+        )
+        self._generator_latent_bank = None
+        self._oracle_classifier = None
+        self._generator_diagnostics_seen_classes = []
+        if self.generator_diagnostics_enabled and (
+            not self.oracle_classifier_path
+            or not os.path.isfile(os.path.expanduser(
+                os.fspath(self.oracle_classifier_path)
+            ))
+        ):
+            print(
+                "[Generator Diagnostics] Warning: generator_diagnostics was "
+                "enabled, but oracle_classifier_path is missing or does not "
+                "exist; disabling generator diagnostics."
+            )
+            self.generator_diagnostics_enabled = False
         self.generated_samples_per_class = args.generated_samples_per_class if hasattr(args, 'generated_samples_per_class') else 100
         self.generator_distillation = bool(
             getattr(args, "generator_distillation", False)
@@ -293,6 +332,15 @@ class OursV2(Server):
         }
         self.reliability_scorer = ReliabilityScorer(
             reliability_cfg["reliability_mode"], **reliability_cfg
+        )
+        self.disagreement_scorer = ReliabilityScorer(
+            "mutual_information", **reliability_cfg
+        )
+        self.confidence_scorer = ReliabilityScorer(
+            "confidence", **reliability_cfg
+        )
+        self.reliability_shuffle_weights = bool(
+            getattr(args, "reliability_shuffle_weights", False)
         )
         self.singleton_reliability_mode = self.singleton_reliability_config["mode"]
         singleton_scorer_mode = (
@@ -376,12 +424,49 @@ class OursV2(Server):
             raise ValueError(f"Unknown gen_type: {gen_type}. Choose from: mlp, light_cnn, advanced, resnet.")
 
         self.critic = Critic(num_classes=args.num_classes, img_size=self.img_size).to(self.device)
-        self.optimizer_g = optim.Adam(self.global_generator.parameters(), lr=0.0002, betas=(0.5, 0.999))
-        self.optimizer_cr = optim.Adam(self.critic.parameters(), lr=0.0002, betas=(0.5, 0.999))
-        self.optimizer_c = optim.Adam(self.global_model.parameters(), lr=getattr(args, 'c_lr', 0.001))
+        self.generator_optimizer_lr = float(
+            getattr(args, "generator_optimizer_lr", 0.0002)
+        )
+        self.critic_optimizer_lr = float(
+            getattr(args, "critic_optimizer_lr", 0.0002)
+        )
+        self.classifier_optimizer_lr = float(
+            getattr(
+                args,
+                "classifier_optimizer_lr",
+                getattr(args, "c_lr", 0.001),
+            )
+        )
+        self.optimizer_g = optim.Adam(
+            self.global_generator.parameters(),
+            lr=self.generator_optimizer_lr,
+            betas=(0.5, 0.999),
+        )
+        self.optimizer_cr = optim.Adam(
+            self.critic.parameters(),
+            lr=self.critic_optimizer_lr,
+            betas=(0.5, 0.999),
+        )
+        self.optimizer_c = optim.Adam(
+            self.global_model.parameters(), lr=self.classifier_optimizer_lr
+        )
         
         self.prev_generator = None
         self.set_clients(clientOursV2)
+        self.generator_broadcast_policy = str(
+            getattr(args, "generator_broadcast_policy", "legacy_every_round")
+        ).lower()
+        if self.generator_broadcast_policy not in {
+            "legacy_every_round", "boundary_versioned"
+        }:
+            raise ValueError(
+                "generator_broadcast_policy must be legacy_every_round or "
+                "boundary_versioned"
+            )
+        self._generator_version = 0
+        self._client_generator_version = {
+            int(client.id): -1 for client in self.clients
+        }
         self.robustness_scenario = RobustnessScenario(
             self.num_clients, self.num_classes, seed=getattr(args, "seed", 0),
             **self.robustness_config,
@@ -396,28 +481,10 @@ class OursV2(Server):
                 client.robustness_scenario = self.robustness_scenario
         self._privacy_records = []
 
-        async_mode = getattr(args, 'async_mode', False)
-        self.async_mode = bool(async_mode)
-        scheduler_mode = (
-            getattr(args, 'client_task_speed_distribution', 'fixed_groups')
-            if async_mode else 'synchronous'
+        self.task_scheduler, scheduler_kwargs = build_task_scheduler_from_args(
+            args, self.num_clients, self.num_tasks, self.global_rounds
         )
-        scheduler_kwargs = dict(
-            num_clients=self.num_clients,
-            num_tasks=self.num_tasks,
-            rounds_per_task=self.global_rounds,
-            mode=scheduler_mode,
-            max_task_lag=getattr(args, 'max_task_lag', 0),
-            client_dropout_rate=getattr(args, 'client_dropout_rate', 0.0),
-            permanent_dropout_rate=getattr(args, 'permanent_dropout_rate', 0.0),
-            partial_participation_rate=getattr(args, 'partial_participation_rate', 1.0),
-            seed=getattr(args, 'task_schedule_seed', 0),
-            num_speed_groups=getattr(args, 'num_speed_groups', 2),
-            speed_interval=getattr(args, 'speed_interval', [0.5, 1.0]),
-            custom_schedule_path=getattr(args, 'custom_schedule_path', None),
-            allow_task_jumps=getattr(args, 'allow_task_jumps', False),
-        )
-        self.task_scheduler = TaskScheduler(**scheduler_kwargs)
+        self.async_mode = bool(getattr(args, 'async_mode', False))
         self._client_loaded_task = {client.id: 0 for client in self.clients}
         self._evaluated_client_stages = set()
         if self.async_mode:
@@ -503,7 +570,9 @@ class OursV2(Server):
         # Calculate L2 distance for each client in the dict
         for client_id, info in self.client_info_dict.items():
             client_model = info["model"]
-            client_weights = torch.cat([p.view(-1) for p in client_model.parameters()])
+            client_weights = torch.cat(
+                [p.view(-1) for p in client_model.parameters()]
+            ).to(global_weights.device)  # frozen snapshots may be CPU-resident
             l2_dist = torch.norm(client_weights - global_weights, p=2).item()
             divergences[client_id] = l2_dist
             
@@ -564,7 +633,7 @@ class OursV2(Server):
             for client_id, info in self.client_info_dict.items():
                 client_weights = torch.cat([
                     p.detach().view(-1) for p in info["model"].parameters()
-                ])
+                ]).to(global_weights.device)  # frozen snapshots may be CPU-resident
                 divergences[client_id] = torch.norm(
                     client_weights - global_weights, p=2
                 ).item()
@@ -619,13 +688,21 @@ class OursV2(Server):
             # --------------------------------------------------------------
 
             with self.server_compute_timer.measure(task):
-                self.train_global_generator()
+                self.train_global_generator(global_round=global_round)
                 if self.distillation_enabled:
                     self._server_distillation_update(task)
                 else:
-                    self.train_global_classifier()
+                    self.train_global_classifier(global_round=global_round)
+            self._write_expert_cache_log(
+                boundary=task,
+                global_round=global_round,
+                seen_classes=self.get_seen_classes(),
+            )
             self._record_privacy_proxies(task)
             self._record_boundary_diagnostics(task=task, global_round=global_round)
+            OursV2._record_generator_forgetting_diagnostics(
+                self, task=task, global_round=global_round
+            )
             self._record_calibration(task=task, global_round=global_round)
             self._record_boundary_robustness(task=task, global_round=global_round)
             self.visualize_synthetic_data(task)
@@ -650,6 +727,12 @@ class OursV2(Server):
         }
         if hasattr(self, "global_generator"):
             checkpoint["global_generator"] = self.global_generator.state_dict()
+            checkpoint["generator_version"] = int(
+                getattr(self, "_generator_version", 0)
+            )
+            checkpoint["generator_broadcast_policy"] = getattr(
+                self, "generator_broadcast_policy", "legacy_every_round"
+            )
         try:
             torch.save(checkpoint, temporary_path)
             os.replace(temporary_path, checkpoint_path)
@@ -718,7 +801,7 @@ class OursV2(Server):
                 if self.uploaded_models:
                     self._server_distillation_update(global_round)
             else:
-                self._receive_async_models()
+                self._receive_async_models(global_round)
             if self.uploaded_models and not self.distillation_enabled:
                 self.aggregate_parameters()
             else:
@@ -803,19 +886,33 @@ class OursV2(Server):
                 }
                 for snapshot in event.teacher_snapshots
             }
+            for snapshot in event.teacher_snapshots:
+                self.expert_cache.update(
+                    snapshot.client_id,
+                    snapshot.model,
+                    snapshot.class_labels,
+                    global_round=event.boundary_k,
+                )
             try:
                 if getattr(self.args, 'use_filter', True):
                     self.filter_anomalous_clients()
                 with self.server_compute_timer.measure(event.boundary_k):
                     self.train_global_generator(
-                        seen_classes=event.globally_consolidated_classes
+                        seen_classes=event.globally_consolidated_classes,
+                        global_round=global_round,
                     )
                     if self.distillation_enabled:
                         self._server_distillation_update(event.boundary_k)
                     else:
                         self.train_global_classifier(
-                            seen_classes=event.globally_consolidated_classes
+                            seen_classes=event.globally_consolidated_classes,
+                            global_round=global_round,
                         )
+                self._write_expert_cache_log(
+                    boundary=event.boundary_k,
+                    global_round=global_round,
+                    seen_classes=event.globally_consolidated_classes,
+                )
                 self._record_privacy_proxies(
                     event.boundary_k,
                     seen_classes=event.globally_consolidated_classes,
@@ -823,6 +920,9 @@ class OursV2(Server):
                 self._record_boundary_diagnostics(
                     task=event.boundary_k, global_round=global_round,
                     seen_classes=event.globally_consolidated_classes,
+                )
+                OursV2._record_generator_forgetting_diagnostics(
+                    self, task=event.boundary_k, global_round=global_round
                 )
                 self._record_calibration(
                     task=event.boundary_k, global_round=global_round
@@ -863,7 +963,7 @@ class OursV2(Server):
             f"boundary={boundary} owners=[{', '.join(pairs)}]"
         )
 
-    def _receive_async_models(self):
+    def _receive_async_models(self, global_round):
         """Accept only fresh uploads and renormalize sample weights over them."""
 
         self.uploaded_ids = []
@@ -886,6 +986,12 @@ class OursV2(Server):
                 "model": copy.deepcopy(uploaded_model),
                 "label": list(client.classes_so_far),
             }
+            self.expert_cache.update(
+                client.id,
+                uploaded_model,
+                client.classes_so_far,
+                global_round=global_round,
+            )
         self.communication_accountant.record_uplink(
             self.uploaded_models[0], len(self.uploaded_models)
         )
@@ -927,7 +1033,18 @@ class OursV2(Server):
                 client.next_task(train_data, label_info)
                 self._client_loaded_task[client.id] = next_task
 
-    def train_global_generator(self, seen_classes=None):
+    def _effective_teacher_pool(self, global_round=None):
+        if global_round is None:
+            global_round = getattr(self, "_expert_cache_update_counter", 0)
+        cfg = self.expert_cache_config
+        return self.expert_cache.effective_pool(
+            self.client_info_dict,
+            global_round,
+            cfg["expert_cache_mode"],
+            cfg["expert_cache_staleness_gamma"],
+        )
+
+    def train_global_generator(self, seen_classes=None, global_round=None):
         self.global_generator.train()
         self.critic.train()
         criterion_ce = nn.CrossEntropyLoss()
@@ -955,7 +1072,11 @@ class OursV2(Server):
                 gen_imgs = self.global_generator(z, labels)
                 d_loss = -torch.mean(self.critic(gen_imgs.detach(), labels))
                 d_loss.backward()
-                self.optimizer_cr.step()
+                if torch.isfinite(d_loss):
+                    self.optimizer_cr.step()
+                else:
+                    self.optimizer_cr.zero_grad()
+                    print("[Legacy Generator Training] Skipped critic update due to non-finite loss.")
 
                 # 2. Update Generator
                 self.optimizer_g.zero_grad()
@@ -969,17 +1090,24 @@ class OursV2(Server):
                     if mask.sum() > 0:
                         valid_t += 1
                         m_idx = torch.tensor(mask, device=self.device)
-                        preds = info["model"].eval().to(self.device)(gen_imgs[m_idx])
+                        teacher = info["model"].eval().to(self.device)  # snapshot may be CPU
+                        preds = teacher(gen_imgs[m_idx])
                         preds = self.robustness_scenario.teacher_logits(
                             client_id, preds, labels[m_idx]
                         )
                         total_ce += criterion_ce(preds, labels[m_idx])
                         if mask.sum() >= MIN_BN_SAMPLES:
-                            total_bn += self.get_bn_loss(info["model"], gen_imgs[m_idx])
+                            total_bn += self.get_bn_loss(teacher, gen_imgs[m_idx])
 
                 loss_g = loss_adv + (total_ce / max(1, valid_t)) + 0.1 * (total_bn / max(1, valid_t))
                 loss_g.backward()
-                self.optimizer_g.step()
+                if torch.isfinite(loss_g):
+                    self.optimizer_g.step()
+                else:
+                    self.optimizer_g.zero_grad()
+                    print("[Legacy Generator Training] Skipped generator update due to non-finite loss.")
+            if int(getattr(self.args, 'g_steps', 200)) > 0:
+                self._generator_version += 1
             return
 
         adv_weight = float(getattr(self.args, "adv", 1.0))
@@ -990,6 +1118,12 @@ class OursV2(Server):
         self._update_client_trust()
         self.global_model.eval()
         self.last_generator_losses = None
+        teacher_pool = (
+            self._effective_teacher_pool(global_round)
+            if hasattr(self, "expert_cache_config")
+            and hasattr(self, "expert_cache")
+            else self.client_info_dict
+        )
 
         for step in range(getattr(self.args, 'g_steps', 200)):
             z = torch.randn(64, self.nz).to(self.device)
@@ -999,6 +1133,24 @@ class OursV2(Server):
             labels = seen_classes_tensor[idx]
 
             gen_imgs = self.global_generator(z, labels)
+
+            eligible_weights = None
+            if self.reliability_scorer.mode in {
+                "mutual_information", "confidence"
+            }:
+                with torch.no_grad():
+                    (
+                        eligible_weights,
+                        _,
+                        _,
+                        _,
+                        _,
+                        _,
+                    ) = self._eligible_reliability_signals(
+                        gen_imgs,
+                        labels,
+                        teacher_pool=teacher_pool,
+                    )
 
             # The critic remains available as an ablation.  adv=0 makes it
             # completely inactive so BN matching is the surrogate critic.
@@ -1018,7 +1170,7 @@ class OursV2(Server):
             total_bn = gen_imgs.new_tensor(0.0)
             valid_t = 0
 
-            for client_id, info in self.client_info_dict.items():
+            for client_id, info in teacher_pool.items():
                 teacher_classes = torch.as_tensor(
                     list(info["label"]), device=labels.device, dtype=labels.dtype
                 )
@@ -1034,42 +1186,44 @@ class OursV2(Server):
                     teacher_logits = self.robustness_scenario.teacher_logits(
                         client_id, teacher_logits, relevant_labels
                     )
+                    teacher_logits = self._mask_unobserved_teacher_logits(
+                        teacher_logits, info.get("label", ())
+                    )
                     student_logits = self.global_model(relevant_imgs)
 
                     with torch.no_grad():
-                        score_logits = teacher_logits.detach()
-                        if self.reliability_scorer.mode == "mutual_information":
-                            score_logits = torch.stack([
-                                self.robustness_scenario.teacher_logits(
-                                    other_id,
-                                    other["model"].eval().to(self.device)(relevant_imgs),
-                                    relevant_labels,
+                        if eligible_weights is not None:
+                            weights = eligible_weights[mask]
+                        else:
+                            score_logits = teacher_logits.detach()
+                            bn_distance = None
+                            if self.reliability_scorer.mode in {
+                                "bn_realism", "multi_signal", "calibrated"
+                            }:
+                                bn_distance = bn_feature_distance(
+                                    teacher, relevant_imgs, per_sample=True
                                 )
-                                for other_id, other in self.client_info_dict.items()
-                            ], dim=0)
-                        bn_distance = None
-                        if self.reliability_scorer.mode in {
-                            "bn_realism", "multi_signal", "calibrated"
-                        }:
-                            bn_distance = bn_feature_distance(
-                                teacher, relevant_imgs, per_sample=True
+                            trust = relevant_imgs.new_full(
+                                (relevant_labels.numel(),),
+                                self.client_trust.get(client_id, 1.0),
                             )
-                        trust = relevant_imgs.new_full(
-                            (relevant_labels.numel(),),
-                            self.client_trust.get(client_id, 1.0),
-                        )
-                        weights = self.reliability_scorer.score(
-                            score_logits,
-                            targets=relevant_labels,
-                            bn_distance=bn_distance,
-                            trust=trust,
-                        )
-                        weights, _, _, _ = self._apply_singleton_reliability(
-                            relevant_imgs,
-                            relevant_labels,
-                            weights,
-                            torch.full_like(relevant_labels, int(client_id)),
-                        )
+                            weights = self.reliability_scorer.score(
+                                score_logits,
+                                targets=relevant_labels,
+                                bn_distance=bn_distance,
+                                trust=trust,
+                            )
+                            weights, _, _, _ = self._apply_singleton_reliability(
+                                relevant_imgs,
+                                relevant_labels,
+                                weights,
+                                torch.full_like(
+                                    relevant_labels, int(client_id)
+                                ),
+                            )
+                        weight_scale = float(info.get("weight_scale", 1.0))
+                        if weight_scale != 1.0:
+                            weights = weights * weight_scale
 
                     total_cls += weighted_classification_loss(
                         teacher_logits, relevant_labels, weights
@@ -1086,7 +1240,7 @@ class OursV2(Server):
                             for module in teacher.modules()
                             if isinstance(module, nn.BatchNorm2d)
                         )
-                        total_bn += self.get_bn_loss(
+                        total_bn += weight_scale * self.get_bn_loss(
                             teacher, relevant_imgs
                         ) / max(1, bn_channels)
 
@@ -1131,6 +1285,7 @@ class OursV2(Server):
             }
 
         if self.last_generator_losses is not None:
+            self._generator_version += 1
             terms = self.last_generator_losses
             print(
                 "[Generator Distillation] "
@@ -1143,6 +1298,19 @@ class OursV2(Server):
 
     def get_bn_loss(self, teacher_model, gen_imgs):
         return bn_feature_distance(teacher_model, gen_imgs, per_sample=False)
+
+    @staticmethod
+    def _mask_unobserved_teacher_logits(logits, observed_classes):
+        """Remove unsupported classifier outputs from teacher distributions."""
+
+        observed = sorted({int(label) for label in observed_classes})
+        if not observed:
+            raise ValueError("an eligible teacher must expose at least one class")
+        invalid = torch.ones(
+            logits.shape[-1], device=logits.device, dtype=torch.bool
+        )
+        invalid[torch.as_tensor(observed, device=logits.device)] = False
+        return logits.masked_fill(invalid, torch.finfo(logits.dtype).min)
 
     def _singleton_routing_masks(self, labels):
         singleton_mask = torch.zeros_like(labels, dtype=torch.bool)
@@ -1187,6 +1355,10 @@ class OursV2(Server):
                 teacher_logits = self.robustness_scenario.teacher_logits(
                     owner_id, teacher(imgs[mask]), labels[mask]
                 )
+                teacher_logits = self._mask_unobserved_teacher_logits(
+                    teacher_logits,
+                    self.client_info_dict[owner_id].get("label", ()),
+                )
                 if self.singleton_reliability_mode == "uniform":
                     singleton_weights = torch.ones_like(
                         labels[mask], dtype=ordinary_weights.dtype
@@ -1213,21 +1385,29 @@ class OursV2(Server):
             source_ids[mask] = int(owner_id)
         return weights, source_ids, singleton_mask, available
 
-    def _reliability_teacher_signals(self, imgs, labels, require_bn=False):
+    def _reliability_teacher_signals(
+        self, imgs, labels, require_bn=False, teacher_pool=None
+    ):
         """Return ensemble logits, source IDs, source trust, and source BN distance."""
 
         batch_size = labels.numel()
         source_ids = torch.full((batch_size,), -1, device=labels.device, dtype=torch.long)
-        if not self.client_info_dict:
+        teacher_pool = (
+            self.client_info_dict if teacher_pool is None else teacher_pool
+        )
+        if not teacher_pool:
             return None, source_ids, None, None
 
         self._update_client_trust()
-        teacher_ids = list(self.client_info_dict)
+        teacher_ids = list(teacher_pool)
         teacher_logits = []
         for client_id in teacher_ids:
-            teacher = self.client_info_dict[client_id]["model"].eval().to(self.device)
-            teacher_logits.append(self.robustness_scenario.teacher_logits(
+            teacher = teacher_pool[client_id]["model"].eval().to(self.device)
+            logits = self.robustness_scenario.teacher_logits(
                 client_id, teacher(imgs), labels
+            )
+            teacher_logits.append(self._mask_unobserved_teacher_logits(
+                logits, teacher_pool[client_id].get("label", ())
             ))
         ensemble = torch.stack(teacher_logits, dim=0)
 
@@ -1248,16 +1428,137 @@ class OursV2(Server):
             for index, client_id in enumerate(teacher_ids):
                 mask = source_index == index
                 if mask.any():
-                    teacher = self.client_info_dict[client_id]["model"]
+                    teacher = teacher_pool[client_id]["model"]
                     bn_distance[mask] = bn_feature_distance(
                         teacher, imgs[mask], per_sample=True
                     )
         return ensemble, source_ids, trust, bn_distance
 
-    def _classifier_kd_teacher_targets(self, imgs, labels, ensemble=None):
+    def _eligible_reliability_signals(
+        self, imgs, labels, teacher_pool=None, require_bn=False
+    ):
+        """Score each sample using only experts that observed its class.
+
+        Multi-expert samples use predictive mutual information.  A sole expert
+        uses the configured confidence-feature-trust fallback.  The returned
+        feature distance is measured against the selected eligible expert and
+        is used only as a gate proxy, not as a manifold test.
+        """
+
+        teacher_pool = (
+            self.client_info_dict if teacher_pool is None else teacher_pool
+        )
+        batch_size = labels.numel()
+        weights = imgs.new_zeros(batch_size)
+        source_ids = torch.full_like(labels, -1)
+        feature_distance = imgs.new_full((batch_size,), float("inf"))
+        expert_counts = torch.zeros_like(labels)
+        singleton_mask = torch.zeros_like(labels, dtype=torch.bool)
+        singleton_available = torch.zeros_like(labels, dtype=torch.bool)
+        self._update_client_trust()
+
+        for class_id in torch.unique(labels).tolist():
+            class_mask = labels.eq(int(class_id))
+            eligible_ids = [
+                int(client_id)
+                for client_id, info in teacher_pool.items()
+                if int(class_id) in {int(label) for label in info.get("label", ())}
+            ]
+            expert_counts[class_mask] = len(eligible_ids)
+            if not eligible_ids:
+                continue
+
+            class_imgs = imgs[class_mask]
+            class_labels = labels[class_mask]
+            logits_by_expert = []
+            for client_id in eligible_ids:
+                teacher = teacher_pool[client_id]["model"].eval().to(self.device)
+                logits = teacher(class_imgs)
+                logits_by_expert.append(
+                    self._mask_unobserved_teacher_logits(
+                        self.robustness_scenario.teacher_logits(
+                            client_id, logits, class_labels
+                        ),
+                        teacher_pool[client_id].get("label", ()),
+                    )
+                )
+            ensemble = torch.stack(logits_by_expert, dim=0)
+            target_probability = torch.softmax(
+                ensemble.detach(), dim=-1
+            ).gather(
+                2,
+                class_labels.view(1, -1, 1).expand(
+                    len(eligible_ids), -1, 1
+                ),
+            ).squeeze(-1)
+            selected_index = target_probability.argmax(dim=0)
+            selected_ids = torch.tensor(
+                eligible_ids, device=labels.device, dtype=labels.dtype
+            )[selected_index]
+            source_ids[class_mask] = selected_ids
+
+            if len(eligible_ids) >= 2:
+                if self.reliability_scorer.mode == "confidence":
+                    class_weights = self.confidence_scorer.score(ensemble)
+                else:
+                    class_weights = self.disagreement_scorer.score(ensemble)
+            else:
+                singleton_mask[class_mask] = True
+                singleton_available[class_mask] = True
+                client_id = eligible_ids[0]
+                teacher = teacher_pool[client_id]["model"].eval().to(self.device)
+                distance = bn_feature_distance(
+                    teacher, class_imgs, per_sample=True
+                )
+                trust = class_imgs.new_full(
+                    (class_labels.numel(),),
+                    self.client_trust.get(client_id, 1.0),
+                )
+                if self.singleton_reliability_mode == "uniform":
+                    class_weights = class_imgs.new_ones(class_labels.numel())
+                elif self.singleton_reliability_mode == "disabled":
+                    class_weights = self.disagreement_scorer.score(ensemble)
+                else:
+                    class_weights = self.singleton_reliability_scorer.score(
+                        ensemble.squeeze(0),
+                        targets=class_labels,
+                        bn_distance=distance,
+                        trust=trust,
+                    )
+            weights[class_mask] = class_weights
+
+            if require_bn:
+                for client_id in eligible_ids:
+                    selected_mask = class_mask.clone()
+                    selected_mask[class_mask] = selected_ids.eq(client_id)
+                    if selected_mask.any():
+                        teacher = teacher_pool[client_id]["model"].eval().to(
+                            self.device
+                        )
+                        feature_distance[selected_mask] = bn_feature_distance(
+                            teacher, imgs[selected_mask], per_sample=True
+                        )
+
+        if self.reliability_shuffle_weights and weights.numel() > 1:
+            weights = weights[torch.randperm(weights.numel(), device=weights.device)]
+        return (
+            weights.detach(),
+            source_ids,
+            feature_distance,
+            expert_counts,
+            singleton_mask,
+            singleton_available,
+        )
+
+    def _classifier_kd_teacher_targets(
+        self, imgs, labels, ensemble=None, teacher_pool=None
+    ):
         """Select one class-support-eligible teacher target per valid sample."""
 
-        teacher_ids = list(self.client_info_dict)
+        teacher_pool = (
+            self.client_info_dict if teacher_pool is None else teacher_pool
+        )
+        teacher_ids = list(teacher_pool)
         batch_size = labels.numel()
         source_ids = torch.full_like(labels, -1)
         valid = torch.zeros(batch_size, device=labels.device, dtype=torch.bool)
@@ -1269,14 +1570,17 @@ class OursV2(Server):
             with torch.no_grad():
                 for client_id in teacher_ids:
                     teacher = (
-                        self.client_info_dict[client_id]["model"]
+                        teacher_pool[client_id]["model"]
                         .eval()
                         .to(self.device)
                     )
                     logits = teacher(imgs)
                     teacher_logits.append(
-                        self.robustness_scenario.teacher_logits(
-                            client_id, logits, labels
+                        self._mask_unobserved_teacher_logits(
+                            self.robustness_scenario.teacher_logits(
+                                client_id, logits, labels
+                            ),
+                            teacher_pool[client_id].get("label", ()),
                         )
                     )
             ensemble = torch.stack(teacher_logits, dim=0)
@@ -1285,7 +1589,7 @@ class OursV2(Server):
             torch.isin(
                 labels,
                 torch.as_tensor(
-                    list(self.client_info_dict[client_id]["label"]),
+                    list(teacher_pool[client_id]["label"]),
                     device=labels.device,
                     dtype=labels.dtype,
                 ),
@@ -1321,7 +1625,7 @@ class OursV2(Server):
         ].detach()
         return selected_logits, valid, source_ids
 
-    def train_global_classifier(self, seen_classes=None):
+    def train_global_classifier(self, seen_classes=None, global_round=None):
         self.global_model.train()
         self.global_generator.eval()
         
@@ -1347,6 +1651,12 @@ class OursV2(Server):
         classifier_kd_losses = []
         kd_valid_samples = 0
         kd_ineligible_samples = 0
+        teacher_pool = (
+            self._effective_teacher_pool(global_round)
+            if hasattr(self, "expert_cache_config")
+            and hasattr(self, "expert_cache")
+            else self.client_info_dict
+        )
         
         for i in range(num_batches):
             start_idx = i * batch_size
@@ -1369,6 +1679,7 @@ class OursV2(Server):
 
             singleton_mask = torch.zeros_like(batch_labels, dtype=torch.bool)
             singleton_available = torch.zeros_like(batch_labels, dtype=torch.bool)
+            eligible_expert_count = torch.zeros_like(batch_labels)
             ensemble = None
             if (
                 self.reliability_scorer.mode == "none"
@@ -1380,7 +1691,22 @@ class OursV2(Server):
                 source_ids = torch.full_like(batch_labels, -1)
             else:
                 with torch.no_grad():
-                    if self.reliability_scorer.mode == "none":
+                    if self.reliability_scorer.mode in {
+                        "mutual_information", "confidence"
+                    }:
+                        (
+                            weights,
+                            source_ids,
+                            _,
+                            eligible_expert_count,
+                            singleton_mask,
+                            singleton_available,
+                        ) = self._eligible_reliability_signals(
+                            imgs,
+                            batch_labels,
+                            teacher_pool=teacher_pool,
+                        )
+                    elif self.reliability_scorer.mode == "none":
                         self._update_client_trust()
                         weights = torch.ones_like(
                             batch_labels, dtype=logits.dtype
@@ -1388,7 +1714,9 @@ class OursV2(Server):
                         source_ids = torch.full_like(batch_labels, -1)
                     else:
                         ensemble, source_ids, trust, bn_distance = (
-                            self._reliability_teacher_signals(imgs, batch_labels)
+                            self._reliability_teacher_signals(
+                                imgs, batch_labels, teacher_pool=teacher_pool
+                            )
                         )
                         use_teacher_ensemble = self.reliability_scorer.mode in {
                             "entropy", "mutual_information",
@@ -1405,12 +1733,34 @@ class OursV2(Server):
                             bn_distance=bn_distance,
                             trust=trust,
                         )
-                    (
-                        weights, source_ids,
-                        singleton_mask, singleton_available,
-                    ) = self._apply_singleton_reliability(
-                        imgs, batch_labels, weights, source_ids
-                    )
+                    if self.reliability_scorer.mode not in {
+                        "mutual_information", "confidence"
+                    }:
+                        (
+                            weights, source_ids,
+                            singleton_mask, singleton_available,
+                        ) = self._apply_singleton_reliability(
+                            imgs, batch_labels, weights, source_ids
+                        )
+                    teacher_scales = {
+                        int(client_id): float(
+                            info.get("weight_scale", 1.0)
+                        )
+                        for client_id, info in teacher_pool.items()
+                    }
+                    if any(
+                        weight_scale != 1.0
+                        for weight_scale in teacher_scales.values()
+                    ):
+                        sample_scales = torch.tensor(
+                            [
+                                teacher_scales.get(int(source_id), 1.0)
+                                for source_id in source_ids.tolist()
+                            ],
+                            device=weights.device,
+                            dtype=weights.dtype,
+                        )
+                        weights = weights * sample_scales
                 kd = float(getattr(self.args, "kd", 0.5))
                 temperature = 1.0 / kd if kd > 0.0 else 2.0
                 per_sample_ce = F.cross_entropy(
@@ -1421,9 +1771,12 @@ class OursV2(Server):
             replay_losses.append(float(loss.detach()))
             loss_kd = logits.new_tensor(0.0)
             if self.classifier_distillation:
-                teacher_logits, kd_valid, _ = (
+                teacher_logits, kd_valid, kd_source_ids = (
                     self._classifier_kd_teacher_targets(
-                        imgs, batch_labels, ensemble=ensemble
+                        imgs,
+                        batch_labels,
+                        ensemble=ensemble,
+                        teacher_pool=teacher_pool,
                     )
                 )
                 valid_count = int(kd_valid.sum())
@@ -1435,6 +1788,25 @@ class OursV2(Server):
                         if self.classifier_kd_weighting == "uniform"
                         else weights[kd_valid]
                     )
+                    kd_scales = {
+                        int(client_id): float(
+                            info.get("weight_scale", 1.0)
+                        )
+                        for client_id, info in teacher_pool.items()
+                    }
+                    if any(
+                        weight_scale != 1.0
+                        for weight_scale in kd_scales.values()
+                    ):
+                        selected_scales = torch.tensor(
+                            [
+                                kd_scales.get(int(source_id), 1.0)
+                                for source_id in kd_source_ids[kd_valid].tolist()
+                            ],
+                            device=kd_weights.device,
+                            dtype=kd_weights.dtype,
+                        )
+                        kd_weights = kd_weights * selected_scales
                     loss_kd = weighted_kl_distillation_loss(
                         teacher_logits[kd_valid],
                         logits[kd_valid],
@@ -1445,11 +1817,31 @@ class OursV2(Server):
                 classifier_kd_losses.append(float(loss_kd.detach()))
 
             density_mask = density_distance = density_threshold = None
-            if self.boundary_mode in {"fgsm", "pgd_light"}:
+            if self.boundary_mode in {"random_linf", "fgsm", "pgd_light"}:
                 with torch.no_grad():
-                    _, _, _, density_distance = self._reliability_teacher_signals(
-                        imgs, batch_labels, require_bn=True
-                    )
+                    if self.reliability_scorer.mode in {
+                        "mutual_information", "confidence"
+                    }:
+                        (
+                            _,
+                            _,
+                            density_distance,
+                            _,
+                            _,
+                            _,
+                        ) = self._eligible_reliability_signals(
+                            imgs,
+                            batch_labels,
+                            teacher_pool=teacher_pool,
+                            require_bn=True,
+                        )
+                    else:
+                        _, _, _, density_distance = self._reliability_teacher_signals(
+                            imgs,
+                            batch_labels,
+                            require_bn=True,
+                            teacher_pool=teacher_pool,
+                        )
                     if density_distance is None:
                         density_distance = imgs.new_zeros(current_batch_size)
                     density_mask, density_threshold = density_gate(
@@ -1459,7 +1851,11 @@ class OursV2(Server):
                     )
                 clamp_min, clamp_max = self._input_bounds(imgs)
                 epsilon = float(self.boundary_config["adv_epsilon"])
-                if self.boundary_mode == "fgsm":
+                if self.boundary_mode == "random_linf":
+                    adversarial_imgs = random_linf_attack(
+                        imgs, epsilon, clamp_min, clamp_max
+                    )
+                elif self.boundary_mode == "fgsm":
                     adversarial_imgs = fgsm_attack(
                         self.global_model, imgs, batch_labels, epsilon,
                         clamp_min, clamp_max,
@@ -1521,10 +1917,22 @@ class OursV2(Server):
                     density_gate=density_mask,
                     density_distance=density_distance,
                     density_tau=density_threshold,
+                    eligible_expert_count=eligible_expert_count,
                     **singleton_log_fields,
                 )
             loss.backward()
-            self.optimizer_c.step()
+            grad_is_finite = all(
+                param.grad is None or torch.isfinite(param.grad).all()
+                for param in self.global_model.parameters()
+            )
+            if torch.isfinite(loss) and grad_is_finite:
+                self.optimizer_c.step()
+            else:
+                self.optimizer_c.zero_grad()
+                print(
+                    f"[Classifier Training] Skipped update due to non-finite loss "
+                    f"or gradient (batch {i}/{num_batches})."
+                )
 
         self.last_classifier_losses = {
             "loss_replay": float(np.mean(replay_losses)) if replay_losses else None,
@@ -1560,7 +1968,7 @@ class OursV2(Server):
             self.reliability_logger.finish_consolidation(
                 self.reliability_scorer.mode
             )
-        if self.boundary_mode in {"fgsm", "pgd_light"}:
+        if self.boundary_mode in {"random_linf", "fgsm", "pgd_light"}:
             gates = torch.cat([batch["gate"] for batch in self._boundary_gate_batches])
             record = {
                 "consolidation": len(self.boundary_metrics["consolidations"]),
@@ -1829,6 +2237,189 @@ class OursV2(Server):
         except Exception as error:
             print(f"[Boundary Diagnostics] skipped: {error}")
 
+    def _record_generator_forgetting_diagnostics(
+        self, task, global_round=None
+    ):
+        """Persist fixed-latent oracle metrics for previously consolidated classes."""
+
+        # This first check is intentionally side-effect free: default-off runs do
+        # no class discovery, model loading, generation, or filesystem access.
+        if not getattr(self, "generator_diagnostics_enabled", False):
+            return
+        if not getattr(self, "offlog", False):
+            return
+
+        try:
+            oracle = getattr(self, "_oracle_classifier", None)
+            if oracle is None:
+                checkpoint_path = os.path.abspath(os.path.expanduser(
+                    os.fspath(self.oracle_classifier_path)
+                ))
+                manifest_path = os.path.join(
+                    os.path.dirname(checkpoint_path), "manifest.json"
+                )
+                with open(manifest_path, "r") as handle:
+                    manifest = json.load(handle)
+                # main.py runs with sys.path rooted at system/, so the top-level
+                # scripts/ package isn't importable by default; add the repo root.
+                import sys as _sys
+                _repo_root = os.path.dirname(os.path.dirname(os.path.dirname(
+                    os.path.dirname(os.path.abspath(__file__)))))
+                if _repo_root not in _sys.path:
+                    _sys.path.insert(0, _repo_root)
+                from scripts.train_oracle_classifier import build_oracle_model
+
+                oracle = build_oracle_model(
+                    manifest["arch"],
+                    int(manifest["num_classes"]),
+                    self.device,
+                )
+                state_dict = torch.load(
+                    checkpoint_path, map_location=self.device, weights_only=True
+                )
+                oracle.load_state_dict(state_dict)
+                self._oracle_classifier = oracle
+
+            oracle.to(self.device)
+            oracle.eval()
+            oracle.requires_grad_(False)
+
+            # "Old" means the exact seen-class snapshot retained after the
+            # preceding consolidated boundary, independent of task numbering.
+            old_classes = sorted(set(getattr(
+                self, "_generator_diagnostics_seen_classes", []
+            )))
+            current_seen_classes = sorted(set(self.get_seen_classes()))
+            record = {
+                "task": int(task),
+                "old_classes": old_classes,
+                "old_class_oracle_accuracy": None,
+                "accuracy_by_class": {},
+                "mean_uncertainty": None,
+                "mean_bn_distance": None,
+                "class_coverage": {
+                    "covered": 0,
+                    "expected": len(old_classes),
+                    "coverage": 0.0,
+                },
+                "classwise_kid": {},
+                "taskwise_kid": None,
+                "kid_note": (
+                    "No previously consolidated classes were available."
+                ),
+                "generator_forgetting": None,
+                "accuracy_drop_by_class": None,
+            }
+            if old_classes:
+                latent_bank = getattr(self, "_generator_latent_bank", None)
+                if latent_bank is None:
+                    latent_bank = FixedLatentBank(
+                        self.nz,
+                        self.num_classes,
+                        self.generator_diagnostics_samples_per_class,
+                        self.generator_diagnostics_seed,
+                    )
+                    self._generator_latent_bank = latent_bank
+                record = run_generator_diagnostics(
+                    self.global_generator,
+                    oracle,
+                    latent_bank,
+                    task,
+                    old_classes,
+                    self.device,
+                )
+            record["global_round"] = (
+                int(global_round) if global_round is not None else None
+            )
+
+            global_dir = os.path.join(self.save_folder, "Global")
+            json_name = f"generator_metrics_task_{int(task)}.json"
+            csv_name = f"generator_metrics_task_{int(task)}.csv"
+            atomic_write_json(
+                os.path.join(global_dir, json_name), record, json_name
+            )
+            self._atomic_write_generator_metrics_csv(
+                os.path.join(global_dir, csv_name), record
+            )
+            self._generator_diagnostics_seen_classes = current_seen_classes
+        except Exception as error:
+            print(
+                "[Generator Diagnostics] Warning: diagnostics failed and will "
+                f"be disabled: {error}"
+            )
+            self.generator_diagnostics_enabled = False
+
+    @staticmethod
+    def _atomic_write_generator_metrics_csv(path, record):
+        """Atomically write one flat row per old class (or one summary row)."""
+
+        fieldnames = [
+            "task",
+            "global_round",
+            "class_id",
+            "class_oracle_accuracy",
+            "old_class_oracle_accuracy",
+            "mean_uncertainty",
+            "mean_bn_distance",
+            "coverage_covered",
+            "coverage_expected",
+            "coverage",
+            "classwise_kid",
+            "taskwise_kid",
+            "generator_forgetting",
+            "accuracy_drop",
+        ]
+        coverage = record["class_coverage"]
+        old_classes = record["old_classes"] or [None]
+        rows = []
+        for class_id in old_classes:
+            key = None if class_id is None else str(class_id)
+            rows.append({
+                "task": record["task"],
+                "global_round": record.get("global_round"),
+                "class_id": class_id,
+                "class_oracle_accuracy": (
+                    record["accuracy_by_class"].get(key)
+                    if key is not None else None
+                ),
+                "old_class_oracle_accuracy": record["old_class_oracle_accuracy"],
+                "mean_uncertainty": record["mean_uncertainty"],
+                "mean_bn_distance": record["mean_bn_distance"],
+                "coverage_covered": coverage["covered"],
+                "coverage_expected": coverage["expected"],
+                "coverage": coverage["coverage"],
+                "classwise_kid": (
+                    record["classwise_kid"].get(key)
+                    if key is not None else None
+                ),
+                "taskwise_kid": record["taskwise_kid"],
+                "generator_forgetting": record["generator_forgetting"],
+                "accuracy_drop": (
+                    (record["accuracy_drop_by_class"] or {}).get(key)
+                    if key is not None else None
+                ),
+            })
+
+        directory = os.path.dirname(os.path.abspath(os.fspath(path)))
+        os.makedirs(directory, exist_ok=True)
+        fd, temporary_path = tempfile.mkstemp(
+            prefix=f".{os.path.basename(os.fspath(path))}.", dir=directory
+        )
+        try:
+            with os.fdopen(fd, "w", newline="") as handle:
+                writer = csv.DictWriter(handle, fieldnames=fieldnames)
+                writer.writeheader()
+                writer.writerows(rows)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(temporary_path, path)
+        except Exception:
+            try:
+                os.unlink(temporary_path)
+            except FileNotFoundError:
+                pass
+            raise
+
     def _write_boundary_log(self):
         if not self.offlog or self.boundary_metrics is None:
             return
@@ -1841,6 +2432,39 @@ class OursV2(Server):
             "tasks": self.boundary_metrics["diagnostics"],
         }
         atomic_write_json(path, payload, "boundary_log.json")
+
+    def _write_expert_cache_log(
+        self, boundary, global_round, seen_classes=None
+    ):
+        if not self.offlog:
+            return
+        seen_classes = (
+            self.get_seen_classes()
+            if seen_classes is None
+            else list(seen_classes)
+        )
+        records = getattr(self, "_expert_cache_records", None)
+        if records is None:
+            records = []
+            self._expert_cache_records = records
+        records.append({
+            "boundary": int(boundary),
+            "global_round": int(global_round),
+            "mode": self.expert_cache_config["expert_cache_mode"],
+            "classes_with_zero_current_experts": list(
+                self.expert_cache.missing_expert_classes(
+                    self.client_info_dict, seen_classes
+                )
+            ),
+            "classes_with_zero_current_or_cached_experts": list(
+                self.expert_cache.missing_current_or_cached_classes(
+                    self.client_info_dict, seen_classes
+                )
+            ),
+            "cache_size": len(self.expert_cache._entries),
+        })
+        path = os.path.join(self.save_folder, "expert_cache_log.json")
+        atomic_write_json(path, records, "expert_cache_log.json")
 
     def _record_boundary_robustness(self, task, global_round):
         """Evaluate real test data under FGSM/PGD without changing RNG or mode."""
@@ -2246,7 +2870,19 @@ class OursV2(Server):
 
     def receive_models(self):
         if not self.robustness_scenario.enabled:
-            self.client_info_dict = {c.id: {"model": copy.deepcopy(c.model), "label": list(c.classes_so_far)} for c in self.selected_clients}
+            self.client_info_dict = {}
+            for client in self.selected_clients:
+                self.client_info_dict[client.id] = {
+                    "model": copy.deepcopy(client.model),
+                    "label": list(client.classes_so_far),
+                }
+                self._expert_cache_update_counter += 1
+                self.expert_cache.update(
+                    client.id,
+                    client.model,
+                    client.classes_so_far,
+                    global_round=self._expert_cache_update_counter,
+                )
             super().receive_models()
         else:
             super().receive_models()
@@ -2260,6 +2896,13 @@ class OursV2(Server):
                     "model": copy.deepcopy(attacked),
                     "label": list(client.classes_so_far),
                 }
+                self._expert_cache_update_counter += 1
+                self.expert_cache.update(
+                    client_id,
+                    attacked,
+                    client.classes_so_far,
+                    global_round=self._expert_cache_update_counter,
+                )
             self.uploaded_models = attacked_models
         model = self.uploaded_models[0] if self.uploaded_models else self.global_model
         self.communication_accountant.record_uplink(model, len(self.uploaded_models))
@@ -2268,11 +2911,24 @@ class OursV2(Server):
         if self.distillation_enabled:
             self._broadcast_distillation()
             return
+        generator_recipients = []
         for client in self.clients:
             client.set_parameters(self.global_model)
-            client.set_generator_parameters(self.global_generator)
+            if (
+                self.generator_broadcast_policy == "legacy_every_round"
+                or self._client_generator_version[int(client.id)]
+                != self._generator_version
+            ):
+                client.set_generator_parameters(self.global_generator)
+                self._client_generator_version[int(client.id)] = (
+                    self._generator_version
+                )
+                generator_recipients.append(client)
         self.communication_accountant.record_downlink(self.global_model, len(self.clients))
-        self.communication_accountant.record_downlink(self.global_generator, len(self.clients))
+        if generator_recipients:
+            self.communication_accountant.record_downlink(
+                self.global_generator, len(generator_recipients)
+            )
 
 
     def get_seen_classes(self):

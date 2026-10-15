@@ -1,0 +1,6 @@
+{
+  "artifact_errors": [],
+  "failure_class": "cancelled",
+  "reason": "user interrupt",
+  "returncode": -2
+}

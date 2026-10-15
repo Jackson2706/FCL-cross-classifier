@@ -1,0 +1,50 @@
+WARNING: dirty tracked experiment files: M configs/rebuttal_experiments.yaml |  M configs/schema.yaml |  M system/flcore/clients/client_ourv2.py |  M system/flcore/clients/clientbase.py |  M system/flcore/hetero/model_factory.py |  M system/flcore/scheduler/task_scheduler.py |  M system/flcore/servers/server_ourv2.py |  M system/flcore/servers/serverbase.py |  M system/flcore/servers/serverdgr.py |  M system/flcore/servers/servertarget.py |  M system/main.py |  M system/utils/data_utils.py
+Planned runs: 12
+PLAN e2-target__rate-1-0__seed_0__6baa4a2f98
+  runner: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e2-target/rate-1-0/seed_0
+  server: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/out/CIFAR100_FedTARGET_ResNet18_adam_lr0.01_rebuttal_e2-target_rate-1-0_seed_0
+  command: /home/jackson/miniconda3/envs/FCL/bin/python /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/system/main.py --cfp /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e2-target/rate-1-0/seed_0/config_resolved.yaml --note rebuttal_e2-target_rate-1-0_seed_0
+PLAN e2-target__rate-1-0__seed_1__3b1c3c50b9
+  runner: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e2-target/rate-1-0/seed_1
+  server: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/out/CIFAR100_FedTARGET_ResNet18_adam_lr0.01_rebuttal_e2-target_rate-1-0_seed_1
+  command: /home/jackson/miniconda3/envs/FCL/bin/python /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/system/main.py --cfp /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e2-target/rate-1-0/seed_1/config_resolved.yaml --note rebuttal_e2-target_rate-1-0_seed_1
+PLAN e2-target__rate-1-0__seed_2__1c17cb20ea
+  runner: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e2-target/rate-1-0/seed_2
+  server: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/out/CIFAR100_FedTARGET_ResNet18_adam_lr0.01_rebuttal_e2-target_rate-1-0_seed_2
+  command: /home/jackson/miniconda3/envs/FCL/bin/python /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/system/main.py --cfp /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e2-target/rate-1-0/seed_2/config_resolved.yaml --note rebuttal_e2-target_rate-1-0_seed_2
+PLAN e2-target__rate-0-5__seed_0__b9c0130f3f
+  runner: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e2-target/rate-0-5/seed_0
+  server: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/out/CIFAR100_FedTARGET_ResNet18_adam_lr0.01_rebuttal_e2-target_rate-0-5_seed_0
+  command: /home/jackson/miniconda3/envs/FCL/bin/python /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/system/main.py --cfp /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e2-target/rate-0-5/seed_0/config_resolved.yaml --note rebuttal_e2-target_rate-0-5_seed_0
+PLAN e2-target__rate-0-5__seed_1__219491edc5
+  runner: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e2-target/rate-0-5/seed_1
+  server: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/out/CIFAR100_FedTARGET_ResNet18_adam_lr0.01_rebuttal_e2-target_rate-0-5_seed_1
+  command: /home/jackson/miniconda3/envs/FCL/bin/python /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/system/main.py --cfp /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e2-target/rate-0-5/seed_1/config_resolved.yaml --note rebuttal_e2-target_rate-0-5_seed_1
+PLAN e2-target__rate-0-5__seed_2__9f77ab7110
+  runner: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e2-target/rate-0-5/seed_2
+  server: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/out/CIFAR100_FedTARGET_ResNet18_adam_lr0.01_rebuttal_e2-target_rate-0-5_seed_2
+  command: /home/jackson/miniconda3/envs/FCL/bin/python /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/system/main.py --cfp /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e2-target/rate-0-5/seed_2/config_resolved.yaml --note rebuttal_e2-target_rate-0-5_seed_2
+PLAN e2-target__rate-0-25__seed_0__c97fbed930
+  runner: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e2-target/rate-0-25/seed_0
+  server: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/out/CIFAR100_FedTARGET_ResNet18_adam_lr0.01_rebuttal_e2-target_rate-0-25_seed_0
+  command: /home/jackson/miniconda3/envs/FCL/bin/python /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/system/main.py --cfp /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e2-target/rate-0-25/seed_0/config_resolved.yaml --note rebuttal_e2-target_rate-0-25_seed_0
+PLAN e2-target__rate-0-25__seed_1__48f006fd37
+  runner: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e2-target/rate-0-25/seed_1
+  server: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/out/CIFAR100_FedTARGET_ResNet18_adam_lr0.01_rebuttal_e2-target_rate-0-25_seed_1
+  command: /home/jackson/miniconda3/envs/FCL/bin/python /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/system/main.py --cfp /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e2-target/rate-0-25/seed_1/config_resolved.yaml --note rebuttal_e2-target_rate-0-25_seed_1
+PLAN e2-target__rate-0-25__seed_2__6a6b22a44a
+  runner: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e2-target/rate-0-25/seed_2
+  server: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/out/CIFAR100_FedTARGET_ResNet18_adam_lr0.01_rebuttal_e2-target_rate-0-25_seed_2
+  command: /home/jackson/miniconda3/envs/FCL/bin/python /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/system/main.py --cfp /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e2-target/rate-0-25/seed_2/config_resolved.yaml --note rebuttal_e2-target_rate-0-25_seed_2
+PLAN e2-target__rate-0-1__seed_0__fbb97045d2
+  runner: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e2-target/rate-0-1/seed_0
+  server: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/out/CIFAR100_FedTARGET_ResNet18_adam_lr0.01_rebuttal_e2-target_rate-0-1_seed_0
+  command: /home/jackson/miniconda3/envs/FCL/bin/python /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/system/main.py --cfp /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e2-target/rate-0-1/seed_0/config_resolved.yaml --note rebuttal_e2-target_rate-0-1_seed_0
+PLAN e2-target__rate-0-1__seed_1__4fc3596aa4
+  runner: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e2-target/rate-0-1/seed_1
+  server: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/out/CIFAR100_FedTARGET_ResNet18_adam_lr0.01_rebuttal_e2-target_rate-0-1_seed_1
+  command: /home/jackson/miniconda3/envs/FCL/bin/python /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/system/main.py --cfp /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e2-target/rate-0-1/seed_1/config_resolved.yaml --note rebuttal_e2-target_rate-0-1_seed_1
+PLAN e2-target__rate-0-1__seed_2__7c4377ec51
+  runner: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e2-target/rate-0-1/seed_2
+  server: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/out/CIFAR100_FedTARGET_ResNet18_adam_lr0.01_rebuttal_e2-target_rate-0-1_seed_2
+  command: /home/jackson/miniconda3/envs/FCL/bin/python /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/system/main.py --cfp /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e2-target/rate-0-1/seed_2/config_resolved.yaml --note rebuttal_e2-target_rate-0-1_seed_2

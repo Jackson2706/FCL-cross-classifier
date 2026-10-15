@@ -1,0 +1,1924 @@
+False
+False
+False
+Namespace(adv=0.0, algorithm='FedDGR', batch_size=128, bn=1.0, client_drop_rate=0.0, cpt=20, dataset='CIFAR100', device='cuda', device_id='0', eval_checkpoint='post_consolidation', eval_gap=1, g_lr=0.01, g_steps=300, generated_samples_per_class=40, global_rounds=10, join_ratio=1.0, kd=0.5, latent_dim=256, learning_rate_decay=True, learning_rate_decay_gamma=0.99, local_epochs=2, local_learning_rate=0.01, log=True, model='ResNet18', model_str='resnet18', note='rebuttal_e2-dgr_rate-0-1_seed_0', num_classes=100, num_clients=20, num_tasks=5, nz=256, offlog=True, oh=1.0, optimizer='adam', out_folder='/home/jackson/Desktop/FCL_Project/FCL-cross-classifier/out', participation_schedule_path='outputs/rebuttal/e2/schedules_fast_k20/participation_rate0.1_seed0_baseline.json', prev=0, random_join_ratio=False, replay_weight=1.0, seed=0, time_threthold=10000, times=1, wandb=False, nt=None, debug=False, seval=False, teval=False, pca_eval=False, gen_type='advanced', simulate_bad_clients=False, use_filter=False, filter_threshold=1.5, run_name=None, replay_ratio=1.0, tgm=True, coreset=False)
+
+============= Running time: 0th =============
+Creating server and clients ...
+Creating client 0 ...
+{'labels': array([ 5, 12, 15, 20, 26, 35, 38, 48, 50, 51, 60, 63, 66, 70, 74, 77, 79,
+       92, 95, 96]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 1 ...
+{'labels': array([ 1,  4, 10, 11, 24, 25, 28, 39, 40, 47, 49, 50, 65, 69, 72, 86, 87,
+       89, 94, 95]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 2 ...
+{'labels': array([ 2,  3,  6, 10, 16, 22, 27, 28, 30, 38, 40, 42, 46, 47, 74, 81, 82,
+       86, 91, 94]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 3 ...
+{'labels': array([ 5, 25, 30, 33, 35, 37, 39, 40, 41, 48, 52, 61, 74, 75, 76, 80, 88,
+       90, 96, 97]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 4 ...
+{'labels': array([ 1, 12, 19, 21, 22, 27, 33, 35, 40, 52, 53, 63, 71, 74, 76, 78, 83,
+       84, 85, 95]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 5 ...
+{'labels': array([25, 27, 33, 39, 41, 46, 48, 59, 61, 62, 63, 64, 69, 71, 77, 79, 81,
+       92, 93, 96]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 6 ...
+{'labels': array([ 8,  9, 14, 16, 18, 23, 27, 37, 39, 47, 50, 53, 61, 64, 65, 69, 75,
+       82, 85, 89]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 7 ...
+{'labels': array([ 3,  5,  6,  8, 11, 19, 22, 23, 28, 30, 42, 49, 50, 58, 63, 71, 73,
+       88, 92, 95]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 8 ...
+{'labels': array([ 4, 10, 14, 19, 21, 27, 28, 35, 45, 50, 54, 56, 58, 64, 69, 84, 85,
+       86, 89, 91]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 9 ...
+{'labels': array([11, 12, 13, 21, 22, 23, 24, 36, 38, 42, 51, 56, 67, 69, 70, 76, 81,
+       91, 92, 97]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 10 ...
+{'labels': array([ 8, 11, 19, 31, 34, 37, 38, 46, 50, 61, 62, 63, 75, 76, 80, 81, 87,
+       90, 94, 98]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 11 ...
+{'labels': array([ 8, 15, 19, 31, 34, 52, 60, 61, 67, 69, 73, 75, 77, 81, 82, 83, 85,
+       90, 93, 97]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 12 ...
+{'labels': array([ 7, 12, 18, 20, 31, 40, 46, 49, 50, 51, 53, 56, 63, 64, 70, 71, 77,
+       80, 85, 99]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 13 ...
+{'labels': array([12, 15, 16, 17, 19, 20, 24, 39, 40, 41, 43, 49, 50, 55, 62, 65, 70,
+       73, 85, 91]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 14 ...
+{'labels': array([ 0,  8, 11, 13, 15, 16, 33, 35, 40, 43, 47, 56, 57, 66, 72, 73, 78,
+       81, 86, 99]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 15 ...
+{'labels': array([ 6,  9, 11, 12, 31, 34, 38, 48, 49, 56, 59, 61, 63, 71, 73, 76, 85,
+       88, 91, 98]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 16 ...
+{'labels': array([ 2,  4,  6,  7,  8, 22, 24, 35, 41, 44, 45, 47, 48, 62, 69, 71, 78,
+       80, 90, 91]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 17 ...
+{'labels': array([ 6, 12, 13, 18, 20, 21, 23, 25, 29, 35, 41, 45, 57, 65, 67, 79, 85,
+       86, 90, 92]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 18 ...
+{'labels': array([ 2,  3, 13, 15, 17, 19, 29, 31, 33, 34, 36, 45, 51, 54, 65, 72, 73,
+       78, 85, 93]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 19 ...
+{'labels': array([ 4,  6,  9, 12, 14, 15, 24, 36, 38, 39, 51, 64, 66, 67, 81, 82, 84,
+       85, 90, 96]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Server Initialized. Generator Config: ImgSize=32, nz=256
+
+================ Current Task: 0 =================
+
+-------------Round number: 0-------------
+Global Averaged Test Accuracy: 0.010275
+Global Averaged Test Loss: 4.616145547842368
+[Server-side] Receive models and lists of labels from clients
+Round 0 Time: 10.24s
+
+-------------Round number: 1-------------
+Global Averaged Test Accuracy: 0.010275
+Global Averaged Test Loss: 4.616146056163005
+[Client 15] Task 0 classes: {6, 9, 11, 12, 31, 34, 38, 48, 49, 56, 59, 61, 63, 71, 73, 76, 85, 88, 91, 98}
+[Client 15] Task 0 Epoch 1/2 | Total: 2.7634 | Current: 2.7634 | Replay: 0.0000 | Gen: 0.0000
+[Client 15] Task 0 Epoch 2/2 | Total: 2.3170 | Current: 2.3170 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 15] Task 0 Training Complete:
+  Final Loss: 2.5402
+  Current Task Loss: 2.5402
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 1
+
+[Server-side] Receive models and lists of labels from clients
+Round 1 Time: 11.59s
+
+-------------Round number: 2-------------
+Global Averaged Test Accuracy: 0.024975
+Global Averaged Test Loss: 4.501502829942948
+[Client 0] Task 0 classes: {5, 12, 15, 20, 26, 35, 38, 48, 50, 51, 60, 63, 66, 70, 74, 77, 79, 92, 95, 96}
+[Client 0] Task 0 Epoch 1/2 | Total: 2.7955 | Current: 2.7955 | Replay: 0.0000 | Gen: 0.0000
+[Client 0] Task 0 Epoch 2/2 | Total: 2.3619 | Current: 2.3619 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 0] Task 0 Training Complete:
+  Final Loss: 2.5787
+  Current Task Loss: 2.5787
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 1
+
+[Client 12] Task 0 classes: {7, 12, 18, 20, 31, 40, 46, 49, 50, 51, 53, 56, 63, 64, 70, 71, 77, 80, 85, 99}
+[Client 12] Task 0 Epoch 1/2 | Total: 2.7252 | Current: 2.7252 | Replay: 0.0000 | Gen: 0.0000
+[Client 12] Task 0 Epoch 2/2 | Total: 2.2260 | Current: 2.2260 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 12] Task 0 Training Complete:
+  Final Loss: 2.4756
+  Current Task Loss: 2.4756
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 1
+
+[Server-side] Receive models and lists of labels from clients
+Round 2 Time: 12.74s
+
+-------------Round number: 3-------------
+Global Averaged Test Accuracy: 0.05195
+Global Averaged Test Loss: 4.498383036714333
+[Client 15] Task 0 classes: {6, 9, 11, 12, 31, 34, 38, 48, 49, 56, 59, 61, 63, 71, 73, 76, 85, 88, 91, 98}
+[Client 15] Task 0 Epoch 1/2 | Total: 1.9646 | Current: 1.9646 | Replay: 0.0000 | Gen: 0.0000
+[Client 15] Task 0 Epoch 2/2 | Total: 1.7135 | Current: 1.7135 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 15] Task 0 Training Complete:
+  Final Loss: 1.8391
+  Current Task Loss: 1.8391
+  Replay Loss: 0.0000
+  Learning Rate: 0.009606
+  Replay Enabled: True
+  Tasks Learned: 1
+
+[Server-side] Receive models and lists of labels from clients
+Round 3 Time: 11.36s
+
+-------------Round number: 4-------------
+Global Averaged Test Accuracy: 0.057475
+Global Averaged Test Loss: 4.470375980092929
+[Client 17] Task 0 classes: {6, 12, 13, 18, 20, 21, 23, 25, 29, 35, 41, 45, 57, 65, 67, 79, 85, 86, 90, 92}
+[Client 17] Task 0 Epoch 1/2 | Total: 2.8469 | Current: 2.8469 | Replay: 0.0000 | Gen: 0.0000
+[Client 17] Task 0 Epoch 2/2 | Total: 2.2625 | Current: 2.2625 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 17] Task 0 Training Complete:
+  Final Loss: 2.5547
+  Current Task Loss: 2.5547
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 1
+
+[Server-side] Receive models and lists of labels from clients
+Round 4 Time: 11.39s
+
+-------------Round number: 5-------------
+Global Averaged Test Accuracy: 0.075725
+Global Averaged Test Loss: 4.344327249970192
+[Client 12] Task 0 classes: {7, 12, 18, 20, 31, 40, 46, 49, 50, 51, 53, 56, 63, 64, 70, 71, 77, 80, 85, 99}
+[Client 12] Task 0 Epoch 1/2 | Total: 1.9955 | Current: 1.9955 | Replay: 0.0000 | Gen: 0.0000
+[Client 12] Task 0 Epoch 2/2 | Total: 1.7856 | Current: 1.7856 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 12] Task 0 Training Complete:
+  Final Loss: 1.8906
+  Current Task Loss: 1.8906
+  Replay Loss: 0.0000
+  Learning Rate: 0.009606
+  Replay Enabled: True
+  Tasks Learned: 1
+
+[Client 17] Task 0 classes: {6, 12, 13, 18, 20, 21, 23, 25, 29, 35, 41, 45, 57, 65, 67, 79, 85, 86, 90, 92}
+[Client 17] Task 0 Epoch 1/2 | Total: 1.9874 | Current: 1.9874 | Replay: 0.0000 | Gen: 0.0000
+[Client 17] Task 0 Epoch 2/2 | Total: 1.7781 | Current: 1.7781 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 17] Task 0 Training Complete:
+  Final Loss: 1.8827
+  Current Task Loss: 1.8827
+  Replay Loss: 0.0000
+  Learning Rate: 0.009606
+  Replay Enabled: True
+  Tasks Learned: 1
+
+[Server-side] Receive models and lists of labels from clients
+Round 5 Time: 12.74s
+
+-------------Round number: 6-------------
+Global Averaged Test Accuracy: 0.087425
+Global Averaged Test Loss: 4.2786495007765595
+[Client 4] Task 0 classes: {1, 12, 19, 21, 22, 27, 33, 35, 40, 52, 53, 63, 71, 74, 76, 78, 83, 84, 85, 95}
+[Client 4] Task 0 Epoch 1/2 | Total: 2.6536 | Current: 2.6536 | Replay: 0.0000 | Gen: 0.0000
+[Client 4] Task 0 Epoch 2/2 | Total: 2.0997 | Current: 2.0997 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 4] Task 0 Training Complete:
+  Final Loss: 2.3766
+  Current Task Loss: 2.3766
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 1
+
+[Client 5] Task 0 classes: {25, 27, 33, 39, 41, 46, 48, 59, 61, 62, 63, 64, 69, 71, 77, 79, 81, 92, 93, 96}
+[Client 5] Task 0 Epoch 1/2 | Total: 2.7133 | Current: 2.7133 | Replay: 0.0000 | Gen: 0.0000
+[Client 5] Task 0 Epoch 2/2 | Total: 2.2145 | Current: 2.2145 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 5] Task 0 Training Complete:
+  Final Loss: 2.4639
+  Current Task Loss: 2.4639
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 1
+
+[Client 12] Task 0 classes: {7, 12, 18, 20, 31, 40, 46, 49, 50, 51, 53, 56, 63, 64, 70, 71, 77, 80, 85, 99}
+[Client 12] Task 0 Epoch 1/2 | Total: 1.6011 | Current: 1.6011 | Replay: 0.0000 | Gen: 0.0000
+[Client 12] Task 0 Epoch 2/2 | Total: 1.4479 | Current: 1.4479 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 12] Task 0 Training Complete:
+  Final Loss: 1.5245
+  Current Task Loss: 1.5245
+  Replay Loss: 0.0000
+  Learning Rate: 0.009415
+  Replay Enabled: True
+  Tasks Learned: 1
+
+[Server-side] Receive models and lists of labels from clients
+Round 6 Time: 14.14s
+
+-------------Round number: 7-------------
+Global Averaged Test Accuracy: 0.1166
+Global Averaged Test Loss: 4.0334343049770744
+[Client 1] Task 0 classes: {1, 4, 10, 11, 24, 25, 28, 39, 40, 47, 49, 50, 65, 69, 72, 86, 87, 89, 94, 95}
+[Client 1] Task 0 Epoch 1/2 | Total: 2.8297 | Current: 2.8297 | Replay: 0.0000 | Gen: 0.0000
+[Client 1] Task 0 Epoch 2/2 | Total: 2.3370 | Current: 2.3370 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 1] Task 0 Training Complete:
+  Final Loss: 2.5833
+  Current Task Loss: 2.5833
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 1
+
+[Client 12] Task 0 classes: {7, 12, 18, 20, 31, 40, 46, 49, 50, 51, 53, 56, 63, 64, 70, 71, 77, 80, 85, 99}
+[Client 12] Task 0 Epoch 1/2 | Total: 1.3212 | Current: 1.3212 | Replay: 0.0000 | Gen: 0.0000
+[Client 12] Task 0 Epoch 2/2 | Total: 1.1798 | Current: 1.1798 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 12] Task 0 Training Complete:
+  Final Loss: 1.2505
+  Current Task Loss: 1.2505
+  Replay Loss: 0.0000
+  Learning Rate: 0.009227
+  Replay Enabled: True
+  Tasks Learned: 1
+
+[Server-side] Receive models and lists of labels from clients
+Round 7 Time: 12.78s
+
+-------------Round number: 8-------------
+Global Averaged Test Accuracy: 0.13185
+Global Averaged Test Loss: 3.90224328014331
+[Client 9] Task 0 classes: {11, 12, 13, 21, 22, 23, 24, 36, 38, 42, 51, 56, 67, 69, 70, 76, 81, 91, 92, 97}
+[Client 9] Task 0 Epoch 1/2 | Total: 2.7218 | Current: 2.7218 | Replay: 0.0000 | Gen: 0.0000
+[Client 9] Task 0 Epoch 2/2 | Total: 2.1484 | Current: 2.1484 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 9] Task 0 Training Complete:
+  Final Loss: 2.4351
+  Current Task Loss: 2.4351
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 1
+
+[Client 12] Task 0 classes: {7, 12, 18, 20, 31, 40, 46, 49, 50, 51, 53, 56, 63, 64, 70, 71, 77, 80, 85, 99}
+[Client 12] Task 0 Epoch 1/2 | Total: 1.0544 | Current: 1.0544 | Replay: 0.0000 | Gen: 0.0000
+[Client 12] Task 0 Epoch 2/2 | Total: 0.9481 | Current: 0.9481 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 12] Task 0 Training Complete:
+  Final Loss: 1.0013
+  Current Task Loss: 1.0013
+  Replay Loss: 0.0000
+  Learning Rate: 0.009044
+  Replay Enabled: True
+  Tasks Learned: 1
+
+[Server-side] Receive models and lists of labels from clients
+Round 8 Time: 12.77s
+
+-------------Round number: 9-------------
+Global Averaged Test Accuracy: 0.1476
+Global Averaged Test Loss: 3.78281667725398
+[Client 6] Task 0 classes: {8, 9, 14, 16, 18, 23, 27, 37, 39, 47, 50, 53, 61, 64, 65, 69, 75, 82, 85, 89}
+[Client 6] Task 0 Epoch 1/2 | Total: 2.6384 | Current: 2.6384 | Replay: 0.0000 | Gen: 0.0000
+[Client 6] Task 0 Epoch 2/2 | Total: 2.2369 | Current: 2.2369 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 6] Task 0 Training Complete:
+  Final Loss: 2.4376
+  Current Task Loss: 2.4376
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 1
+
+[Client 19] Task 0 classes: {4, 6, 9, 12, 14, 15, 24, 36, 38, 39, 51, 64, 66, 67, 81, 82, 84, 85, 90, 96}
+[Client 19] Task 0 Epoch 1/2 | Total: 2.8104 | Current: 2.8104 | Replay: 0.0000 | Gen: 0.0000
+[Client 19] Task 0 Epoch 2/2 | Total: 2.2942 | Current: 2.2942 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 19] Task 0 Training Complete:
+  Final Loss: 2.5523
+  Current Task Loss: 2.5523
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 1
+
+[Server-side] Receive models and lists of labels from clients
+Round 9 Time: 12.80s
+[Server-side] Receive models and lists of labels from clients
+[Server] Start training Generator (with BN Reg)
+[Server] Start training Global Classifier
+
+>>> [Eval] Detailed Evaluation for Task 0 (Real vs Synthetic)
+    [Vis] Generating 10 samples per class for 98 classes...
+    [Vis] Saved structured synthetic dataset to: output_feddgr/CIFAR100/task_0
+    [Client 0] Classes: 20 | Real Acc: 23.25% | Syn Acc: 2.34% | Gap: 20.91%
+    [Client 1] Classes: 20 | Real Acc: 32.65% | Syn Acc: 9.38% | Gap: 23.27%
+    [Client 2] Classes: 20 | Real Acc: 0.55% | Syn Acc: 0.00% | Gap: 0.55%
+    [Client 3] Classes: 20 | Real Acc: 2.35% | Syn Acc: 0.00% | Gap: 2.35%
+    [Client 4] Classes: 20 | Real Acc: 32.50% | Syn Acc: 3.91% | Gap: 28.59%
+    [Client 5] Classes: 20 | Real Acc: 25.50% | Syn Acc: 3.12% | Gap: 22.38%
+    [Client 6] Classes: 20 | Real Acc: 33.70% | Syn Acc: 5.47% | Gap: 28.23%
+    [Client 7] Classes: 20 | Real Acc: 0.00% | Syn Acc: 0.00% | Gap: 0.00%
+    [Client 8] Classes: 20 | Real Acc: 1.45% | Syn Acc: 3.12% | Gap: -1.67%
+    [Client 9] Classes: 20 | Real Acc: 31.15% | Syn Acc: 6.64% | Gap: 24.51%
+    [Client 10] Classes: 20 | Real Acc: 1.85% | Syn Acc: 0.00% | Gap: 1.85%
+    [Client 11] Classes: 20 | Real Acc: 3.25% | Syn Acc: 5.47% | Gap: -2.22%
+    [Client 12] Classes: 20 | Real Acc: 51.10% | Syn Acc: 2.73% | Gap: 48.37%
+    [Client 13] Classes: 20 | Real Acc: 0.00% | Syn Acc: 0.00% | Gap: 0.00%
+    [Client 14] Classes: 20 | Real Acc: 0.00% | Syn Acc: 0.00% | Gap: 0.00%
+    [Client 15] Classes: 20 | Real Acc: 42.35% | Syn Acc: 1.56% | Gap: 40.79%
+    [Client 16] Classes: 20 | Real Acc: 0.90% | Syn Acc: 4.69% | Gap: -3.79%
+    [Client 17] Classes: 20 | Real Acc: 43.60% | Syn Acc: 5.86% | Gap: 37.74%
+    [Client 18] Classes: 20 | Real Acc: 0.00% | Syn Acc: 0.00% | Gap: 0.00%
+    [Client 19] Classes: 20 | Real Acc: 30.30% | Syn Acc: 5.86% | Gap: 24.44%
+    [Summary Task 0] Avg Real: 17.82% | Avg Syn: 3.01% | Avg Gap: 14.81%
+
+>>> Task 0 finished. Evaluating Forgetting Rate...
+Global/Averaged Forgetting: 0.0000
+
+================ Current Task: 1 =================
+
+-------------Round number: 0-------------
+Global Averaged Test Accuracy: 0.01
+Global Averaged Test Loss: 4.605170249938965
+[Client 17] Task 1 classes: {19, 22, 27, 33, 36, 38, 44, 47, 54, 56, 60, 74, 76, 77, 80, 87, 89, 94, 95, 98}
+[Client 17] Task 1 Epoch 1/2 | Total: 2.9838 | Current: 2.9838 | Replay: 0.0000 | Gen: 0.0000
+[Client 17] Task 1 Epoch 2/2 | Total: 2.4352 | Current: 2.4352 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 17] Task 1 Training Complete:
+  Final Loss: 2.7095
+  Current Task Loss: 2.7095
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 2
+
+[Server-side] Receive models and lists of labels from clients
+Round 0 Time: 11.28s
+
+-------------Round number: 1-------------
+Global Averaged Test Accuracy: 0.0211
+Global Averaged Test Loss: 4.495523382303042
+[Client 5] Task 1 classes: {3, 6, 10, 11, 12, 14, 22, 31, 32, 34, 36, 40, 43, 52, 53, 68, 80, 82, 89, 94}
+[Client 5] Task 1 Epoch 1/2 | Total: 2.9310 | Current: 2.9310 | Replay: 0.0000 | Gen: 0.0000
+[Client 5] Task 1 Epoch 2/2 | Total: 2.3097 | Current: 2.3097 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 5] Task 1 Training Complete:
+  Final Loss: 2.6203
+  Current Task Loss: 2.6203
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 2
+
+[Client 8] Task 1 classes: {3, 5, 7, 8, 13, 16, 17, 18, 20, 31, 37, 51, 57, 61, 62, 74, 75, 77, 81, 82}
+[Client 8] Task 1 Epoch 1/2 | Total: 4.1047 | Current: 4.1047 | Replay: 0.0000 | Gen: 0.0000
+[Client 8] Task 1 Epoch 2/2 | Total: 3.4806 | Current: 3.4806 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 8] Task 1 Training Complete:
+  Final Loss: 3.7926
+  Current Task Loss: 3.7926
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 1
+
+[Client 17] Task 1 classes: {19, 22, 27, 33, 36, 38, 44, 47, 54, 56, 60, 74, 76, 77, 80, 87, 89, 94, 95, 98}
+[Client 17] Task 1 Epoch 1/2 | Total: 2.1545 | Current: 2.1545 | Replay: 0.0000 | Gen: 0.0000
+[Client 17] Task 1 Epoch 2/2 | Total: 1.9576 | Current: 1.9576 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 17] Task 1 Training Complete:
+  Final Loss: 2.0561
+  Current Task Loss: 2.0561
+  Replay Loss: 0.0000
+  Learning Rate: 0.009606
+  Replay Enabled: True
+  Tasks Learned: 2
+
+[Server-side] Receive models and lists of labels from clients
+Round 1 Time: 14.04s
+
+-------------Round number: 2-------------
+Global Averaged Test Accuracy: 0.042275
+Global Averaged Test Loss: 4.300960042308539
+[Client 8] Task 1 classes: {3, 5, 7, 8, 13, 16, 17, 18, 20, 31, 37, 51, 57, 61, 62, 74, 75, 77, 81, 82}
+[Client 8] Task 1 Epoch 1/2 | Total: 3.2423 | Current: 3.2423 | Replay: 0.0000 | Gen: 0.0000
+[Client 8] Task 1 Epoch 2/2 | Total: 3.1460 | Current: 3.1460 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 8] Task 1 Training Complete:
+  Final Loss: 3.1941
+  Current Task Loss: 3.1941
+  Replay Loss: 0.0000
+  Learning Rate: 0.009606
+  Replay Enabled: True
+  Tasks Learned: 1
+
+[Client 9] Task 1 classes: {1, 5, 6, 7, 20, 30, 31, 34, 43, 46, 49, 59, 61, 63, 64, 72, 77, 79, 86, 98}
+[Client 9] Task 1 Epoch 1/2 | Total: 3.0434 | Current: 3.0434 | Replay: 0.0000 | Gen: 0.0000
+[Client 9] Task 1 Epoch 2/2 | Total: 2.3967 | Current: 2.3967 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 9] Task 1 Training Complete:
+  Final Loss: 2.7200
+  Current Task Loss: 2.7200
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 2
+
+[Client 15] Task 1 classes: {3, 4, 8, 20, 24, 25, 26, 27, 28, 36, 40, 47, 51, 64, 66, 69, 78, 83, 93, 96}
+[Client 15] Task 1 Epoch 1/2 | Total: 3.0692 | Current: 3.0692 | Replay: 0.0000 | Gen: 0.0000
+[Client 15] Task 1 Epoch 2/2 | Total: 2.4057 | Current: 2.4057 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 15] Task 1 Training Complete:
+  Final Loss: 2.7374
+  Current Task Loss: 2.7374
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 2
+
+[Server-side] Receive models and lists of labels from clients
+Round 2 Time: 14.06s
+
+-------------Round number: 3-------------
+Global Averaged Test Accuracy: 0.06535
+Global Averaged Test Loss: 4.086946583405519
+[Client 6] Task 1 classes: {0, 2, 4, 10, 13, 24, 29, 34, 40, 49, 58, 66, 67, 76, 80, 84, 88, 91, 92, 97}
+[Client 6] Task 1 Epoch 1/2 | Total: 3.0421 | Current: 3.0421 | Replay: 0.0000 | Gen: 0.0000
+[Client 6] Task 1 Epoch 2/2 | Total: 2.3876 | Current: 2.3876 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 6] Task 1 Training Complete:
+  Final Loss: 2.7149
+  Current Task Loss: 2.7149
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 2
+
+[Client 13] Task 1 classes: {2, 6, 9, 21, 22, 23, 25, 26, 27, 31, 35, 46, 53, 67, 71, 74, 78, 80, 93, 95}
+[Client 13] Task 1 Epoch 1/2 | Total: 4.1040 | Current: 4.1040 | Replay: 0.0000 | Gen: 0.0000
+[Client 13] Task 1 Epoch 2/2 | Total: 3.4799 | Current: 3.4799 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 13] Task 1 Training Complete:
+  Final Loss: 3.7919
+  Current Task Loss: 3.7919
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 1
+
+[Server-side] Receive models and lists of labels from clients
+Round 3 Time: 12.70s
+
+-------------Round number: 4-------------
+Global Averaged Test Accuracy: 0.0773
+Global Averaged Test Loss: 3.913135569065045
+[Client 2] Task 1 classes: {4, 9, 12, 17, 23, 26, 32, 35, 39, 49, 51, 54, 61, 65, 68, 79, 83, 85, 92, 93}
+[Client 2] Task 1 Epoch 1/2 | Total: 4.1020 | Current: 4.1020 | Replay: 0.0000 | Gen: 0.0000
+[Client 2] Task 1 Epoch 2/2 | Total: 3.4799 | Current: 3.4799 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 2] Task 1 Training Complete:
+  Final Loss: 3.7910
+  Current Task Loss: 3.7910
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 1
+
+[Client 5] Task 1 classes: {3, 6, 10, 11, 12, 14, 22, 31, 32, 34, 36, 40, 43, 52, 53, 68, 80, 82, 89, 94}
+[Client 5] Task 1 Epoch 1/2 | Total: 2.0797 | Current: 2.0797 | Replay: 0.0000 | Gen: 0.0000
+[Client 5] Task 1 Epoch 2/2 | Total: 1.9098 | Current: 1.9098 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 5] Task 1 Training Complete:
+  Final Loss: 1.9948
+  Current Task Loss: 1.9948
+  Replay Loss: 0.0000
+  Learning Rate: 0.009606
+  Replay Enabled: True
+  Tasks Learned: 2
+
+[Client 9] Task 1 classes: {1, 5, 6, 7, 20, 30, 31, 34, 43, 46, 49, 59, 61, 63, 64, 72, 77, 79, 86, 98}
+[Client 9] Task 1 Epoch 1/2 | Total: 2.1655 | Current: 2.1655 | Replay: 0.0000 | Gen: 0.0000
+[Client 9] Task 1 Epoch 2/2 | Total: 1.9874 | Current: 1.9874 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 9] Task 1 Training Complete:
+  Final Loss: 2.0765
+  Current Task Loss: 2.0765
+  Replay Loss: 0.0000
+  Learning Rate: 0.009606
+  Replay Enabled: True
+  Tasks Learned: 2
+
+[Server-side] Receive models and lists of labels from clients
+Round 4 Time: 14.04s
+
+-------------Round number: 5-------------
+Global Averaged Test Accuracy: 0.086875
+Global Averaged Test Loss: 3.8207551872118923
+[Client 6] Task 1 classes: {0, 2, 4, 10, 13, 24, 29, 34, 40, 49, 58, 66, 67, 76, 80, 84, 88, 91, 92, 97}
+[Client 6] Task 1 Epoch 1/2 | Total: 2.0881 | Current: 2.0881 | Replay: 0.0000 | Gen: 0.0000
+[Client 6] Task 1 Epoch 2/2 | Total: 1.8816 | Current: 1.8816 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 6] Task 1 Training Complete:
+  Final Loss: 1.9849
+  Current Task Loss: 1.9849
+  Replay Loss: 0.0000
+  Learning Rate: 0.009606
+  Replay Enabled: True
+  Tasks Learned: 2
+
+[Client 7] Task 1 classes: {7, 9, 10, 26, 29, 37, 43, 47, 52, 53, 54, 57, 59, 62, 78, 81, 86, 87, 96, 98}
+[Client 7] Task 1 Epoch 1/2 | Total: 4.1025 | Current: 4.1025 | Replay: 0.0000 | Gen: 0.0000
+[Client 7] Task 1 Epoch 2/2 | Total: 3.4779 | Current: 3.4779 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 7] Task 1 Training Complete:
+  Final Loss: 3.7902
+  Current Task Loss: 3.7902
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 1
+
+[Client 9] Task 1 classes: {1, 5, 6, 7, 20, 30, 31, 34, 43, 46, 49, 59, 61, 63, 64, 72, 77, 79, 86, 98}
+[Client 9] Task 1 Epoch 1/2 | Total: 1.8485 | Current: 1.8485 | Replay: 0.0000 | Gen: 0.0000
+[Client 9] Task 1 Epoch 2/2 | Total: 1.7415 | Current: 1.7415 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 9] Task 1 Training Complete:
+  Final Loss: 1.7950
+  Current Task Loss: 1.7950
+  Replay Loss: 0.0000
+  Learning Rate: 0.009415
+  Replay Enabled: True
+  Tasks Learned: 2
+
+[Client 10] Task 1 classes: {4, 18, 22, 24, 25, 27, 30, 35, 36, 40, 44, 48, 54, 55, 66, 68, 73, 79, 83, 85}
+[Client 10] Task 1 Epoch 1/2 | Total: 4.1030 | Current: 4.1030 | Replay: 0.0000 | Gen: 0.0000
+[Client 10] Task 1 Epoch 2/2 | Total: 3.4801 | Current: 3.4801 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 10] Task 1 Training Complete:
+  Final Loss: 3.7915
+  Current Task Loss: 3.7915
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 1
+
+[Server-side] Receive models and lists of labels from clients
+Round 5 Time: 15.39s
+
+-------------Round number: 6-------------
+Global Averaged Test Accuracy: 0.1007
+Global Averaged Test Loss: 3.6685981209461507
+[Client 4] Task 1 classes: {3, 8, 13, 14, 15, 16, 29, 32, 41, 49, 54, 57, 60, 67, 68, 77, 91, 92, 93, 97}
+[Client 4] Task 1 Epoch 1/2 | Total: 3.0259 | Current: 3.0259 | Replay: 0.0000 | Gen: 0.0000
+[Client 4] Task 1 Epoch 2/2 | Total: 2.2959 | Current: 2.2959 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 4] Task 1 Training Complete:
+  Final Loss: 2.6609
+  Current Task Loss: 2.6609
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 2
+
+[Client 13] Task 1 classes: {2, 6, 9, 21, 22, 23, 25, 26, 27, 31, 35, 46, 53, 67, 71, 74, 78, 80, 93, 95}
+[Client 13] Task 1 Epoch 1/2 | Total: 3.2421 | Current: 3.2421 | Replay: 0.0000 | Gen: 0.0000
+[Client 13] Task 1 Epoch 2/2 | Total: 3.1459 | Current: 3.1459 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 13] Task 1 Training Complete:
+  Final Loss: 3.1940
+  Current Task Loss: 3.1940
+  Replay Loss: 0.0000
+  Learning Rate: 0.009606
+  Replay Enabled: True
+  Tasks Learned: 1
+
+[Server-side] Receive models and lists of labels from clients
+Round 6 Time: 12.70s
+
+-------------Round number: 7-------------
+Global Averaged Test Accuracy: 0.107525
+Global Averaged Test Loss: 3.6594658501637287
+[Server-side] Receive models and lists of labels from clients
+Round 7 Time: 9.92s
+
+-------------Round number: 8-------------
+Global Averaged Test Accuracy: 0.107525
+Global Averaged Test Loss: 3.659404541743107
+[Client 0] Task 1 classes: {2, 3, 7, 10, 16, 19, 24, 34, 41, 45, 47, 58, 61, 62, 65, 72, 83, 85, 86, 98}
+[Client 0] Task 1 Epoch 1/2 | Total: 3.0624 | Current: 3.0624 | Replay: 0.0000 | Gen: 0.0000
+[Client 0] Task 1 Epoch 2/2 | Total: 2.4302 | Current: 2.4302 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 0] Task 1 Training Complete:
+  Final Loss: 2.7463
+  Current Task Loss: 2.7463
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 2
+
+[Client 8] Task 1 classes: {3, 5, 7, 8, 13, 16, 17, 18, 20, 31, 37, 51, 57, 61, 62, 74, 75, 77, 81, 82}
+[Client 8] Task 1 Epoch 1/2 | Total: 3.0990 | Current: 3.0990 | Replay: 0.0000 | Gen: 0.0000
+[Client 8] Task 1 Epoch 2/2 | Total: 3.0722 | Current: 3.0722 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 8] Task 1 Training Complete:
+  Final Loss: 3.0856
+  Current Task Loss: 3.0856
+  Replay Loss: 0.0000
+  Learning Rate: 0.009415
+  Replay Enabled: True
+  Tasks Learned: 1
+
+[Client 9] Task 1 classes: {1, 5, 6, 7, 20, 30, 31, 34, 43, 46, 49, 59, 61, 63, 64, 72, 77, 79, 86, 98}
+[Client 9] Task 1 Epoch 1/2 | Total: 1.6259 | Current: 1.6259 | Replay: 0.0000 | Gen: 0.0000
+[Client 9] Task 1 Epoch 2/2 | Total: 1.5362 | Current: 1.5362 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 9] Task 1 Training Complete:
+  Final Loss: 1.5810
+  Current Task Loss: 1.5810
+  Replay Loss: 0.0000
+  Learning Rate: 0.009227
+  Replay Enabled: True
+  Tasks Learned: 2
+
+[Client 11] Task 1 classes: {4, 7, 10, 12, 14, 26, 27, 36, 47, 50, 54, 59, 70, 74, 76, 78, 87, 89, 98, 99}
+[Client 11] Task 1 Epoch 1/2 | Total: 4.1020 | Current: 4.1020 | Replay: 0.0000 | Gen: 0.0000
+[Client 11] Task 1 Epoch 2/2 | Total: 3.4782 | Current: 3.4782 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 11] Task 1 Training Complete:
+  Final Loss: 3.7901
+  Current Task Loss: 3.7901
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 1
+
+[Client 13] Task 1 classes: {2, 6, 9, 21, 22, 23, 25, 26, 27, 31, 35, 46, 53, 67, 71, 74, 78, 80, 93, 95}
+[Client 13] Task 1 Epoch 1/2 | Total: 3.0989 | Current: 3.0989 | Replay: 0.0000 | Gen: 0.0000
+[Client 13] Task 1 Epoch 2/2 | Total: 3.0723 | Current: 3.0723 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 13] Task 1 Training Complete:
+  Final Loss: 3.0856
+  Current Task Loss: 3.0856
+  Replay Loss: 0.0000
+  Learning Rate: 0.009415
+  Replay Enabled: True
+  Tasks Learned: 1
+
+[Client 14] Task 1 classes: {5, 9, 14, 19, 22, 24, 31, 38, 55, 60, 62, 67, 74, 75, 79, 87, 88, 89, 94, 96}
+[Client 14] Task 1 Epoch 1/2 | Total: 4.1052 | Current: 4.1052 | Replay: 0.0000 | Gen: 0.0000
+[Client 14] Task 1 Epoch 2/2 | Total: 3.4807 | Current: 3.4807 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 14] Task 1 Training Complete:
+  Final Loss: 3.7929
+  Current Task Loss: 3.7929
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 1
+
+[Server-side] Receive models and lists of labels from clients
+Round 8 Time: 18.09s
+
+-------------Round number: 9-------------
+Global Averaged Test Accuracy: 0.12205
+Global Averaged Test Loss: 3.441806665597818
+[Server-side] Receive models and lists of labels from clients
+Round 9 Time: 9.96s
+[Server-side] Receive models and lists of labels from clients
+[Server] Start training Generator (with BN Reg)
+[Server] Start training Global Classifier
+
+>>> [Eval] Detailed Evaluation for Task 1 (Real vs Synthetic)
+    [Vis] Generating 10 samples per class for 100 classes...
+    [Vis] Saved structured synthetic dataset to: output_feddgr/CIFAR100/task_1
+    [Client 0] Classes: 40 | Real Acc: 26.75% | Syn Acc: 1.17% | Gap: 25.58%
+    [Client 1] Classes: 40 | Real Acc: 5.00% | Syn Acc: 2.73% | Gap: 2.27%
+    [Client 2] Classes: 40 | Real Acc: 5.00% | Syn Acc: 1.95% | Gap: 3.05%
+    [Client 3] Classes: 40 | Real Acc: 0.00% | Syn Acc: 0.00% | Gap: 0.00%
+    [Client 4] Classes: 40 | Real Acc: 13.65% | Syn Acc: 2.34% | Gap: 11.31%
+    [Client 5] Classes: 40 | Real Acc: 35.80% | Syn Acc: 3.52% | Gap: 32.28%
+    [Client 6] Classes: 40 | Real Acc: 34.00% | Syn Acc: 2.73% | Gap: 31.27%
+    [Client 7] Classes: 40 | Real Acc: 5.00% | Syn Acc: 2.34% | Gap: 2.66%
+    [Client 8] Classes: 40 | Real Acc: 5.00% | Syn Acc: 1.95% | Gap: 3.05%
+    [Client 9] Classes: 40 | Real Acc: 29.30% | Syn Acc: 3.12% | Gap: 26.17%
+    [Client 10] Classes: 40 | Real Acc: 5.00% | Syn Acc: 2.34% | Gap: 2.66%
+    [Client 11] Classes: 40 | Real Acc: 5.00% | Syn Acc: 1.56% | Gap: 3.44%
+    [Client 12] Classes: 40 | Real Acc: 5.00% | Syn Acc: 1.56% | Gap: 3.44%
+    [Client 13] Classes: 40 | Real Acc: 5.00% | Syn Acc: 3.52% | Gap: 1.48%
+    [Client 14] Classes: 40 | Real Acc: 5.00% | Syn Acc: 2.73% | Gap: 2.27%
+    [Client 15] Classes: 40 | Real Acc: 23.35% | Syn Acc: 2.73% | Gap: 20.62%
+    [Client 16] Classes: 40 | Real Acc: 0.00% | Syn Acc: 0.00% | Gap: 0.00%
+    [Client 17] Classes: 40 | Real Acc: 31.25% | Syn Acc: 3.12% | Gap: 28.12%
+    [Client 18] Classes: 40 | Real Acc: 5.00% | Syn Acc: 1.17% | Gap: 3.83%
+    [Client 19] Classes: 40 | Real Acc: 0.00% | Syn Acc: 0.00% | Gap: 0.00%
+    [Summary Task 1] Avg Real: 12.21% | Avg Syn: 2.03% | Avg Gap: 10.17%
+
+>>> Task 1 finished. Evaluating Forgetting Rate...
+Global/Averaged Forgetting: 0.1782
+
+================ Current Task: 2 =================
+
+-------------Round number: 0-------------
+Global Averaged Test Accuracy: 0.01
+Global Averaged Test Loss: 4.605170249938965
+[Client 2] Task 2 classes: {5, 21, 24, 31, 36, 44, 45, 55, 56, 64, 69, 72, 76, 80, 89, 90, 95, 96, 97, 98}
+[Client 2] Task 2 Epoch 1/2 | Total: 3.9815 | Current: 3.9815 | Replay: 0.0000 | Gen: 0.0000
+[Client 2] Task 2 Epoch 2/2 | Total: 3.3620 | Current: 3.3620 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 2] Task 2 Training Complete:
+  Final Loss: 3.6718
+  Current Task Loss: 3.6718
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 2
+
+[Client 6] Task 2 classes: {5, 11, 15, 25, 30, 33, 35, 36, 38, 44, 45, 51, 54, 57, 59, 72, 78, 86, 87, 95}
+[Client 6] Task 2 Epoch 1/2 | Total: 3.1077 | Current: 3.1077 | Replay: 0.0000 | Gen: 0.0000
+[Client 6] Task 2 Epoch 2/2 | Total: 2.5123 | Current: 2.5123 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 6] Task 2 Training Complete:
+  Final Loss: 2.8100
+  Current Task Loss: 2.8100
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 3
+
+[Client 12] Task 2 classes: {3, 4, 16, 25, 26, 34, 35, 44, 47, 48, 59, 60, 62, 65, 66, 81, 87, 89, 93, 97}
+[Client 12] Task 2 Epoch 1/2 | Total: 3.0135 | Current: 3.0135 | Replay: 0.0000 | Gen: 0.0000
+[Client 12] Task 2 Epoch 2/2 | Total: 2.3800 | Current: 2.3800 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 12] Task 2 Training Complete:
+  Final Loss: 2.6968
+  Current Task Loss: 2.6968
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 2
+
+[Client 17] Task 2 classes: {3, 7, 8, 15, 26, 31, 37, 49, 51, 53, 55, 58, 63, 71, 72, 73, 75, 82, 88, 96}
+[Client 17] Task 2 Epoch 1/2 | Total: 2.9169 | Current: 2.9169 | Replay: 0.0000 | Gen: 0.0000
+[Client 17] Task 2 Epoch 2/2 | Total: 2.4302 | Current: 2.4302 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 17] Task 2 Training Complete:
+  Final Loss: 2.6736
+  Current Task Loss: 2.6736
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 3
+
+[Client 18] Task 2 classes: {1, 9, 12, 14, 16, 20, 23, 26, 37, 40, 47, 62, 67, 75, 80, 81, 86, 87, 90, 96}
+[Client 18] Task 2 Epoch 1/2 | Total: 4.1059 | Current: 4.1059 | Replay: 0.0000 | Gen: 0.0000
+[Client 18] Task 2 Epoch 2/2 | Total: 3.4823 | Current: 3.4823 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 18] Task 2 Training Complete:
+  Final Loss: 3.7941
+  Current Task Loss: 3.7941
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 1
+
+[Server-side] Receive models and lists of labels from clients
+Round 0 Time: 16.93s
+
+-------------Round number: 1-------------
+Global Averaged Test Accuracy: 0.04685
+Global Averaged Test Loss: 4.181486948789694
+[Client 9] Task 2 classes: {0, 2, 4, 9, 17, 28, 29, 35, 37, 40, 44, 48, 54, 57, 58, 62, 80, 82, 84, 94}
+[Client 9] Task 2 Epoch 1/2 | Total: 3.0510 | Current: 3.0510 | Replay: 0.0000 | Gen: 0.0000
+[Client 9] Task 2 Epoch 2/2 | Total: 2.5773 | Current: 2.5773 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 9] Task 2 Training Complete:
+  Final Loss: 2.8142
+  Current Task Loss: 2.8142
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 3
+
+[Client 12] Task 2 classes: {3, 4, 16, 25, 26, 34, 35, 44, 47, 48, 59, 60, 62, 65, 66, 81, 87, 89, 93, 97}
+[Client 12] Task 2 Epoch 1/2 | Total: 2.1325 | Current: 2.1325 | Replay: 0.0000 | Gen: 0.0000
+[Client 12] Task 2 Epoch 2/2 | Total: 1.9342 | Current: 1.9342 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 12] Task 2 Training Complete:
+  Final Loss: 2.0334
+  Current Task Loss: 2.0334
+  Replay Loss: 0.0000
+  Learning Rate: 0.009606
+  Replay Enabled: True
+  Tasks Learned: 2
+
+[Server-side] Receive models and lists of labels from clients
+Round 1 Time: 12.88s
+
+-------------Round number: 2-------------
+Global Averaged Test Accuracy: 0.053125
+Global Averaged Test Loss: 4.109589070540208
+[Server-side] Receive models and lists of labels from clients
+Round 2 Time: 10.10s
+
+-------------Round number: 3-------------
+Global Averaged Test Accuracy: 0.053125
+Global Averaged Test Loss: 4.109594960090441
+[Client 5] Task 2 classes: {0, 5, 13, 20, 23, 26, 29, 35, 38, 50, 51, 58, 72, 74, 75, 83, 86, 87, 88, 98}
+[Client 5] Task 2 Epoch 1/2 | Total: 3.0763 | Current: 3.0763 | Replay: 0.0000 | Gen: 0.0000
+[Client 5] Task 2 Epoch 2/2 | Total: 2.4872 | Current: 2.4872 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 5] Task 2 Training Complete:
+  Final Loss: 2.7818
+  Current Task Loss: 2.7818
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 3
+
+[Client 6] Task 2 classes: {5, 11, 15, 25, 30, 33, 35, 36, 38, 44, 45, 51, 54, 57, 59, 72, 78, 86, 87, 95}
+[Client 6] Task 2 Epoch 1/2 | Total: 2.3407 | Current: 2.3407 | Replay: 0.0000 | Gen: 0.0000
+[Client 6] Task 2 Epoch 2/2 | Total: 2.2218 | Current: 2.2218 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 6] Task 2 Training Complete:
+  Final Loss: 2.2812
+  Current Task Loss: 2.2812
+  Replay Loss: 0.0000
+  Learning Rate: 0.009606
+  Replay Enabled: True
+  Tasks Learned: 3
+
+[Client 14] Task 2 classes: {2, 3, 4, 7, 12, 18, 28, 29, 30, 39, 44, 59, 65, 69, 80, 83, 84, 90, 97, 98}
+[Client 14] Task 2 Epoch 1/2 | Total: 3.9826 | Current: 3.9826 | Replay: 0.0000 | Gen: 0.0000
+[Client 14] Task 2 Epoch 2/2 | Total: 3.3621 | Current: 3.3621 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 14] Task 2 Training Complete:
+  Final Loss: 3.6724
+  Current Task Loss: 3.6724
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 2
+
+[Server-side] Receive models and lists of labels from clients
+Round 3 Time: 14.27s
+
+-------------Round number: 4-------------
+Global Averaged Test Accuracy: 0.065675
+Global Averaged Test Loss: 3.9316382565559485
+[Client 7] Task 2 classes: {13, 16, 18, 24, 35, 36, 40, 41, 45, 48, 51, 55, 69, 72, 75, 79, 85, 89, 90, 93}
+[Client 7] Task 2 Epoch 1/2 | Total: 3.9847 | Current: 3.9847 | Replay: 0.0000 | Gen: 0.0000
+[Client 7] Task 2 Epoch 2/2 | Total: 3.3640 | Current: 3.3640 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 7] Task 2 Training Complete:
+  Final Loss: 3.6744
+  Current Task Loss: 3.6744
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 2
+
+[Client 10] Task 2 classes: {1, 6, 7, 10, 14, 15, 21, 32, 41, 51, 56, 57, 60, 67, 71, 72, 78, 82, 86, 95}
+[Client 10] Task 2 Epoch 1/2 | Total: 3.9818 | Current: 3.9818 | Replay: 0.0000 | Gen: 0.0000
+[Client 10] Task 2 Epoch 2/2 | Total: 3.3614 | Current: 3.3614 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 10] Task 2 Training Complete:
+  Final Loss: 3.6716
+  Current Task Loss: 3.6716
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 2
+
+[Client 13] Task 2 classes: {0, 4, 8, 10, 13, 18, 29, 32, 42, 45, 47, 48, 51, 68, 69, 75, 79, 82, 84, 98}
+[Client 13] Task 2 Epoch 1/2 | Total: 3.7714 | Current: 3.7714 | Replay: 0.0000 | Gen: 0.0000
+[Client 13] Task 2 Epoch 2/2 | Total: 3.2109 | Current: 3.2109 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 13] Task 2 Training Complete:
+  Final Loss: 3.4912
+  Current Task Loss: 3.4912
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 2
+
+[Client 17] Task 2 classes: {3, 7, 8, 15, 26, 31, 37, 49, 51, 53, 55, 58, 63, 71, 72, 73, 75, 82, 88, 96}
+[Client 17] Task 2 Epoch 1/2 | Total: 2.2268 | Current: 2.2268 | Replay: 0.0000 | Gen: 0.0000
+[Client 17] Task 2 Epoch 2/2 | Total: 1.9614 | Current: 1.9614 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 17] Task 2 Training Complete:
+  Final Loss: 2.0941
+  Current Task Loss: 2.0941
+  Replay Loss: 0.0000
+  Learning Rate: 0.009606
+  Replay Enabled: True
+  Tasks Learned: 3
+
+[Client 18] Task 2 classes: {1, 9, 12, 14, 16, 20, 23, 26, 37, 40, 47, 62, 67, 75, 80, 81, 86, 87, 90, 96}
+[Client 18] Task 2 Epoch 1/2 | Total: 3.2435 | Current: 3.2435 | Replay: 0.0000 | Gen: 0.0000
+[Client 18] Task 2 Epoch 2/2 | Total: 3.1466 | Current: 3.1466 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 18] Task 2 Training Complete:
+  Final Loss: 3.1950
+  Current Task Loss: 3.1950
+  Replay Loss: 0.0000
+  Learning Rate: 0.009606
+  Replay Enabled: True
+  Tasks Learned: 1
+
+[Server-side] Receive models and lists of labels from clients
+Round 4 Time: 16.95s
+
+-------------Round number: 5-------------
+Global Averaged Test Accuracy: 0.07395
+Global Averaged Test Loss: 3.7072946024246707
+[Client 0] Task 2 classes: {8, 9, 22, 25, 31, 37, 39, 40, 42, 43, 46, 54, 57, 59, 75, 81, 88, 90, 93, 99}
+[Client 0] Task 2 Epoch 1/2 | Total: 3.0819 | Current: 3.0819 | Replay: 0.0000 | Gen: 0.0000
+[Client 0] Task 2 Epoch 2/2 | Total: 2.5528 | Current: 2.5528 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 0] Task 2 Training Complete:
+  Final Loss: 2.8174
+  Current Task Loss: 2.8174
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 3
+
+[Client 2] Task 2 classes: {5, 21, 24, 31, 36, 44, 45, 55, 56, 64, 69, 72, 76, 80, 89, 90, 95, 96, 97, 98}
+[Client 2] Task 2 Epoch 1/2 | Total: 3.1976 | Current: 3.1976 | Replay: 0.0000 | Gen: 0.0000
+[Client 2] Task 2 Epoch 2/2 | Total: 3.1304 | Current: 3.1304 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 2] Task 2 Training Complete:
+  Final Loss: 3.1640
+  Current Task Loss: 3.1640
+  Replay Loss: 0.0000
+  Learning Rate: 0.009606
+  Replay Enabled: True
+  Tasks Learned: 2
+
+[Client 5] Task 2 classes: {0, 5, 13, 20, 23, 26, 29, 35, 38, 50, 51, 58, 72, 74, 75, 83, 86, 87, 88, 98}
+[Client 5] Task 2 Epoch 1/2 | Total: 2.2199 | Current: 2.2199 | Replay: 0.0000 | Gen: 0.0000
+[Client 5] Task 2 Epoch 2/2 | Total: 2.0426 | Current: 2.0426 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 5] Task 2 Training Complete:
+  Final Loss: 2.1313
+  Current Task Loss: 2.1313
+  Replay Loss: 0.0000
+  Learning Rate: 0.009606
+  Replay Enabled: True
+  Tasks Learned: 3
+
+[Client 12] Task 2 classes: {3, 4, 16, 25, 26, 34, 35, 44, 47, 48, 59, 60, 62, 65, 66, 81, 87, 89, 93, 97}
+[Client 12] Task 2 Epoch 1/2 | Total: 1.7831 | Current: 1.7831 | Replay: 0.0000 | Gen: 0.0000
+[Client 12] Task 2 Epoch 2/2 | Total: 1.6407 | Current: 1.6407 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 12] Task 2 Training Complete:
+  Final Loss: 1.7119
+  Current Task Loss: 1.7119
+  Replay Loss: 0.0000
+  Learning Rate: 0.009415
+  Replay Enabled: True
+  Tasks Learned: 2
+
+[Client 14] Task 2 classes: {2, 3, 4, 7, 12, 18, 28, 29, 30, 39, 44, 59, 65, 69, 80, 83, 84, 90, 97, 98}
+[Client 14] Task 2 Epoch 1/2 | Total: 3.1975 | Current: 3.1975 | Replay: 0.0000 | Gen: 0.0000
+[Client 14] Task 2 Epoch 2/2 | Total: 3.1305 | Current: 3.1305 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 14] Task 2 Training Complete:
+  Final Loss: 3.1640
+  Current Task Loss: 3.1640
+  Replay Loss: 0.0000
+  Learning Rate: 0.009606
+  Replay Enabled: True
+  Tasks Learned: 2
+
+[Server-side] Receive models and lists of labels from clients
+Round 5 Time: 16.97s
+
+-------------Round number: 6-------------
+Global Averaged Test Accuracy: 0.09615
+Global Averaged Test Loss: 3.5409620961317647
+[Server-side] Receive models and lists of labels from clients
+Round 6 Time: 10.11s
+
+-------------Round number: 7-------------
+Global Averaged Test Accuracy: 0.096175
+Global Averaged Test Loss: 3.5410580589985234
+[Client 2] Task 2 classes: {5, 21, 24, 31, 36, 44, 45, 55, 56, 64, 69, 72, 76, 80, 89, 90, 95, 96, 97, 98}
+[Client 2] Task 2 Epoch 1/2 | Total: 3.0950 | Current: 3.0950 | Replay: 0.0000 | Gen: 0.0000
+[Client 2] Task 2 Epoch 2/2 | Total: 3.0737 | Current: 3.0737 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 2] Task 2 Training Complete:
+  Final Loss: 3.0844
+  Current Task Loss: 3.0844
+  Replay Loss: 0.0000
+  Learning Rate: 0.009415
+  Replay Enabled: True
+  Tasks Learned: 2
+
+[Client 4] Task 2 classes: {9, 11, 18, 23, 24, 25, 26, 28, 31, 37, 38, 46, 55, 56, 58, 64, 69, 72, 81, 90}
+[Client 4] Task 2 Epoch 1/2 | Total: 3.0949 | Current: 3.0949 | Replay: 0.0000 | Gen: 0.0000
+[Client 4] Task 2 Epoch 2/2 | Total: 2.5211 | Current: 2.5211 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 4] Task 2 Training Complete:
+  Final Loss: 2.8080
+  Current Task Loss: 2.8080
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 3
+
+[Client 5] Task 2 classes: {0, 5, 13, 20, 23, 26, 29, 35, 38, 50, 51, 58, 72, 74, 75, 83, 86, 87, 88, 98}
+[Client 5] Task 2 Epoch 1/2 | Total: 1.9074 | Current: 1.9074 | Replay: 0.0000 | Gen: 0.0000
+[Client 5] Task 2 Epoch 2/2 | Total: 1.8038 | Current: 1.8038 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 5] Task 2 Training Complete:
+  Final Loss: 1.8556
+  Current Task Loss: 1.8556
+  Replay Loss: 0.0000
+  Learning Rate: 0.009415
+  Replay Enabled: True
+  Tasks Learned: 3
+
+[Client 6] Task 2 classes: {5, 11, 15, 25, 30, 33, 35, 36, 38, 44, 45, 51, 54, 57, 59, 72, 78, 86, 87, 95}
+[Client 6] Task 2 Epoch 1/2 | Total: 2.1118 | Current: 2.1118 | Replay: 0.0000 | Gen: 0.0000
+[Client 6] Task 2 Epoch 2/2 | Total: 2.0131 | Current: 2.0131 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 6] Task 2 Training Complete:
+  Final Loss: 2.0625
+  Current Task Loss: 2.0625
+  Replay Loss: 0.0000
+  Learning Rate: 0.009415
+  Replay Enabled: True
+  Tasks Learned: 3
+
+[Client 13] Task 2 classes: {0, 4, 8, 10, 13, 18, 29, 32, 42, 45, 47, 48, 51, 68, 69, 75, 79, 82, 84, 98}
+[Client 13] Task 2 Epoch 1/2 | Total: 3.1187 | Current: 3.1187 | Replay: 0.0000 | Gen: 0.0000
+[Client 13] Task 2 Epoch 2/2 | Total: 3.0826 | Current: 3.0826 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 13] Task 2 Training Complete:
+  Final Loss: 3.1007
+  Current Task Loss: 3.1007
+  Replay Loss: 0.0000
+  Learning Rate: 0.009606
+  Replay Enabled: True
+  Tasks Learned: 2
+
+[Client 17] Task 2 classes: {3, 7, 8, 15, 26, 31, 37, 49, 51, 53, 55, 58, 63, 71, 72, 73, 75, 82, 88, 96}
+[Client 17] Task 2 Epoch 1/2 | Total: 1.8186 | Current: 1.8186 | Replay: 0.0000 | Gen: 0.0000
+[Client 17] Task 2 Epoch 2/2 | Total: 1.7089 | Current: 1.7089 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 17] Task 2 Training Complete:
+  Final Loss: 1.7638
+  Current Task Loss: 1.7638
+  Replay Loss: 0.0000
+  Learning Rate: 0.009415
+  Replay Enabled: True
+  Tasks Learned: 3
+
+[Server-side] Receive models and lists of labels from clients
+Round 7 Time: 18.31s
+
+-------------Round number: 8-------------
+Global Averaged Test Accuracy: 0.110825
+Global Averaged Test Loss: 3.4915438464818855
+[Server-side] Receive models and lists of labels from clients
+Round 8 Time: 10.10s
+
+-------------Round number: 9-------------
+Global Averaged Test Accuracy: 0.110825
+Global Averaged Test Loss: 3.491513031721115
+[Client 3] Task 2 classes: {1, 3, 12, 13, 20, 21, 31, 36, 38, 43, 47, 49, 66, 71, 72, 82, 83, 94, 95, 99}
+[Client 3] Task 2 Epoch 1/2 | Total: 4.1034 | Current: 4.1034 | Replay: 0.0000 | Gen: 0.0000
+[Client 3] Task 2 Epoch 2/2 | Total: 3.4798 | Current: 3.4798 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 3] Task 2 Training Complete:
+  Final Loss: 3.7916
+  Current Task Loss: 3.7916
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 1
+
+[Client 6] Task 2 classes: {5, 11, 15, 25, 30, 33, 35, 36, 38, 44, 45, 51, 54, 57, 59, 72, 78, 86, 87, 95}
+[Client 6] Task 2 Epoch 1/2 | Total: 1.9000 | Current: 1.9000 | Replay: 0.0000 | Gen: 0.0000
+[Client 6] Task 2 Epoch 2/2 | Total: 1.8347 | Current: 1.8347 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 6] Task 2 Training Complete:
+  Final Loss: 1.8674
+  Current Task Loss: 1.8674
+  Replay Loss: 0.0000
+  Learning Rate: 0.009227
+  Replay Enabled: True
+  Tasks Learned: 3
+
+[Server-side] Receive models and lists of labels from clients
+Round 9 Time: 12.88s
+[Server-side] Receive models and lists of labels from clients
+[Server] Start training Generator (with BN Reg)
+[Server] Start training Global Classifier
+
+>>> [Eval] Detailed Evaluation for Task 2 (Real vs Synthetic)
+    [Vis] Generating 10 samples per class for 100 classes...
+    [Vis] Saved structured synthetic dataset to: output_feddgr/CIFAR100/task_2
+    [Client 0] Classes: 60 | Real Acc: 12.70% | Syn Acc: 0.00% | Gap: 12.70%
+    [Client 1] Classes: 60 | Real Acc: 0.00% | Syn Acc: 1.56% | Gap: -1.56%
+    [Client 2] Classes: 60 | Real Acc: 5.00% | Syn Acc: 1.56% | Gap: 3.44%
+    [Client 3] Classes: 60 | Real Acc: 5.00% | Syn Acc: 1.56% | Gap: 3.44%
+    [Client 4] Classes: 60 | Real Acc: 13.00% | Syn Acc: 1.17% | Gap: 11.83%
+    [Client 5] Classes: 60 | Real Acc: 34.55% | Syn Acc: 2.34% | Gap: 32.21%
+    [Client 6] Classes: 60 | Real Acc: 36.50% | Syn Acc: 1.56% | Gap: 34.94%
+    [Client 7] Classes: 60 | Real Acc: 5.00% | Syn Acc: 1.95% | Gap: 3.05%
+    [Client 8] Classes: 60 | Real Acc: 0.00% | Syn Acc: 0.00% | Gap: 0.00%
+    [Client 9] Classes: 60 | Real Acc: 13.10% | Syn Acc: 1.95% | Gap: 11.15%
+    [Client 10] Classes: 60 | Real Acc: 5.00% | Syn Acc: 1.17% | Gap: 3.83%
+    [Client 11] Classes: 60 | Real Acc: 0.00% | Syn Acc: 0.00% | Gap: 0.00%
+    [Client 12] Classes: 60 | Real Acc: 40.75% | Syn Acc: 0.39% | Gap: 40.36%
+    [Client 13] Classes: 60 | Real Acc: 5.00% | Syn Acc: 1.56% | Gap: 3.44%
+    [Client 14] Classes: 60 | Real Acc: 5.00% | Syn Acc: 1.17% | Gap: 3.83%
+    [Client 15] Classes: 60 | Real Acc: 0.00% | Syn Acc: 0.00% | Gap: 0.00%
+    [Client 16] Classes: 60 | Real Acc: 0.00% | Syn Acc: 0.00% | Gap: 0.00%
+    [Client 17] Classes: 60 | Real Acc: 38.10% | Syn Acc: 1.95% | Gap: 36.15%
+    [Client 18] Classes: 60 | Real Acc: 5.00% | Syn Acc: 0.78% | Gap: 4.22%
+    [Client 19] Classes: 60 | Real Acc: 5.00% | Syn Acc: 2.34% | Gap: 2.66%
+    [Summary Task 2] Avg Real: 11.43% | Avg Syn: 1.15% | Avg Gap: 10.28%
+
+>>> Task 2 finished. Evaluating Forgetting Rate...
+Global/Averaged Forgetting: 0.1489
+
+================ Current Task: 3 =================
+
+-------------Round number: 0-------------
+Global Averaged Test Accuracy: 0.0175
+Global Averaged Test Loss: 4.605170249938965
+[Client 2] Task 3 classes: {0, 1, 8, 11, 14, 29, 33, 37, 48, 52, 57, 60, 62, 66, 73, 77, 78, 87, 88, 99}
+[Client 2] Task 3 Epoch 1/2 | Total: 3.7846 | Current: 3.7846 | Replay: 0.0000 | Gen: 0.0000
+[Client 2] Task 3 Epoch 2/2 | Total: 3.2183 | Current: 3.2183 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 2] Task 3 Training Complete:
+  Final Loss: 3.5014
+  Current Task Loss: 3.5014
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 3
+
+[Client 13] Task 3 classes: {1, 7, 30, 34, 54, 57, 58, 59, 64, 66, 76, 77, 81, 83, 86, 88, 89, 94, 96, 99}
+[Client 13] Task 3 Epoch 1/2 | Total: 3.7424 | Current: 3.7424 | Replay: 0.0000 | Gen: 0.0000
+[Client 13] Task 3 Epoch 2/2 | Total: 3.1940 | Current: 3.1940 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 13] Task 3 Training Complete:
+  Final Loss: 3.4682
+  Current Task Loss: 3.4682
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 3
+
+[Server-side] Receive models and lists of labels from clients
+Round 0 Time: 12.77s
+
+-------------Round number: 1-------------
+Global Averaged Test Accuracy: 0.02
+Global Averaged Test Loss: 4.459021617357547
+[Server-side] Receive models and lists of labels from clients
+Round 1 Time: 10.06s
+
+-------------Round number: 2-------------
+Global Averaged Test Accuracy: 0.02
+Global Averaged Test Loss: 4.459023521802364
+[Client 8] Task 3 classes: {0, 11, 15, 25, 29, 34, 38, 39, 42, 49, 52, 59, 63, 65, 73, 79, 80, 90, 93, 94}
+[Client 8] Task 3 Epoch 1/2 | Total: 3.7740 | Current: 3.7740 | Replay: 0.0000 | Gen: 0.0000
+[Client 8] Task 3 Epoch 2/2 | Total: 3.2119 | Current: 3.2119 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 8] Task 3 Training Complete:
+  Final Loss: 3.4929
+  Current Task Loss: 3.4929
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 2
+
+[Client 11] Task 3 classes: {3, 5, 6, 13, 17, 23, 28, 32, 33, 37, 40, 41, 42, 45, 49, 53, 68, 72, 79, 84}
+[Client 11] Task 3 Epoch 1/2 | Total: 3.9821 | Current: 3.9821 | Replay: 0.0000 | Gen: 0.0000
+[Client 11] Task 3 Epoch 2/2 | Total: 3.3622 | Current: 3.3622 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 11] Task 3 Training Complete:
+  Final Loss: 3.6721
+  Current Task Loss: 3.6721
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 2
+
+[Client 13] Task 3 classes: {1, 7, 30, 34, 54, 57, 58, 59, 64, 66, 76, 77, 81, 83, 86, 88, 89, 94, 96, 99}
+[Client 13] Task 3 Epoch 1/2 | Total: 3.1111 | Current: 3.1111 | Replay: 0.0000 | Gen: 0.0000
+[Client 13] Task 3 Epoch 2/2 | Total: 3.0781 | Current: 3.0781 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 13] Task 3 Training Complete:
+  Final Loss: 3.0946
+  Current Task Loss: 3.0946
+  Replay Loss: 0.0000
+  Learning Rate: 0.009606
+  Replay Enabled: True
+  Tasks Learned: 3
+
+[Client 16] Task 3 classes: {0, 9, 10, 20, 32, 36, 38, 46, 51, 55, 56, 58, 60, 68, 70, 74, 77, 83, 88, 94}
+[Client 16] Task 3 Epoch 1/2 | Total: 4.1028 | Current: 4.1028 | Replay: 0.0000 | Gen: 0.0000
+[Client 16] Task 3 Epoch 2/2 | Total: 3.4796 | Current: 3.4796 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 16] Task 3 Training Complete:
+  Final Loss: 3.7912
+  Current Task Loss: 3.7912
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 1
+
+[Client 18] Task 3 classes: {7, 8, 21, 22, 25, 27, 28, 35, 38, 41, 50, 52, 58, 61, 70, 74, 77, 82, 89, 99}
+[Client 18] Task 3 Epoch 1/2 | Total: 3.8556 | Current: 3.8556 | Replay: 0.0000 | Gen: 0.0000
+[Client 18] Task 3 Epoch 2/2 | Total: 3.2631 | Current: 3.2631 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 18] Task 3 Training Complete:
+  Final Loss: 3.5594
+  Current Task Loss: 3.5594
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 2
+
+[Server-side] Receive models and lists of labels from clients
+Round 2 Time: 16.97s
+
+-------------Round number: 3-------------
+Global Averaged Test Accuracy: 0.025
+Global Averaged Test Loss: 4.179527467794907
+[Client 3] Task 3 classes: {0, 4, 11, 14, 17, 24, 28, 44, 54, 56, 58, 63, 64, 68, 70, 73, 79, 85, 87, 93}
+[Client 3] Task 3 Epoch 1/2 | Total: 3.9846 | Current: 3.9846 | Replay: 0.0000 | Gen: 0.0000
+[Client 3] Task 3 Epoch 2/2 | Total: 3.3648 | Current: 3.3648 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 3] Task 3 Training Complete:
+  Final Loss: 3.6747
+  Current Task Loss: 3.6747
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 2
+
+[Client 4] Task 3 classes: {0, 7, 10, 20, 36, 39, 45, 48, 50, 59, 62, 65, 70, 75, 80, 82, 94, 96, 98, 99}
+[Client 4] Task 3 Epoch 1/2 | Total: 3.0948 | Current: 3.0948 | Replay: 0.0000 | Gen: 0.0000
+[Client 4] Task 3 Epoch 2/2 | Total: 2.5330 | Current: 2.5330 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 4] Task 3 Training Complete:
+  Final Loss: 2.8139
+  Current Task Loss: 2.8139
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 4
+
+[Server-side] Receive models and lists of labels from clients
+Round 3 Time: 12.78s
+
+-------------Round number: 4-------------
+Global Averaged Test Accuracy: 0.03125
+Global Averaged Test Loss: 4.02614379922549
+[Client 14] Task 3 classes: {1, 21, 23, 25, 32, 36, 46, 48, 50, 51, 52, 54, 63, 70, 71, 77, 82, 85, 91, 92}
+[Client 14] Task 3 Epoch 1/2 | Total: 3.8418 | Current: 3.8418 | Replay: 0.0000 | Gen: 0.0000
+[Client 14] Task 3 Epoch 2/2 | Total: 3.2546 | Current: 3.2546 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 14] Task 3 Training Complete:
+  Final Loss: 3.5482
+  Current Task Loss: 3.5482
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 3
+
+[Client 17] Task 3 classes: {0, 2, 5, 24, 34, 39, 40, 43, 46, 48, 52, 59, 61, 64, 69, 81, 84, 91, 97, 99}
+[Client 17] Task 3 Epoch 1/2 | Total: 3.1241 | Current: 3.1241 | Replay: 0.0000 | Gen: 0.0000
+[Client 17] Task 3 Epoch 2/2 | Total: 2.5280 | Current: 2.5280 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 17] Task 3 Training Complete:
+  Final Loss: 2.8261
+  Current Task Loss: 2.8261
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 4
+
+[Client 19] Task 3 classes: {2, 7, 10, 11, 13, 16, 21, 23, 28, 48, 54, 58, 59, 62, 68, 76, 79, 87, 88, 93}
+[Client 19] Task 3 Epoch 1/2 | Total: 3.0487 | Current: 3.0487 | Replay: 0.0000 | Gen: 0.0000
+[Client 19] Task 3 Epoch 2/2 | Total: 2.3214 | Current: 2.3214 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 19] Task 3 Training Complete:
+  Final Loss: 2.6850
+  Current Task Loss: 2.6850
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 2
+
+[Server-side] Receive models and lists of labels from clients
+Round 4 Time: 14.17s
+
+-------------Round number: 5-------------
+Global Averaged Test Accuracy: 0.054325
+Global Averaged Test Loss: 3.841903868011939
+[Server-side] Receive models and lists of labels from clients
+Round 5 Time: 10.03s
+
+-------------Round number: 6-------------
+Global Averaged Test Accuracy: 0.054325
+Global Averaged Test Loss: 3.8421430308849382
+[Client 1] Task 3 classes: {3, 6, 9, 16, 18, 19, 20, 26, 31, 38, 44, 51, 53, 54, 67, 70, 71, 79, 83, 99}
+[Client 1] Task 3 Epoch 1/2 | Total: 3.0410 | Current: 3.0410 | Replay: 0.0000 | Gen: 0.0000
+[Client 1] Task 3 Epoch 2/2 | Total: 2.3532 | Current: 2.3532 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 1] Task 3 Training Complete:
+  Final Loss: 2.6971
+  Current Task Loss: 2.6971
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 2
+
+[Client 3] Task 3 classes: {0, 4, 11, 14, 17, 24, 28, 44, 54, 56, 58, 63, 64, 68, 70, 73, 79, 85, 87, 93}
+[Client 3] Task 3 Epoch 1/2 | Total: 3.1990 | Current: 3.1990 | Replay: 0.0000 | Gen: 0.0000
+[Client 3] Task 3 Epoch 2/2 | Total: 3.1316 | Current: 3.1316 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 3] Task 3 Training Complete:
+  Final Loss: 3.1653
+  Current Task Loss: 3.1653
+  Replay Loss: 0.0000
+  Learning Rate: 0.009606
+  Replay Enabled: True
+  Tasks Learned: 2
+
+[Client 19] Task 3 classes: {2, 7, 10, 11, 13, 16, 21, 23, 28, 48, 54, 58, 59, 62, 68, 76, 79, 87, 88, 93}
+[Client 19] Task 3 Epoch 1/2 | Total: 1.9430 | Current: 1.9430 | Replay: 0.0000 | Gen: 0.0000
+[Client 19] Task 3 Epoch 2/2 | Total: 1.7550 | Current: 1.7550 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 19] Task 3 Training Complete:
+  Final Loss: 1.8490
+  Current Task Loss: 1.8490
+  Replay Loss: 0.0000
+  Learning Rate: 0.009606
+  Replay Enabled: True
+  Tasks Learned: 2
+
+[Server-side] Receive models and lists of labels from clients
+Round 6 Time: 14.16s
+
+-------------Round number: 7-------------
+Global Averaged Test Accuracy: 0.0716
+Global Averaged Test Loss: 3.707823850481938
+[Client 0] Task 3 classes: {1, 4, 6, 14, 17, 18, 28, 33, 52, 53, 55, 56, 68, 69, 71, 73, 80, 84, 89, 94}
+[Client 0] Task 3 Epoch 1/2 | Total: 2.8942 | Current: 2.8942 | Replay: 0.0000 | Gen: 0.0000
+[Client 0] Task 3 Epoch 2/2 | Total: 2.1284 | Current: 2.1284 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 0] Task 3 Training Complete:
+  Final Loss: 2.5113
+  Current Task Loss: 2.5113
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 4
+
+[Client 13] Task 3 classes: {1, 7, 30, 34, 54, 57, 58, 59, 64, 66, 76, 77, 81, 83, 86, 88, 89, 94, 96, 99}
+[Client 13] Task 3 Epoch 1/2 | Total: 3.0599 | Current: 3.0599 | Replay: 0.0000 | Gen: 0.0000
+[Client 13] Task 3 Epoch 2/2 | Total: 3.0490 | Current: 3.0490 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 13] Task 3 Training Complete:
+  Final Loss: 3.0545
+  Current Task Loss: 3.0545
+  Replay Loss: 0.0000
+  Learning Rate: 0.009415
+  Replay Enabled: True
+  Tasks Learned: 3
+
+[Client 15] Task 3 classes: {0, 5, 10, 13, 21, 22, 30, 35, 39, 42, 44, 53, 54, 70, 72, 75, 81, 82, 92, 94}
+[Client 15] Task 3 Epoch 1/2 | Total: 2.9696 | Current: 2.9696 | Replay: 0.0000 | Gen: 0.0000
+[Client 15] Task 3 Epoch 2/2 | Total: 2.4211 | Current: 2.4211 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 15] Task 3 Training Complete:
+  Final Loss: 2.6953
+  Current Task Loss: 2.6953
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 3
+
+[Client 18] Task 3 classes: {7, 8, 21, 22, 25, 27, 28, 35, 38, 41, 50, 52, 58, 61, 70, 74, 77, 82, 89, 99}
+[Client 18] Task 3 Epoch 1/2 | Total: 3.1459 | Current: 3.1459 | Replay: 0.0000 | Gen: 0.0000
+[Client 18] Task 3 Epoch 2/2 | Total: 3.0995 | Current: 3.0995 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 18] Task 3 Training Complete:
+  Final Loss: 3.1227
+  Current Task Loss: 3.1227
+  Replay Loss: 0.0000
+  Learning Rate: 0.009606
+  Replay Enabled: True
+  Tasks Learned: 2
+
+[Server-side] Receive models and lists of labels from clients
+Round 7 Time: 15.50s
+
+-------------Round number: 8-------------
+Global Averaged Test Accuracy: 0.09665
+Global Averaged Test Loss: 3.491281929764992
+[Client 3] Task 3 classes: {0, 4, 11, 14, 17, 24, 28, 44, 54, 56, 58, 63, 64, 68, 70, 73, 79, 85, 87, 93}
+[Client 3] Task 3 Epoch 1/2 | Total: 3.0956 | Current: 3.0956 | Replay: 0.0000 | Gen: 0.0000
+[Client 3] Task 3 Epoch 2/2 | Total: 3.0742 | Current: 3.0742 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 3] Task 3 Training Complete:
+  Final Loss: 3.0849
+  Current Task Loss: 3.0849
+  Replay Loss: 0.0000
+  Learning Rate: 0.009415
+  Replay Enabled: True
+  Tasks Learned: 2
+
+[Client 4] Task 3 classes: {0, 7, 10, 20, 36, 39, 45, 48, 50, 59, 62, 65, 70, 75, 80, 82, 94, 96, 98, 99}
+[Client 4] Task 3 Epoch 1/2 | Total: 2.3124 | Current: 2.3124 | Replay: 0.0000 | Gen: 0.0000
+[Client 4] Task 3 Epoch 2/2 | Total: 2.1889 | Current: 2.1889 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 4] Task 3 Training Complete:
+  Final Loss: 2.2507
+  Current Task Loss: 2.2507
+  Replay Loss: 0.0000
+  Learning Rate: 0.009606
+  Replay Enabled: True
+  Tasks Learned: 4
+
+[Client 9] Task 3 classes: {3, 8, 16, 18, 32, 39, 41, 45, 47, 53, 65, 66, 68, 71, 75, 85, 88, 93, 95, 99}
+[Client 9] Task 3 Epoch 1/2 | Total: 3.0495 | Current: 3.0495 | Replay: 0.0000 | Gen: 0.0000
+[Client 9] Task 3 Epoch 2/2 | Total: 2.4027 | Current: 2.4027 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 9] Task 3 Training Complete:
+  Final Loss: 2.7261
+  Current Task Loss: 2.7261
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 4
+
+[Client 13] Task 3 classes: {1, 7, 30, 34, 54, 57, 58, 59, 64, 66, 76, 77, 81, 83, 86, 88, 89, 94, 96, 99}
+[Client 13] Task 3 Epoch 1/2 | Total: 3.0412 | Current: 3.0412 | Replay: 0.0000 | Gen: 0.0000
+[Client 13] Task 3 Epoch 2/2 | Total: 3.0353 | Current: 3.0353 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 13] Task 3 Training Complete:
+  Final Loss: 3.0383
+  Current Task Loss: 3.0383
+  Replay Loss: 0.0000
+  Learning Rate: 0.009227
+  Replay Enabled: True
+  Tasks Learned: 3
+
+[Server-side] Receive models and lists of labels from clients
+Round 8 Time: 15.70s
+
+-------------Round number: 9-------------
+Global Averaged Test Accuracy: 0.1139
+Global Averaged Test Loss: 3.3461544552674662
+[Client 13] Task 3 classes: {1, 7, 30, 34, 54, 57, 58, 59, 64, 66, 76, 77, 81, 83, 86, 88, 89, 94, 96, 99}
+[Client 13] Task 3 Epoch 1/2 | Total: 3.0307 | Current: 3.0307 | Replay: 0.0000 | Gen: 0.0000
+[Client 13] Task 3 Epoch 2/2 | Total: 3.0272 | Current: 3.0272 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 13] Task 3 Training Complete:
+  Final Loss: 3.0289
+  Current Task Loss: 3.0289
+  Replay Loss: 0.0000
+  Learning Rate: 0.009044
+  Replay Enabled: True
+  Tasks Learned: 3
+
+[Server-side] Receive models and lists of labels from clients
+Round 9 Time: 11.38s
+[Server-side] Receive models and lists of labels from clients
+[Server] Start training Generator (with BN Reg)
+[Server] Start training Global Classifier
+
+>>> [Eval] Detailed Evaluation for Task 3 (Real vs Synthetic)
+    [Vis] Generating 10 samples per class for 100 classes...
+    [Vis] Saved structured synthetic dataset to: output_feddgr/CIFAR100/task_3
+    [Client 0] Classes: 80 | Real Acc: 34.05% | Syn Acc: 0.78% | Gap: 33.27%
+    [Client 1] Classes: 80 | Real Acc: 25.30% | Syn Acc: 0.00% | Gap: 25.30%
+    [Client 2] Classes: 80 | Real Acc: 5.00% | Syn Acc: 1.56% | Gap: 3.44%
+    [Client 3] Classes: 80 | Real Acc: 5.00% | Syn Acc: 1.56% | Gap: 3.44%
+    [Client 4] Classes: 80 | Real Acc: 28.15% | Syn Acc: 1.17% | Gap: 26.98%
+    [Client 5] Classes: 80 | Real Acc: 0.00% | Syn Acc: 1.95% | Gap: -1.95%
+    [Client 6] Classes: 80 | Real Acc: 0.00% | Syn Acc: 0.39% | Gap: -0.39%
+    [Client 7] Classes: 80 | Real Acc: 0.00% | Syn Acc: 0.00% | Gap: 0.00%
+    [Client 8] Classes: 80 | Real Acc: 5.00% | Syn Acc: 1.95% | Gap: 3.05%
+    [Client 9] Classes: 80 | Real Acc: 23.85% | Syn Acc: 0.78% | Gap: 23.07%
+    [Client 10] Classes: 80 | Real Acc: 0.00% | Syn Acc: 0.00% | Gap: 0.00%
+    [Client 11] Classes: 80 | Real Acc: 5.00% | Syn Acc: 1.17% | Gap: 3.83%
+    [Client 12] Classes: 80 | Real Acc: 0.00% | Syn Acc: 0.78% | Gap: -0.78%
+    [Client 13] Classes: 80 | Real Acc: 5.00% | Syn Acc: 1.56% | Gap: 3.44%
+    [Client 14] Classes: 80 | Real Acc: 5.00% | Syn Acc: 1.17% | Gap: 3.83%
+    [Client 15] Classes: 80 | Real Acc: 21.05% | Syn Acc: 0.00% | Gap: 21.05%
+    [Client 16] Classes: 80 | Real Acc: 5.00% | Syn Acc: 0.78% | Gap: 4.22%
+    [Client 17] Classes: 80 | Real Acc: 14.75% | Syn Acc: 0.00% | Gap: 14.75%
+    [Client 18] Classes: 80 | Real Acc: 5.00% | Syn Acc: 1.17% | Gap: 3.83%
+    [Client 19] Classes: 80 | Real Acc: 40.65% | Syn Acc: 3.12% | Gap: 37.52%
+    [Summary Task 3] Avg Real: 11.39% | Avg Syn: 1.00% | Avg Gap: 10.39%
+
+>>> Task 3 finished. Evaluating Forgetting Rate...
+Global/Averaged Forgetting: 0.1357
+
+================ Current Task: 4 =================
+
+-------------Round number: 0-------------
+Global Averaged Test Accuracy: 0.01
+Global Averaged Test Loss: 4.605170249938965
+[Server-side] Receive models and lists of labels from clients
+Round 0 Time: 10.02s
+
+-------------Round number: 1-------------
+Global Averaged Test Accuracy: 0.01
+Global Averaged Test Loss: 4.605170249938965
+[Client 3] Task 4 classes: {7, 16, 18, 19, 22, 26, 27, 29, 32, 34, 46, 50, 51, 53, 55, 59, 78, 81, 89, 92}
+[Client 3] Task 4 Epoch 1/2 | Total: 3.7820 | Current: 3.7820 | Replay: 0.0000 | Gen: 0.0000
+[Client 3] Task 4 Epoch 2/2 | Total: 3.2165 | Current: 3.2165 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 3] Task 4 Training Complete:
+  Final Loss: 3.4992
+  Current Task Loss: 3.4992
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 3
+
+[Client 8] Task 4 classes: {2, 12, 23, 24, 26, 30, 33, 40, 41, 44, 48, 53, 60, 71, 76, 83, 87, 92, 95, 96}
+[Client 8] Task 4 Epoch 1/2 | Total: 3.7853 | Current: 3.7853 | Replay: 0.0000 | Gen: 0.0000
+[Client 8] Task 4 Epoch 2/2 | Total: 3.2172 | Current: 3.2172 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 8] Task 4 Training Complete:
+  Final Loss: 3.5012
+  Current Task Loss: 3.5012
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 3
+
+[Server-side] Receive models and lists of labels from clients
+Round 1 Time: 12.79s
+
+-------------Round number: 2-------------
+Global Averaged Test Accuracy: 0.015
+Global Averaged Test Loss: 4.459733280463096
+[Client 7] Task 4 classes: {0, 1, 12, 14, 21, 25, 27, 31, 34, 38, 44, 46, 56, 61, 64, 65, 66, 80, 94, 99}
+[Client 7] Task 4 Epoch 1/2 | Total: 3.9258 | Current: 3.9258 | Replay: 0.0000 | Gen: 0.0000
+[Client 7] Task 4 Epoch 2/2 | Total: 3.3155 | Current: 3.3155 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 7] Task 4 Training Complete:
+  Final Loss: 3.6206
+  Current Task Loss: 3.6206
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 3
+
+[Server-side] Receive models and lists of labels from clients
+Round 2 Time: 11.40s
+
+-------------Round number: 3-------------
+Global Averaged Test Accuracy: 0.015
+Global Averaged Test Loss: 4.390434576609196
+[Client 2] Task 4 classes: {7, 13, 15, 18, 19, 20, 25, 34, 41, 43, 50, 53, 58, 59, 63, 67, 70, 71, 75, 84}
+[Client 2] Task 4 Epoch 1/2 | Total: 3.7977 | Current: 3.7977 | Replay: 0.0000 | Gen: 0.0000
+[Client 2] Task 4 Epoch 2/2 | Total: 3.2235 | Current: 3.2235 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 2] Task 4 Training Complete:
+  Final Loss: 3.5106
+  Current Task Loss: 3.5106
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 4
+
+[Client 3] Task 4 classes: {7, 16, 18, 19, 22, 26, 27, 29, 32, 34, 46, 50, 51, 53, 55, 59, 78, 81, 89, 92}
+[Client 3] Task 4 Epoch 1/2 | Total: 3.1224 | Current: 3.1224 | Replay: 0.0000 | Gen: 0.0000
+[Client 3] Task 4 Epoch 2/2 | Total: 3.0854 | Current: 3.0854 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 3] Task 4 Training Complete:
+  Final Loss: 3.1039
+  Current Task Loss: 3.1039
+  Replay Loss: 0.0000
+  Learning Rate: 0.009606
+  Replay Enabled: True
+  Tasks Learned: 3
+
+[Client 17] Task 4 classes: {1, 4, 9, 10, 11, 14, 16, 17, 28, 30, 32, 42, 50, 62, 66, 68, 70, 78, 83, 93}
+[Client 17] Task 4 Epoch 1/2 | Total: 3.0575 | Current: 3.0575 | Replay: 0.0000 | Gen: 0.0000
+[Client 17] Task 4 Epoch 2/2 | Total: 2.5161 | Current: 2.5161 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 17] Task 4 Training Complete:
+  Final Loss: 2.7868
+  Current Task Loss: 2.7868
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 5
+
+[Client 19] Task 4 classes: {3, 5, 26, 29, 30, 31, 33, 37, 43, 44, 55, 56, 57, 61, 63, 70, 73, 86, 95, 99}
+[Client 19] Task 4 Epoch 1/2 | Total: 2.9946 | Current: 2.9946 | Replay: 0.0000 | Gen: 0.0000
+[Client 19] Task 4 Epoch 2/2 | Total: 2.4827 | Current: 2.4827 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 19] Task 4 Training Complete:
+  Final Loss: 2.7386
+  Current Task Loss: 2.7386
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 3
+
+[Server-side] Receive models and lists of labels from clients
+Round 3 Time: 15.55s
+
+-------------Round number: 4-------------
+Global Averaged Test Accuracy: 0.030775
+Global Averaged Test Loss: 4.167869978990311
+[Client 0] Task 4 classes: {0, 11, 13, 21, 23, 27, 29, 30, 32, 36, 44, 49, 64, 67, 76, 78, 82, 87, 91, 97}
+[Client 0] Task 4 Epoch 1/2 | Total: 3.1122 | Current: 3.1122 | Replay: 0.0000 | Gen: 0.0000
+[Client 0] Task 4 Epoch 2/2 | Total: 2.4267 | Current: 2.4267 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 0] Task 4 Training Complete:
+  Final Loss: 2.7695
+  Current Task Loss: 2.7695
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 5
+
+[Client 3] Task 4 classes: {7, 16, 18, 19, 22, 26, 27, 29, 32, 34, 46, 50, 51, 53, 55, 59, 78, 81, 89, 92}
+[Client 3] Task 4 Epoch 1/2 | Total: 3.0656 | Current: 3.0656 | Replay: 0.0000 | Gen: 0.0000
+[Client 3] Task 4 Epoch 2/2 | Total: 3.0528 | Current: 3.0528 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 3] Task 4 Training Complete:
+  Final Loss: 3.0592
+  Current Task Loss: 3.0592
+  Replay Loss: 0.0000
+  Learning Rate: 0.009415
+  Replay Enabled: True
+  Tasks Learned: 3
+
+[Client 4] Task 4 classes: {2, 4, 5, 6, 17, 30, 34, 42, 43, 44, 47, 51, 61, 66, 73, 79, 86, 87, 88, 89}
+[Client 4] Task 4 Epoch 1/2 | Total: 3.1245 | Current: 3.1245 | Replay: 0.0000 | Gen: 0.0000
+[Client 4] Task 4 Epoch 2/2 | Total: 2.5512 | Current: 2.5512 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 4] Task 4 Training Complete:
+  Final Loss: 2.8379
+  Current Task Loss: 2.8379
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 5
+
+[Server-side] Receive models and lists of labels from clients
+Round 4 Time: 14.15s
+
+-------------Round number: 5-------------
+Global Averaged Test Accuracy: 0.0446
+Global Averaged Test Loss: 4.0089685239853
+[Client 2] Task 4 classes: {7, 13, 15, 18, 19, 20, 25, 34, 41, 43, 50, 53, 58, 59, 63, 67, 70, 71, 75, 84}
+[Client 2] Task 4 Epoch 1/2 | Total: 3.1262 | Current: 3.1262 | Replay: 0.0000 | Gen: 0.0000
+[Client 2] Task 4 Epoch 2/2 | Total: 3.0883 | Current: 3.0883 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 2] Task 4 Training Complete:
+  Final Loss: 3.1072
+  Current Task Loss: 3.1072
+  Replay Loss: 0.0000
+  Learning Rate: 0.009606
+  Replay Enabled: True
+  Tasks Learned: 4
+
+[Client 6] Task 4 classes: {1, 6, 17, 21, 26, 32, 41, 43, 46, 52, 62, 63, 68, 70, 71, 74, 77, 81, 94, 96}
+[Client 6] Task 4 Epoch 1/2 | Total: 2.9931 | Current: 2.9931 | Replay: 0.0000 | Gen: 0.0000
+[Client 6] Task 4 Epoch 2/2 | Total: 2.3196 | Current: 2.3196 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 6] Task 4 Training Complete:
+  Final Loss: 2.6564
+  Current Task Loss: 2.6564
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 4
+
+[Client 16] Task 4 classes: {15, 16, 19, 21, 29, 39, 42, 50, 53, 57, 59, 61, 64, 66, 72, 86, 87, 93, 95, 97}
+[Client 16] Task 4 Epoch 1/2 | Total: 3.9811 | Current: 3.9811 | Replay: 0.0000 | Gen: 0.0000
+[Client 16] Task 4 Epoch 2/2 | Total: 3.3618 | Current: 3.3618 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 16] Task 4 Training Complete:
+  Final Loss: 3.6715
+  Current Task Loss: 3.6715
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 2
+
+[Server-side] Receive models and lists of labels from clients
+Round 5 Time: 14.18s
+
+-------------Round number: 6-------------
+Global Averaged Test Accuracy: 0.058275
+Global Averaged Test Loss: 3.8336530899390198
+[Client 2] Task 4 classes: {7, 13, 15, 18, 19, 20, 25, 34, 41, 43, 50, 53, 58, 59, 63, 67, 70, 71, 75, 84}
+[Client 2] Task 4 Epoch 1/2 | Total: 3.0676 | Current: 3.0676 | Replay: 0.0000 | Gen: 0.0000
+[Client 2] Task 4 Epoch 2/2 | Total: 3.0546 | Current: 3.0546 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 2] Task 4 Training Complete:
+  Final Loss: 3.0611
+  Current Task Loss: 3.0611
+  Replay Loss: 0.0000
+  Learning Rate: 0.009415
+  Replay Enabled: True
+  Tasks Learned: 4
+
+[Client 12] Task 4 classes: {2, 5, 8, 13, 14, 23, 24, 33, 39, 41, 55, 68, 69, 72, 83, 86, 90, 91, 92, 94}
+[Client 12] Task 4 Epoch 1/2 | Total: 2.9611 | Current: 2.9611 | Replay: 0.0000 | Gen: 0.0000
+[Client 12] Task 4 Epoch 2/2 | Total: 2.2828 | Current: 2.2828 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 12] Task 4 Training Complete:
+  Final Loss: 2.6219
+  Current Task Loss: 2.6219
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 3
+
+[Client 14] Task 4 classes: {6, 10, 17, 20, 26, 27, 34, 37, 41, 42, 45, 49, 53, 58, 61, 64, 68, 76, 93, 95}
+[Client 14] Task 4 Epoch 1/2 | Total: 3.8392 | Current: 3.8392 | Replay: 0.0000 | Gen: 0.0000
+[Client 14] Task 4 Epoch 2/2 | Total: 3.2499 | Current: 3.2499 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 14] Task 4 Training Complete:
+  Final Loss: 3.5445
+  Current Task Loss: 3.5445
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 4
+
+[Client 15] Task 4 classes: {2, 7, 14, 17, 18, 19, 32, 41, 46, 50, 52, 55, 57, 58, 65, 77, 84, 86, 87, 89}
+[Client 15] Task 4 Epoch 1/2 | Total: 3.2002 | Current: 3.2002 | Replay: 0.0000 | Gen: 0.0000
+[Client 15] Task 4 Epoch 2/2 | Total: 2.6836 | Current: 2.6836 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 15] Task 4 Training Complete:
+  Final Loss: 2.9419
+  Current Task Loss: 2.9419
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 4
+
+[Server-side] Receive models and lists of labels from clients
+Round 6 Time: 15.53s
+
+-------------Round number: 7-------------
+Global Averaged Test Accuracy: 0.08125
+Global Averaged Test Loss: 3.5642381492333532
+[Client 17] Task 4 classes: {1, 4, 9, 10, 11, 14, 16, 17, 28, 30, 32, 42, 50, 62, 66, 68, 70, 78, 83, 93}
+[Client 17] Task 4 Epoch 1/2 | Total: 2.3622 | Current: 2.3622 | Replay: 0.0000 | Gen: 0.0000
+[Client 17] Task 4 Epoch 2/2 | Total: 2.2703 | Current: 2.2703 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 17] Task 4 Training Complete:
+  Final Loss: 2.3163
+  Current Task Loss: 2.3163
+  Replay Loss: 0.0000
+  Learning Rate: 0.009606
+  Replay Enabled: True
+  Tasks Learned: 5
+
+[Client 19] Task 4 classes: {3, 5, 26, 29, 30, 31, 33, 37, 43, 44, 55, 56, 57, 61, 63, 70, 73, 86, 95, 99}
+[Client 19] Task 4 Epoch 1/2 | Total: 2.2830 | Current: 2.2830 | Replay: 0.0000 | Gen: 0.0000
+[Client 19] Task 4 Epoch 2/2 | Total: 2.1243 | Current: 2.1243 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 19] Task 4 Training Complete:
+  Final Loss: 2.2036
+  Current Task Loss: 2.2036
+  Replay Loss: 0.0000
+  Learning Rate: 0.009606
+  Replay Enabled: True
+  Tasks Learned: 3
+
+[Server-side] Receive models and lists of labels from clients
+Round 7 Time: 12.77s
+
+-------------Round number: 8-------------
+Global Averaged Test Accuracy: 0.094875
+Global Averaged Test Loss: 3.4725861304081405
+[Server-side] Receive models and lists of labels from clients
+Round 8 Time: 10.04s
+
+-------------Round number: 9-------------
+Global Averaged Test Accuracy: 0.094875
+Global Averaged Test Loss: 3.4726928394574386
+[Client 3] Task 4 classes: {7, 16, 18, 19, 22, 26, 27, 29, 32, 34, 46, 50, 51, 53, 55, 59, 78, 81, 89, 92}
+[Client 3] Task 4 Epoch 1/2 | Total: 3.0441 | Current: 3.0441 | Replay: 0.0000 | Gen: 0.0000
+[Client 3] Task 4 Epoch 2/2 | Total: 3.0377 | Current: 3.0377 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 3] Task 4 Training Complete:
+  Final Loss: 3.0409
+  Current Task Loss: 3.0409
+  Replay Loss: 0.0000
+  Learning Rate: 0.009227
+  Replay Enabled: True
+  Tasks Learned: 3
+
+[Client 13] Task 4 classes: {3, 5, 11, 14, 28, 33, 36, 37, 38, 44, 52, 56, 60, 61, 63, 72, 87, 90, 92, 97}
+[Client 13] Task 4 Epoch 1/2 | Total: 3.6601 | Current: 3.6601 | Replay: 0.0000 | Gen: 0.0000
+[Client 13] Task 4 Epoch 2/2 | Total: 3.1533 | Current: 3.1533 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 13] Task 4 Training Complete:
+  Final Loss: 3.4067
+  Current Task Loss: 3.4067
+  Replay Loss: 0.0000
+  Learning Rate: 0.009801
+  Replay Enabled: True
+  Tasks Learned: 4
+
+[Client 15] Task 4 classes: {2, 7, 14, 17, 18, 19, 32, 41, 46, 50, 52, 55, 57, 58, 65, 77, 84, 86, 87, 89}
+[Client 15] Task 4 Epoch 1/2 | Total: 2.4971 | Current: 2.4971 | Replay: 0.0000 | Gen: 0.0000
+[Client 15] Task 4 Epoch 2/2 | Total: 2.3272 | Current: 2.3272 | Replay: 0.0000 | Gen: 0.0000
+
+[Client 15] Task 4 Training Complete:
+  Final Loss: 2.4121
+  Current Task Loss: 2.4121
+  Replay Loss: 0.0000
+  Learning Rate: 0.009606
+  Replay Enabled: True
+  Tasks Learned: 4
+
+[Server-side] Receive models and lists of labels from clients
+Round 9 Time: 14.19s
+[Server-side] Receive models and lists of labels from clients
+[Server] Start training Generator (with BN Reg)
+[Server] Start training Global Classifier
+
+>>> [Eval] Detailed Evaluation for Task 4 (Real vs Synthetic)
+    [Vis] Generating 10 samples per class for 100 classes...
+    [Vis] Saved structured synthetic dataset to: output_feddgr/CIFAR100/task_4
+    [Client 0] Classes: 100 | Real Acc: 13.50% | Syn Acc: 0.39% | Gap: 13.11%
+    [Client 1] Classes: 100 | Real Acc: 0.00% | Syn Acc: 1.17% | Gap: -1.17%
+    [Client 2] Classes: 100 | Real Acc: 5.00% | Syn Acc: 1.95% | Gap: 3.05%
+    [Client 3] Classes: 100 | Real Acc: 5.00% | Syn Acc: 0.78% | Gap: 4.22%
+    [Client 4] Classes: 100 | Real Acc: 19.15% | Syn Acc: 0.78% | Gap: 18.37%
+    [Client 5] Classes: 100 | Real Acc: 0.00% | Syn Acc: 1.95% | Gap: -1.95%
+    [Client 6] Classes: 100 | Real Acc: 22.35% | Syn Acc: 0.78% | Gap: 21.57%
+    [Client 7] Classes: 100 | Real Acc: 5.00% | Syn Acc: 0.39% | Gap: 4.61%
+    [Client 8] Classes: 100 | Real Acc: 5.00% | Syn Acc: 0.78% | Gap: 4.22%
+    [Client 9] Classes: 100 | Real Acc: 0.00% | Syn Acc: 0.78% | Gap: -0.78%
+    [Client 10] Classes: 100 | Real Acc: 5.00% | Syn Acc: 1.56% | Gap: 3.44%
+    [Client 11] Classes: 100 | Real Acc: 5.00% | Syn Acc: 1.56% | Gap: 3.44%
+    [Client 12] Classes: 100 | Real Acc: 28.00% | Syn Acc: 0.39% | Gap: 27.61%
+    [Client 13] Classes: 100 | Real Acc: 5.00% | Syn Acc: 0.78% | Gap: 4.22%
+    [Client 14] Classes: 100 | Real Acc: 5.00% | Syn Acc: 0.39% | Gap: 4.61%
+    [Client 15] Classes: 100 | Real Acc: 26.20% | Syn Acc: 0.78% | Gap: 25.42%
+    [Client 16] Classes: 100 | Real Acc: 5.00% | Syn Acc: 1.95% | Gap: 3.05%
+    [Client 17] Classes: 100 | Real Acc: 23.10% | Syn Acc: 1.56% | Gap: 21.54%
+    [Client 18] Classes: 100 | Real Acc: 0.00% | Syn Acc: 1.17% | Gap: -1.17%
+    [Client 19] Classes: 100 | Real Acc: 30.70% | Syn Acc: 1.17% | Gap: 29.53%
+    [Summary Task 4] Avg Real: 10.40% | Avg Syn: 1.05% | Avg Gap: 9.35%
+
+>>> Task 4 finished. Evaluating Forgetting Rate...
+Global/Averaged Forgetting: 0.1296
+
+Average time cost: 1214.91s.
+All done!

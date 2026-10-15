@@ -19,6 +19,7 @@ from flcore.reliability.objectives import (
     weighted_classification_loss,
     weighted_kl_distillation_loss,
 )
+from flcore.servers.server_ourv2 import OursV2
 
 
 def test_none_is_unit_weight_and_legacy_loss_is_bit_identical():
@@ -56,6 +57,29 @@ def test_mutual_information_matches_bald_expression():
     ).score(logits)
     assert torch.allclose(actual, expected, atol=1e-7, rtol=1e-6)
     assert math.isclose(float(actual[1]), 1.0)
+
+
+def test_uniform_agreement_exposes_shared_ignorance_and_confidence_control():
+    probabilities = torch.full((3, 4, 5), 0.2)
+    logits = probabilities.log()
+    disagreement_weight = ReliabilityScorer(
+        "mutual_information"
+    ).score(logits)
+    confidence_weight = ReliabilityScorer("confidence").score(logits)
+    # Predictive agreement alone cannot identify shared ignorance: identical
+    # uniform experts have zero mutual information and therefore unit weight.
+    assert torch.equal(disagreement_weight, torch.ones(4))
+    # The matched confidence control does expose the low-information case.
+    assert torch.allclose(confidence_weight, torch.full((4,), 0.2))
+
+
+def test_unobserved_teacher_logits_are_excluded_from_probabilities():
+    logits = torch.tensor([[1.0, 50.0, 2.0, -3.0]])
+    masked = OursV2._mask_unobserved_teacher_logits(logits, [0, 2])
+    probabilities = torch.softmax(masked, dim=-1)
+    assert probabilities[0, 1].item() == 0.0
+    assert probabilities[0, 3].item() == 0.0
+    assert torch.allclose(probabilities[0, [0, 2]].sum(), torch.tensor(1.0))
 
 
 def test_multi_signal_is_product_and_missing_signals_are_neutral():
@@ -191,6 +215,8 @@ if __name__ == "__main__":
     test_none_is_unit_weight_and_legacy_loss_is_bit_identical()
     test_entropy_matches_hand_computation()
     test_mutual_information_matches_bald_expression()
+    test_uniform_agreement_exposes_shared_ignorance_and_confidence_control()
+    test_unobserved_teacher_logits_are_excluded_from_probabilities()
     test_multi_signal_is_product_and_missing_signals_are_neutral()
     test_bn_trust_and_oracle_modes()
     test_extreme_logits_are_finite_and_bounded()

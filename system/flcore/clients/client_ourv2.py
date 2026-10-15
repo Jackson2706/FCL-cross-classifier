@@ -8,6 +8,29 @@ from torch.cuda.amp import GradScaler, autocast
 from torch.utils.data import DataLoader, Dataset
 
 
+def _parse_replay_ratio(value):
+    """Parse a "real:synthetic" ratio string like "1:2" into (real, synth) positive floats.
+
+    Raises ValueError for malformed input, zero, or negative components.
+    """
+    if not isinstance(value, str):
+        raise ValueError('Replay ratio must be a "real:synthetic" string.')
+
+    parts = value.split(":")
+    if len(parts) != 2 or not all(part.strip() for part in parts):
+        raise ValueError('Replay ratio must have exactly two values formatted as "real:synthetic".')
+
+    try:
+        real, synth = (float(part.strip()) for part in parts)
+    except ValueError as exc:
+        raise ValueError("Replay ratio components must be positive numbers.") from exc
+
+    if not torch.isfinite(torch.tensor([real, synth])).all() or real <= 0 or synth <= 0:
+        raise ValueError("Replay ratio components must be positive finite numbers.")
+
+    return real, synth
+
+
 class ReplayDataset(Dataset):
     def __init__(self, real_dataset, syn_images, syn_labels):
         self.real_dataset = real_dataset
@@ -110,7 +133,13 @@ class clientOursV2(Client):
         if not missing_classes:
             return DataLoader(train_data, batch_size=self.batch_size, shuffle=True)
 
-        samples_per_class = max(10, len(train_data) // (len(missing_classes) + 1))
+        ratio_cfg = getattr(self.args, "replay_real_synth_ratio", None)
+        if ratio_cfg is None:
+            samples_per_class = max(10, len(train_data) // (len(missing_classes) + 1))
+        else:
+            real, synth = _parse_replay_ratio(ratio_cfg)
+            synthetic_total = len(train_data) * (synth / real)
+            samples_per_class = max(1, int(synthetic_total // len(missing_classes)))
         all_syn_imgs, all_syn_labels = [], []
 
         for cid in missing_classes:

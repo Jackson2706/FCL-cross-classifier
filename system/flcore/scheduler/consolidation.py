@@ -117,6 +117,16 @@ class ConsolidationManager:
         frozen.eval()
         for parameter in frozen.parameters():
             parameter.requires_grad_(False)
+        # Keep frozen teacher snapshots off the GPU: many clients' models are
+        # cached simultaneously in the async path (ConsolidationManager snapshots
+        # + ExpertCache), which OOMs a single GPU at larger K. Every consumer of
+        # these snapshots moves them back to the compute device on use
+        # (``info["model"].eval().to(self.device)``), so CPU residency here is
+        # transparent and just caps GPU memory to the live models + generator.
+        try:
+            frozen.to("cpu")
+        except Exception:
+            pass
         return frozen
 
     def mark_reached(self, boundary_k: int, client_id: int, global_round: int):

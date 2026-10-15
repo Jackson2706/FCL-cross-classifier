@@ -30,7 +30,8 @@ BOUNDARY_CONFIG_DEFAULTS = {
 }
 
 BOUNDARY_MODES = {
-    "none", "fgsm", "pgd_light", "margin_regularization", "prototype_margin"
+    "none", "random_linf", "fgsm", "pgd_light",
+    "margin_regularization", "prototype_margin"
 }
 
 
@@ -54,6 +55,21 @@ def fgsm_attack(model, inputs, targets, epsilon=0.03, clamp_min=0.0, clamp_max=1
     gradient = torch.autograd.grad(loss, attack_inputs, only_inputs=True)[0]
     adversarial = attack_inputs + float(epsilon) * gradient.sign()
     return _clamp(adversarial, clamp_min, clamp_max).detach()
+
+
+def random_linf_attack(inputs, epsilon=0.03, clamp_min=0.0, clamp_max=1.0):
+    """Matched non-gradient control with random Rademacher L-infinity noise."""
+
+    signs = torch.where(
+        torch.rand_like(inputs) < 0.5,
+        -torch.ones_like(inputs),
+        torch.ones_like(inputs),
+    )
+    return _clamp(
+        inputs.detach() + float(epsilon) * signs,
+        clamp_min,
+        clamp_max,
+    ).detach()
 
 
 def pgd_light_attack(

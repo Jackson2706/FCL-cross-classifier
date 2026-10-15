@@ -3,6 +3,10 @@
 # Journal modules read optional keys with safe defaults so legacy JSON configs
 # continue to follow the current Ours_v2 code path.
 
+# Optional CIFAR-100 per-client class-order file; null preserves the legacy path.
+class_order_path: null
+cifar_data_mode: legacy_full_raw
+
 # Optional experiment tracking. Disabled means no wandb import or service.
 wandb:
   enabled: false
@@ -34,8 +38,20 @@ eval_checkpoint: pre_consolidation
 client_task_speed_distribution: fixed_groups
 max_task_lag: 0
 client_dropout_rate: 0.0
+permanent_dropout_rate: 0.0
 partial_participation_rate: 1.0
 task_schedule_seed: 0
+num_speed_groups: 2
+speed_interval: [0.5, 1.0]
+custom_schedule_path: null
+allow_task_jumps: false
+consolidation_trigger: watermark
+consolidation_timeout_rounds: null
+consolidation_quorum: 1.0
+
+# Optional shared custom-schedule file for deterministic client participation.
+# null preserves the current random/join-ratio selection behavior.
+participation_schedule_path: null
 
 # Journal reliability, boundary-preservation, and robustness modules are opt-in.
 reliability_mode: none
@@ -44,6 +60,9 @@ reliability_beta_entropy: 1.0
 reliability_beta_bn: 1.0
 reliability_trust_floor: 0.0
 reliability_accept_threshold: 0.0
+# Control used only for the reliability ablation campaign. It permutes the
+# computed weights within a replay batch while preserving their marginal values.
+reliability_shuffle_weights: false
 calibration_temperature: 1.0
 ece_bins: 15
 # Historical sole-expert weighting for homogeneous generator/classifier replay.
@@ -51,6 +70,8 @@ ece_bins: 15
 # does not use this policy.
 singleton_reliability:
   mode: disabled
+# Record boundary accuracy split by historical singleton-class ownership.
+record_singleton_accuracy_split: false
 # Optional development/smoke cap per client and task; null evaluates all samples.
 ece_max_batches: null
 
@@ -62,8 +83,30 @@ classifier_distillation: false
 classifier_kd_weight: null
 classifier_kd_weighting: uniform
 classifier_kd_temperature: null
+# Retain latest per-client experts for future dropout-aware teacher selection.
+# E3a only populates this cache; current_only preserves the existing read path.
+expert_cache_mode: current_only
+# Exponential cached-expert staleness decay coefficient (must be non-negative).
+expert_cache_staleness_gamma: 0.0
+# Optional OursV2 client replay ratio formatted as real:synthetic; null preserves
+# the legacy per-missing-class sample heuristic.
+replay_real_synth_ratio: null
 # Enabled-path stability guard; non-positive disables clipping but still checks finiteness.
 generator_grad_clip: 10.0
+# The historical code ignored g_lr and used 2e-4. Keep that behavior explicit;
+# new runs record the optimizer value under an unambiguous key.
+generator_optimizer_lr: 0.0002
+critic_optimizer_lr: 0.0002
+classifier_optimizer_lr: 0.001
+# legacy_every_round reproduces the historical payload. boundary_versioned
+# transfers a generator only when server-side boundary training changes it.
+generator_broadcast_policy: legacy_every_round
+# Fixed-latent, frozen-oracle generator-forgetting diagnostics. Disabled by
+# default; enabling without an existing oracle checkpoint warns and disables it.
+generator_diagnostics: false
+generator_diagnostics_samples_per_class: 64
+oracle_classifier_path: null
+generator_diagnostics_seed: 12345
 boundary_mode: none
 adv_epsilon: 0.03
 pgd_steps: 3

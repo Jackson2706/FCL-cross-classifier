@@ -313,17 +313,20 @@ def validate_completion(run, directory):
             logs += path.read_text(encoding="utf-8", errors="replace")
     if NONFINITE_WARNING in logs:
         errors.append("captured non-finite JSON replacement warning")
+    # Only OursV2 writes a server-side final checkpoint; baseline servers
+    # (FedTARGET, FedDGR, ...) legitimately produce none, so require it only there.
     checkpoint = server_dir / "checkpoints" / "final_model.pt"
-    if not checkpoint.is_file():
-        errors.append("missing final checkpoint")
-    else:
-        try:
-            import torch
-            loaded = torch.load(checkpoint, map_location="cpu", weights_only=False)
-            if not isinstance(loaded, dict):
-                raise ValueError("checkpoint is not a mapping")
-        except Exception as error:
-            errors.append(f"checkpoint not loadable: {error}")
+    if run["effective_config"]["algorithm"] == "Ours_v2":
+        if not checkpoint.is_file():
+            errors.append("missing final checkpoint")
+        else:
+            try:
+                import torch
+                loaded = torch.load(checkpoint, map_location="cpu", weights_only=False)
+                if not isinstance(loaded, dict):
+                    raise ValueError("checkpoint is not a mapping")
+            except Exception as error:
+                errors.append(f"checkpoint not loadable: {error}")
     metrics = server_dir / "metrics_summary.json"
     if not metrics.is_file():
         errors.append("missing metrics_summary.json")
@@ -332,9 +335,27 @@ def validate_completion(run, directory):
             require_finite(strict_json_load(metrics))
         except Exception as error:
             errors.append(f"invalid metrics: {error}")
+    # Asynchronous runs under partial participation report per-client-stage
+    # continual metrics (async.per_client_stage_continual_metrics.*) rather than a
+    # single global num_tasks x num_tasks accuracy matrix, so the matrix may be
+    # absent. Accept those provided the async metrics block is present and finite.
+    is_async = bool(run["effective_config"].get("async_mode", False))
     matrix = server_dir / "Global" / f'{run["effective_config"]["algorithm"]}_accuracy_matrix.csv'
     if not matrix.is_file():
-        errors.append("missing accuracy matrix")
+        if not is_async:
+            errors.append("missing accuracy matrix")
+        elif metrics.is_file():
+            try:
+                summary = strict_json_load(metrics)
+                macro = (summary.get("async", {})
+                         .get("per_client_stage_continual_metrics", {})
+                         .get("macro_average", {}))
+                if not macro:
+                    errors.append("async run missing per-client-stage metrics")
+                else:
+                    require_finite(macro)
+            except Exception as error:
+                errors.append(f"invalid async metrics: {error}")
     else:
         try:
             with open(matrix, newline="", encoding="utf-8") as handle:
@@ -522,6 +543,9 @@ def parse_args(argv=None):
     parser.add_argument("--max-retries", type=int, default=0)
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--allow-out-of-order", action="store_true")
+    parser.add_argument("--keep-going", action="store_true",
+                        help="Skip a run that fails after retries and continue the "
+                             "matrix instead of halting (records it in failed_runs.csv).")
     args = parser.parse_args(argv)
     args.only = [item for group in args.only for item in group.split(",") if item]
     if args.max_retries < 0:
@@ -563,6 +587,10 @@ def main(argv=None):
                 print("  command: " + " ".join(command))
                 continue
             if not execute_run(run, args.max_retries, args.resume):
+                if args.keep_going:
+                    print(f"WARNING: {run['run_id']} failed; --keep-going set, "
+                          "continuing to next run.", file=sys.stderr)
+                    continue
                 raise RuntimeError("Matrix stopped after a non-retryable failure")
         return 0
     finally:

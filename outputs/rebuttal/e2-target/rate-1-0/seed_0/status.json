@@ -1,0 +1,10 @@
+{
+  "attempt": 1,
+  "completed_at": "2026-07-25T09:49:07.363263+00:00",
+  "failure_class": "deterministic",
+  "preliminary": true,
+  "reason": "missing final checkpoint",
+  "returncode": 0,
+  "status": "completed",
+  "salvaged": true
+}

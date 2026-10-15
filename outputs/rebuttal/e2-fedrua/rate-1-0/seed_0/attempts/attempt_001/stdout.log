@@ -1,0 +1,1207 @@
+False
+False
+False
+Namespace(adv=0.0, adv_epsilon=0.03, aggregation_mode='fedavg', algorithm='Ours_v2', allow_task_jumps=False, async_mode=True, batch_size=128, bn=1.0, boundary_diagnostic_max_batches=None, boundary_diagnostic_max_samples_per_batch=None, boundary_diagnostic_samples_per_class=32, boundary_diagnostics=True, boundary_histogram_bins=20, boundary_histogram_range=[-5.0, 5.0], boundary_margin_band=0.1, boundary_margin_threshold=0.0, boundary_mode='fgsm', boundary_prototype_samples_per_class=32, boundary_robust_eval=True, boundary_save_center_matrix=False, calibration_temperature=1.0, classifier_distillation=False, classifier_kd_temperature=None, classifier_kd_weight=None, classifier_kd_weighting='uniform', client_drop_rate=0.0, client_dropout_rate=0.0, client_model_pool=['resnet18'], client_task_speed_distribution='custom_schedule', consolidation_quorum=1.0, consolidation_timeout_rounds=None, consolidation_trigger='watermark', cpt=20, custom_schedule_path='outputs/rebuttal/e2/schedules_fast_k20/participation_rate1.0_seed0_fedrua.json', dataset='CIFAR100', density_tau=None, device='cuda', device_id='0', ece_bins=15, eval_checkpoint='post_consolidation', eval_gap=1, g_lr=0.01, g_steps=300, gen_type='advanced', generated_samples_per_class=40, generator_distillation=True, generator_grad_clip=10.0, global_rounds=10, join_ratio=1.0, kd=0.5, kd_weight=0.5, lambda_adv=1.0, latent_dim=256, learning_rate_decay=True, learning_rate_decay_gamma=0.99, local_epochs=2, local_learning_rate=0.01, log=True, margin_lambda=0.1, margin_target=1.0, max_task_lag=0, model='ResNet18', model_heterogeneity=False, model_str='resnet18', note='rebuttal_e2-fedrua_rate-1-0_seed_0', num_classes=100, num_clients=20, num_speed_groups=2, num_tasks=5, nz=256, offlog=True, oh=1.0, optimizer='adam', out_folder='/home/jackson/Desktop/FCL_Project/FCL-cross-classifier/out', partial_participation_rate=1.0, permanent_dropout_rate=0.0, pgd_alpha=None, pgd_steps=3, prev=0, prototype_feature_layer='penultimate', random_join_ratio=False, reliability_accept_threshold=0.05, reliability_beta=1.0, reliability_beta_bn=1e-06, reliability_beta_entropy=0.1, reliability_mode='multi_signal', reliability_trust_floor=0.25, replay_weight=25, robust_eval_max_batches=None, robustness_mode='none', seed=0, server_model='resnet18', singleton_reliability={'mode': 'entropy_bn_trust'}, speed_interval=[0.5, 1.0], task_schedule_seed=0, time_threthold=10000, times=1, wandb={'enabled': False, 'entity': None, 'group': None, 'job_type': 'train', 'log_freq': 1, 'log_generated_samples': False, 'log_gradients': False, 'log_model': False, 'max_logged_images': 32, 'mode': 'offline', 'name': None, 'notes': None, 'privacy_safe_mode': True, 'project': 'FEDRUA-Journal', 'resume': 'allow', 'tags': [], 'watch_model': False}, nt=None, debug=False, seval=False, teval=False, pca_eval=False, simulate_bad_clients=False, use_filter=False, filter_threshold=1.5, run_name=None, replay_ratio=1.0, tgm=True, coreset=False)
+
+============= Running time: 0th =============
+Creating server and clients ...
+
+[Server] Initializing generator architecture: ADVANCED
+Creating client 0 ...
+{'labels': array([ 5, 12, 15, 20, 26, 35, 38, 48, 50, 51, 60, 63, 66, 70, 74, 77, 79,
+       92, 95, 96]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 1 ...
+{'labels': array([ 1,  4, 10, 11, 24, 25, 28, 39, 40, 47, 49, 50, 65, 69, 72, 86, 87,
+       89, 94, 95]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 2 ...
+{'labels': array([ 2,  3,  6, 10, 16, 22, 27, 28, 30, 38, 40, 42, 46, 47, 74, 81, 82,
+       86, 91, 94]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 3 ...
+{'labels': array([ 5, 25, 30, 33, 35, 37, 39, 40, 41, 48, 52, 61, 74, 75, 76, 80, 88,
+       90, 96, 97]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 4 ...
+{'labels': array([ 1, 12, 19, 21, 22, 27, 33, 35, 40, 52, 53, 63, 71, 74, 76, 78, 83,
+       84, 85, 95]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 5 ...
+{'labels': array([25, 27, 33, 39, 41, 46, 48, 59, 61, 62, 63, 64, 69, 71, 77, 79, 81,
+       92, 93, 96]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 6 ...
+{'labels': array([ 8,  9, 14, 16, 18, 23, 27, 37, 39, 47, 50, 53, 61, 64, 65, 69, 75,
+       82, 85, 89]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 7 ...
+{'labels': array([ 3,  5,  6,  8, 11, 19, 22, 23, 28, 30, 42, 49, 50, 58, 63, 71, 73,
+       88, 92, 95]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 8 ...
+{'labels': array([ 4, 10, 14, 19, 21, 27, 28, 35, 45, 50, 54, 56, 58, 64, 69, 84, 85,
+       86, 89, 91]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 9 ...
+{'labels': array([11, 12, 13, 21, 22, 23, 24, 36, 38, 42, 51, 56, 67, 69, 70, 76, 81,
+       91, 92, 97]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 10 ...
+{'labels': array([ 8, 11, 19, 31, 34, 37, 38, 46, 50, 61, 62, 63, 75, 76, 80, 81, 87,
+       90, 94, 98]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 11 ...
+{'labels': array([ 8, 15, 19, 31, 34, 52, 60, 61, 67, 69, 73, 75, 77, 81, 82, 83, 85,
+       90, 93, 97]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 12 ...
+{'labels': array([ 7, 12, 18, 20, 31, 40, 46, 49, 50, 51, 53, 56, 63, 64, 70, 71, 77,
+       80, 85, 99]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 13 ...
+{'labels': array([12, 15, 16, 17, 19, 20, 24, 39, 40, 41, 43, 49, 50, 55, 62, 65, 70,
+       73, 85, 91]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 14 ...
+{'labels': array([ 0,  8, 11, 13, 15, 16, 33, 35, 40, 43, 47, 56, 57, 66, 72, 73, 78,
+       81, 86, 99]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 15 ...
+{'labels': array([ 6,  9, 11, 12, 31, 34, 38, 48, 49, 56, 59, 61, 63, 71, 73, 76, 85,
+       88, 91, 98]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 16 ...
+{'labels': array([ 2,  4,  6,  7,  8, 22, 24, 35, 41, 44, 45, 47, 48, 62, 69, 71, 78,
+       80, 90, 91]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 17 ...
+{'labels': array([ 6, 12, 13, 18, 20, 21, 23, 25, 29, 35, 41, 45, 57, 65, 67, 79, 85,
+       86, 90, 92]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 18 ...
+{'labels': array([ 2,  3, 13, 15, 17, 19, 29, 31, 33, 34, 36, 45, 51, 54, 65, 72, 73,
+       78, 85, 93]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 19 ...
+{'labels': array([ 4,  6,  9, 12, 14, 15, 24, 36, 38, 39, 51, 64, 66, 67, 81, 82, 84,
+       85, 90, 96]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Global Averaged Test Accuracy: 0.0225
+Global Averaged Test Loss: 5.113195016139593
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.005
+Global Averaged Test Loss: 4.679208558950669
+[Async][Consolidation] Boundary 0 READY via watermark; clients=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19], missing=[].
+[Singleton Reliability] boundary=0 owners=[]
+[Generator Distillation] L_G=1.243116 L_cls=0.356623 L_kd=0.409470 L_bn=0.681758 L_adv=0.000000 mean_w=0.207843 grad_norm=111.084297 skipped=False
+[Boundary] mode=fgsm L_adv=0.421754 density_acceptance=0.492092 (1929/3920)
+[Boundary Diagnostics] task=0 real_margin=-1.967529 synthetic_margin=-1.930013 boundary_ratio=0.991575
+[Boundary Robustness] FGSM=0.004475 PGD=0.003875
+Global/Averaged Forgetting: 0.0000
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.02195
+Global Averaged Test Loss: 4.7506246019632385
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.030675
+Global Averaged Test Loss: 4.608144440100744
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.063425
+Global Averaged Test Loss: 4.312804287824875
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.064375
+Global Averaged Test Loss: 4.2379979249758595
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.099375
+Global Averaged Test Loss: 3.937665607379033
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.091875
+Global Averaged Test Loss: 3.991985100049239
+[Async][Consolidation] Boundary 1 READY via watermark; clients=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19], missing=[].
+[Singleton Reliability] boundary=1 owners=[]
+[Generator Distillation] L_G=0.795504 L_cls=0.082938 L_kd=0.254448 L_bn=0.585342 L_adv=0.000000 mean_w=0.227270 grad_norm=3.691127 skipped=False
+[Boundary] mode=fgsm L_adv=0.159700 density_acceptance=0.492000 (1968/4000)
+[Boundary Diagnostics] task=1 real_margin=-2.064063 synthetic_margin=4.271781 boundary_ratio=0.918200
+[Boundary Robustness] FGSM=0.013237500000000001 PGD=0.010175
+Global/Averaged Forgetting: -0.0869
+[Async][Consolidation] Boundary 2 READY via watermark; clients=[2, 4, 9, 15, 17, 18, 19], missing=[].
+[Singleton Reliability] boundary=2 owners=[]
+[Generator Distillation] L_G=0.851610 L_cls=0.057584 L_kd=0.205466 L_bn=0.691293 L_adv=0.000000 mean_w=0.241947 grad_norm=9.495679 skipped=False
+[Boundary] mode=fgsm L_adv=0.183486 density_acceptance=0.492000 (1968/4000)
+[Boundary Diagnostics] task=2 real_margin=-2.164856 synthetic_margin=3.475778 boundary_ratio=0.916242
+[Boundary Robustness] FGSM=0.014199999999999999 PGD=0.010391666666666667
+Global/Averaged Forgetting: 0.0000
+[Async][Consolidation] Boundary 3 READY via watermark; clients=[2, 15, 17, 18, 19], missing=[].
+[Singleton Reliability] boundary=3 owners=[]
+[Generator Distillation] L_G=1.491145 L_cls=0.046912 L_kd=0.165980 L_bn=1.361243 L_adv=0.000000 mean_w=0.236580 grad_norm=35.441273 skipped=False
+[Boundary] mode=fgsm L_adv=0.192792 density_acceptance=0.492000 (1968/4000)
+[Boundary Diagnostics] task=3 real_margin=-1.837332 synthetic_margin=3.545672 boundary_ratio=0.899000
+[Boundary Robustness] FGSM=0.013937499999999999 PGD=0.01069375
+Global/Averaged Forgetting: 0.0000
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.123775
+Global Averaged Test Loss: 3.716148208502011
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.169125
+Global Averaged Test Loss: 3.2904459153994536
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.205575
+Global Averaged Test Loss: 3.0825842638810474
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.211775
+Global Averaged Test Loss: 2.9865939296208897
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.220975
+Global Averaged Test Loss: 2.869698694654
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.233625
+Global Averaged Test Loss: 2.7513655038216176
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.24645
+Global Averaged Test Loss: 2.6194021462630004
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.2546
+Global Averaged Test Loss: 2.499614139627188
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.255125
+Global Averaged Test Loss: 2.4465975837065623
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.2639
+Global Averaged Test Loss: 2.3520268452473174
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.269525
+Global Averaged Test Loss: 2.2241095011815046
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.278375
+Global Averaged Test Loss: 2.10999663907748
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.2613
+Global Averaged Test Loss: 2.1293025087087583
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.258425
+Global Averaged Test Loss: 2.1136268369662456
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.26715
+Global Averaged Test Loss: 1.9372958208505924
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.26945
+Global Averaged Test Loss: 1.8849657786580232
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.26955
+Global Averaged Test Loss: 1.856909386928265
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.275025
+Global Averaged Test Loss: 1.7573541603027245
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.281825
+Global Averaged Test Loss: 1.6760104431173741
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.2835
+Global Averaged Test Loss: 1.668064600114639
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.277225
+Global Averaged Test Loss: 1.617999593111185
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.282525
+Global Averaged Test Loss: 1.5545457622943781
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.327175
+Global Averaged Test Loss: 1.3911729133664033
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.325725
+Global Averaged Test Loss: 1.363586872854294
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.332175
+Global Averaged Test Loss: 1.3118908593860956
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.321425
+Global Averaged Test Loss: 1.3348897901292032
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.33315
+Global Averaged Test Loss: 1.257067987934137
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.324675
+Global Averaged Test Loss: 1.2335848956153943
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.334675
+Global Averaged Test Loss: 1.2202342754564224
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.32665
+Global Averaged Test Loss: 1.2292431517098195
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.3373
+Global Averaged Test Loss: 1.223551217199136
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.337425
+Global Averaged Test Loss: 1.059372508067351
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.393425
+Global Averaged Test Loss: 0.3440335615000759
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.380975
+Global Averaged Test Loss: 0.4457676368120771
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.3907
+Global Averaged Test Loss: 0.3618071537775298
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.40015
+Global Averaged Test Loss: 0.26042203167214606
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.392175
+Global Averaged Test Loss: 0.2999795749735756
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.38195
+Global Averaged Test Loss: 0.4027088652066409
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.391825
+Global Averaged Test Loss: 0.31456971099265874
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.391525
+Global Averaged Test Loss: 0.3090643208915702
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.397575
+Global Averaged Test Loss: 0.20941886748545446
+Client 0: Augmenting data with synthetic samples for missing classes.
+Client 1: Augmenting data with synthetic samples for missing classes.
+Client 2: Augmenting data with synthetic samples for missing classes.
+Client 3: Augmenting data with synthetic samples for missing classes.
+Client 4: Augmenting data with synthetic samples for missing classes.
+Client 5: Augmenting data with synthetic samples for missing classes.
+Client 6: Augmenting data with synthetic samples for missing classes.
+Client 7: Augmenting data with synthetic samples for missing classes.
+Client 8: Augmenting data with synthetic samples for missing classes.
+Client 9: Augmenting data with synthetic samples for missing classes.
+Client 10: Augmenting data with synthetic samples for missing classes.
+Client 11: Augmenting data with synthetic samples for missing classes.
+Client 12: Augmenting data with synthetic samples for missing classes.
+Client 13: Augmenting data with synthetic samples for missing classes.
+Client 14: Augmenting data with synthetic samples for missing classes.
+Client 15: Augmenting data with synthetic samples for missing classes.
+Client 16: Augmenting data with synthetic samples for missing classes.
+Client 17: Augmenting data with synthetic samples for missing classes.
+Client 18: Augmenting data with synthetic samples for missing classes.
+Client 19: Augmenting data with synthetic samples for missing classes.
+Global Averaged Test Accuracy: 0.394525
+Global Averaged Test Loss: 0.256010771691441
+[Async][Consolidation] Boundary 4 READY via watermark; clients=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19], missing=[].
+[Singleton Reliability] boundary=4 owners=[]
+[Generator Distillation] L_G=0.742315 L_cls=0.035207 L_kd=0.067607 L_bn=0.673305 L_adv=0.000000 mean_w=0.249891 grad_norm=31.511415 skipped=False
+[Boundary] mode=fgsm L_adv=0.390357 density_acceptance=0.492000 (1968/4000)
+[Boundary Diagnostics] task=4 real_margin=-3.705495 synthetic_margin=8.828389 boundary_ratio=0.739300
+[Boundary Robustness] FGSM=0.018 PGD=0.0060149999999999995
+Global/Averaged Forgetting: -0.2207
+
+Average time cost: 3678.98s.
+All done!

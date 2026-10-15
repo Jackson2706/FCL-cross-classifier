@@ -1,0 +1,18 @@
+[
+  {
+    "boundary": 0,
+    "cache_size": 2,
+    "classes_with_zero_current_experts": [],
+    "classes_with_zero_current_or_cached_experts": [],
+    "global_round": 0,
+    "mode": "current_only"
+  },
+  {
+    "boundary": 1,
+    "cache_size": 2,
+    "classes_with_zero_current_experts": [],
+    "classes_with_zero_current_or_cached_experts": [],
+    "global_round": 1,
+    "mode": "current_only"
+  }
+]

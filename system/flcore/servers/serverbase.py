@@ -23,7 +23,7 @@ from flcore.metrics.backward_transfer import metric_backward_transfer
 from flcore.scheduler.task_scheduler import ASYNC_CONFIG_DEFAULTS
 from flcore.scheduler.consolidation import CONSOLIDATION_CONFIG_DEFAULTS
 from flcore.reliability.scorer import RELIABILITY_CONFIG_DEFAULTS
-from flcore.reliability.singleton import SINGLETON_RELIABILITY_MODES
+from flcore.reliability.singleton import SINGLETON_RELIABILITY_MODES, singleton_owners
 from flcore.boundary.attacks import BOUNDARY_CONFIG_DEFAULTS
 from flcore.robustness.scenarios import ROBUSTNESS_CONFIG_DEFAULTS
 from flcore.hetero.metrics import (
@@ -79,6 +79,20 @@ class Server(object):
                 shutil.rmtree(self.save_folder)
             os.makedirs(self.save_folder, exist_ok=True)
 
+        try:
+            from flcore.utils.model_report import summarize_model
+
+            self.model_report = summarize_model(self.global_model, args)
+            if self.offlog:
+                global_dir = os.path.join(self.save_folder, "Global")
+                os.makedirs(global_dir, exist_ok=True)
+                atomic_write_json(
+                    os.path.join(global_dir, "model_report.json"),
+                    self.model_report,
+                )
+        except Exception as exc:
+            print(f"[ModelReport] skipped: {exc}")
+
         self.clients = []
         self.selected_clients = []
         self.train_slow_clients = []
@@ -133,6 +147,20 @@ class Server(object):
         self.num_tasks = self._resolve_num_tasks(args)
         # Compatibility alias for servers not yet migrated to the canonical name.
         self.N_TASKS = self.num_tasks
+
+        self._current_global_round = 0
+        participation_schedule_path = getattr(args, 'participation_schedule_path', None)
+        if participation_schedule_path:
+            from flcore.scheduler.task_scheduler import TaskScheduler
+            self._participation_scheduler = TaskScheduler(
+                num_clients=self.num_clients,
+                num_tasks=self.num_tasks,
+                rounds_per_task=self.global_rounds,
+                mode="custom_schedule",
+                custom_schedule_path=participation_schedule_path,
+            )
+        else:
+            self._participation_scheduler = None
 
         # FCL
         self.task_dict = {}
@@ -532,6 +560,15 @@ class Server(object):
             record[event_key] += 1
 
     def select_clients(self):
+        if getattr(self, '_participation_scheduler', None) is not None:
+            states = self._participation_scheduler.state_for_round(self._current_global_round)
+            selected_clients = [
+                client for client in self.clients
+                if states[client.id].active and not states[client.id].dropped
+            ]
+            self.current_num_join_clients = len(selected_clients)
+            return selected_clients
+
         if self.random_join_ratio:
             self.current_num_join_clients = np.random.choice(range(self.num_join_clients, self.num_clients+1), 1, replace=False)[0]
         else:
@@ -580,11 +617,21 @@ class Server(object):
                         client.send_time_cost['total_cost'] / client.send_time_cost['num_rounds']
             except ZeroDivisionError:
                 client_time_cost = 0
-            if client_time_cost <= self.time_threthold:
-                tot_samples += len(client.train_data)
-                self.uploaded_ids.append(client.id)
-                self.uploaded_weights.append(len(client.train_data))
-                self.uploaded_models.append(client.model)
+            if client_time_cost > self.time_threthold:
+                continue
+            if not all(torch.isfinite(p).all() for p in client.model.parameters()):
+                print(f"[Aggregation] Skipping client {client.id}: uploaded model "
+                      f"contains non-finite parameters.")
+                continue
+            tot_samples += len(client.train_data)
+            self.uploaded_ids.append(client.id)
+            self.uploaded_weights.append(len(client.train_data))
+            self.uploaded_models.append(client.model)
+        if tot_samples == 0:
+            raise RuntimeError(
+                "receive_models: no client uploaded a finite model this round; "
+                "aborting instead of corrupting the global model."
+            )
         for i, w in enumerate(self.uploaded_weights):
             self.uploaded_weights[i] = w / tot_samples
 
@@ -621,6 +668,54 @@ class Server(object):
     def add_parameters(self, w, client_model):
         for server_param, client_param in zip(self.global_model.parameters(), client_model.parameters()):
             server_param.data += client_param.data.clone() * w
+
+    def _singleton_accuracy_split(self, task, glob_iter):
+        per_class = {}
+        for test_task in range(self.num_tasks):
+            for client in self.clients:
+                for class_id, (correct, total) in client.test_metrics_by_class(
+                    task=test_task
+                ).items():
+                    entry = per_class.setdefault(int(class_id), [0, 0])
+                    entry[0] += int(correct)
+                    entry[1] += int(total)
+
+        singleton_class_ids = sorted(singleton_owners(self.clients))
+        singleton_classes = set(singleton_class_ids)
+
+        def macro_accuracy(class_ids):
+            accuracies = [
+                per_class[class_id][0] / per_class[class_id][1]
+                for class_id in class_ids
+                if per_class[class_id][1] > 0
+            ]
+            return sum(accuracies) / len(accuracies) if accuracies else None
+
+        observed_class_ids = {
+            class_id for class_id, (_, total) in per_class.items() if total > 0
+        }
+        observed_singletons = observed_class_ids & singleton_classes
+        observed_non_singletons = observed_class_ids - singleton_classes
+        record = {
+            "glob_iter": int(glob_iter),
+            "task": int(task),
+            "singleton_accuracy": macro_accuracy(observed_singletons),
+            "non_singleton_accuracy": macro_accuracy(observed_non_singletons),
+            "singleton_class_count": len(observed_singletons),
+            "non_singleton_class_count": len(observed_non_singletons),
+            "singleton_class_ids": singleton_class_ids,
+        }
+
+        path = os.path.join(
+            self.save_folder, "Global", "singleton_accuracy_split.json"
+        )
+        records = []
+        if os.path.isfile(path):
+            with open(path, "r") as handle:
+                records = json.load(handle)
+        records.append(record)
+        atomic_write_json(path, records, "singleton_accuracy_split.json")
+        return record
 
     def test_metrics(self, task, glob_iter, flag):
         
@@ -818,6 +913,12 @@ class Server(object):
             accuracy_matrix = self.local_accuracy_matrix
             subdir = os.path.join(self.save_folder, "Local")
             log_key = "Local/Averaged Forgetting"
+
+        if (
+            flag == "global"
+            and getattr(self.args, "record_singleton_accuracy_split", False)
+        ):
+            self._singleton_accuracy_split(task, glob_iter)
 
         forgetting = metric_average_forgetting(int(task % self.num_tasks), accuracy_matrix)
 

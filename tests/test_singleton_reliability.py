@@ -132,9 +132,12 @@ def test_four_singleton_modes_match_factor_formulas():
 
 
 def test_forced_sole_expert_overrides_argmax_source():
+    # Keep both logits eligible in this direct override fixture.  If metadata
+    # exposes only class 1, unseen-logit masking makes both teachers assign it
+    # probability one and the ordinary argmax becomes an uninformative tie.
     teachers = {
-        1: (ConstantTeacher([0.0, 0.2]), [1]),
-        2: (ConstantTeacher([0.0, 5.0]), [1]),
+        1: (ConstantTeacher([0.0, 0.2]), [0, 1]),
+        2: (ConstantTeacher([0.0, 5.0]), [0, 1]),
     }
     server = fake_server("entropy", teachers, {1: 1}, {1: 0.8, 2: 0.9})
     images = torch.zeros(2, 1, 2, 2)

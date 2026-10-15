@@ -246,7 +246,12 @@ class serverDGR(Server):
                 s_t = time.time()
                 glob_iter = i + self.global_rounds * task
 
+                self._current_global_round = glob_iter
                 self.selected_clients = self.select_clients()
+                # Low-participation schedules can yield 0 active clients in a
+                # round; treat it as a no-op rather than asserting in receive_models.
+                if not self.selected_clients:
+                    continue
                 # self.send_models()
                 self.eval(task=task, glob_iter=glob_iter, flag="global")
 

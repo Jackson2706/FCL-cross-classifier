@@ -133,7 +133,13 @@ class FedTARGET(Server):
 
                 glob_iter = i + self.global_rounds * task
                 s_t = time.time()
+                self._current_global_round = glob_iter
                 self.selected_clients = self.select_clients()
+                # Under low participation schedules some rounds have no active
+                # clients; a 0-participant round is a legitimate no-op (no model
+                # update) rather than an error.
+                if not self.selected_clients:
+                    continue
                 self.send_models()
 
                 if i%self.eval_gap == 0:

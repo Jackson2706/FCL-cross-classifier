@@ -27,6 +27,7 @@ DISTILLATION_MODES = {"logit_distillation", "synthetic_distillation"}
 SUPPORTED_CLIENT_MODELS = {
     "small_cnn",
     "resnet18",
+    "resnet18_pretrained",
     "mobilenetv2",
     "lightweight_resnet",
 }
@@ -38,6 +39,7 @@ def _canonical_name(name):
         "smallcnn": "small_cnn",
         "cnn": "small_cnn",
         "resnet18": "resnet18",
+        "resnet18pretrained": "resnet18_pretrained",
         "mobilenetv2": "mobilenetv2",
         "lightweightresnet": "lightweight_resnet",
         "resnet10": "lightweight_resnet",
@@ -63,6 +65,15 @@ def _build_resnet18(num_classes):
     return _split_fc_model(
         torchvision.models.resnet18(pretrained=False, num_classes=num_classes)
     )
+
+
+def _build_resnet18_pretrained(num_classes):
+    model = torchvision.models.resnet18(
+        weights=torchvision.models.ResNet18_Weights.IMAGENET1K_V1
+    )
+    in_features = model.fc.in_features
+    model.fc = nn.Linear(in_features, num_classes)
+    return _split_fc_model(model)
 
 
 def _build_small_cnn(num_classes):
@@ -102,6 +113,7 @@ def build_client_model(name, args):
     builders = {
         "small_cnn": _build_small_cnn,
         "resnet18": _build_resnet18,
+        "resnet18_pretrained": _build_resnet18_pretrained,
         "mobilenetv2": _build_mobilenetv2,
         "lightweight_resnet": _build_lightweight_resnet,
     }

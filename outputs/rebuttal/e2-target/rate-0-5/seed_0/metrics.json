@@ -1,0 +1,37 @@
+{
+  "communication": {
+    "downlink_events": 0,
+    "downlink_mb": 0.0,
+    "total_mb": 0.0,
+    "uplink_events": 0,
+    "uplink_mb": 0.0
+  },
+  "global": {
+    "average_accuracy": 0.013035,
+    "average_anytime_accuracy": 0.05022533333333333,
+    "backward_transfer": -0.043431250000000005,
+    "forgetting": 0.0851875
+  },
+  "latest_task_accuracy": {
+    "0": 0.01625,
+    "1": 0.0069,
+    "2": 0.0085,
+    "3": 0.02135,
+    "4": 0.012175
+  },
+  "local": {
+    "average_accuracy": 0.013295000000000001,
+    "average_anytime_accuracy": 0.10021525,
+    "backward_transfer": -0.12472500000000002,
+    "forgetting": 0.12646875000000002
+  },
+  "runtime": {
+    "server_cotrain_seconds": null,
+    "task_seconds": null
+  },
+  "server_compute_seconds": {
+    "per_task": {},
+    "total": 0.0
+  },
+  "total_communication_mb": 0.0
+}

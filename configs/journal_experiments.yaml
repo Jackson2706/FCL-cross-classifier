@@ -1,0 +1,197 @@
+schema_version: 1
+# Journal experiment matrix — converts EXPERIMENT_PLAN.md's 7 recommended experiment
+# families (JOURNAL_REPORT.md Section 7) into a runnable, resumable matrix for
+# scripts/run_journal_experiments.py (a journal-output-scoped copy of the existing
+# rebuttal runner, scripts/run_rebuttal_experiments.py — same schema, same guarantees:
+# atomic writes, retry/failure classification, artifact validation, git provenance,
+# resumability). Output lands in outputs/journal/ (kept fully separate from
+# outputs/rebuttal/ so the two experiment tracks never collide).
+#
+# Convention (per EXPERIMENT_PLAN.md): seeds {0, 1, 2} for mean +- std. All families
+# use CIFAR-100 (hparams/cifar100 / configs/{legacy_code,fedrua_paper}.yaml) as the
+# primary dataset, matching EXPERIMENT_PLAN.md's own stated scope ("Examples below
+# use CIFAR-100"). Extending to CIFAR-10 / ImageNet-1K / Camelyon17 is a documented
+# follow-up (JOURNAL_REPORT.md Section 7 item 1), not yet encoded here — add a
+# dataset axis (new families or a `dataset` override) once those base configs exist.
+#
+# Every family is independent (no ordering dependency) -- family_order below is
+# therefore just a sensible run sequence (cheapest/most-foundational first), not a
+# blocking chain. Use --allow-out-of-order freely if you want a different sequence;
+# it is harmless here since no family depends on another's completion.
+
+family_order: [baseline, paper, async, async_stress, reliability, boundary, robustness, heterogeneity]
+
+common_overrides:
+  times: 1
+  prev: 0
+
+families:
+  # ---------------------------------------------------------------- baseline
+  # EXPERIMENT_PLAN.md Section 1 — conference reference numbers (byte-identical
+  # conference default; every journal flag stays at its disabled/legacy value).
+  baseline:
+    enabled: true
+    base_config: configs/legacy_code.yaml
+    seeds: [0, 1, 2]
+    preliminary: false
+    variants:
+      conference:
+        overrides: {}
+
+  # ------------------------------------------------------------------- paper
+  # EXPERIMENT_PLAN.md Section 2 — FEDRUA full (paper-scale 20 clients / 200
+  # samples/class; reliability=multi_signal, generator_distillation, boundary=fgsm).
+  paper:
+    enabled: true
+    base_config: configs/fedrua_paper.yaml
+    seeds: [0, 1, 2]
+    preliminary: false
+    variants:
+      full:
+        overrides: {}
+
+  # ------------------------------------------------------------------- async
+  # EXPERIMENT_PLAN.md Section 3 — true asynchronous HFCL (Extension 1). The
+  # paper's async setting corresponds to fixed_groups(2). "synchronous" is the
+  # async_mode=false control.
+  async:
+    enabled: true
+    base_config: configs/fedrua_paper.yaml
+    seeds: [0, 1, 2]
+    preliminary: false
+    common_overrides:
+      num_speed_groups: 2
+      max_task_lag: 2
+    variants:
+      synchronous:
+        overrides: {async_mode: false}
+      fixed_groups:
+        overrides: {async_mode: true, client_task_speed_distribution: fixed_groups}
+      uniform_speed:
+        overrides: {async_mode: true, client_task_speed_distribution: uniform_speed}
+      poisson_clock:
+        overrides: {async_mode: true, client_task_speed_distribution: poisson_clock}
+    # Dropout / partial-participation sweep from the same section is intentionally a
+    # separate, smaller follow-on matrix (async_stress) below rather than a full
+    # cross-product with every speed distribution, to keep this family's cost bounded.
+
+  # -------------------------------------------------------------- reliability
+  # EXPERIMENT_PLAN.md Section 4 — the 7 reliability_mode values (Extension 2),
+  # to justify multi_signal. generator_distillation stays on; adv stays 0 (boundary
+  # module isolated out) so this family measures reliability in isolation.
+  reliability:
+    enabled: true
+    base_config: configs/fedrua_paper.yaml
+    seeds: [0, 1, 2]
+    preliminary: false
+    common_overrides:
+      generator_distillation: true
+      adv: 0.0
+      boundary_mode: none
+    variants:
+      none:
+        overrides: {reliability_mode: none}
+      entropy:
+        overrides: {reliability_mode: entropy}
+      mutual_information:
+        overrides: {reliability_mode: mutual_information}
+      bn_realism:
+        overrides: {reliability_mode: bn_realism}
+      trust_only:
+        overrides: {reliability_mode: trust_only}
+      multi_signal:
+        overrides: {reliability_mode: multi_signal}
+      calibrated:
+        overrides: {reliability_mode: calibrated}
+
+  # ----------------------------------------------------------------- boundary
+  # EXPERIMENT_PLAN.md Section 5 — boundary_mode sweep (Extension 3), reliability
+  # held at multi_signal so boundary effects are measured on top of the best
+  # reliability setting (matches EXPERIMENT_PLAN.md's own command exactly).
+  boundary:
+    enabled: true
+    base_config: configs/fedrua_paper.yaml
+    seeds: [0, 1, 2]
+    preliminary: false
+    common_overrides:
+      reliability_mode: multi_signal
+      generator_distillation: true
+      adv: 0.0
+    variants:
+      none:
+        overrides: {boundary_mode: none}
+      fgsm:
+        overrides: {boundary_mode: fgsm}
+      pgd_light:
+        overrides: {boundary_mode: pgd_light}
+      margin_regularization:
+        overrides: {boundary_mode: margin_regularization}
+      prototype_margin:
+        overrides: {boundary_mode: prototype_margin}
+
+  # --------------------------------------------------------------- robustness
+  # EXPERIMENT_PLAN.md Section 6 — corrupted-uploads robustness curve (Extension 5),
+  # trust filter (reliability=multi_signal) on throughout so the defense is active;
+  # cf=0.0 is the clean control point on the curve.
+  robustness:
+    enabled: true
+    base_config: configs/fedrua_paper.yaml
+    seeds: [0, 1, 2]
+    preliminary: false
+    common_overrides:
+      robustness_mode: corrupted_uploads
+      label_noise_rate: 0.2
+      malicious_confidence_attack: true
+      reliability_mode: multi_signal
+      use_filter: true
+    variants:
+      cf_0_0:
+        overrides: {corrupted_client_fraction: 0.0}
+      cf_0_2:
+        overrides: {corrupted_client_fraction: 0.2}
+      cf_0_4:
+        overrides: {corrupted_client_fraction: 0.4}
+
+  # ------------------------------------------------------------- heterogeneity
+  # EXPERIMENT_PLAN.md Section 7 — model heterogeneity (Extension 4): mixed model
+  # pool, comparing synthetic_distillation vs logit_distillation aggregation.
+  heterogeneity:
+    enabled: true
+    base_config: configs/fedrua_paper.yaml
+    seeds: [0, 1, 2]
+    preliminary: false
+    common_overrides:
+      model_heterogeneity: true
+      client_model_pool: [small_cnn, resnet18, mobilenetv2, lightweight_resnet]
+      server_model: resnet18
+    variants:
+      synthetic_distillation:
+        overrides: {aggregation_mode: synthetic_distillation}
+      logit_distillation:
+        overrides: {aggregation_mode: logit_distillation}
+
+  # ----------------------------------------------------------- async_stress
+  # Follow-on to `async`: dropout / partial-participation sweep named explicitly
+  # in EXPERIMENT_PLAN.md Section 3 ("Also sweep dropout / partial participation").
+  # Disabled by default -- this is 6 extra variants x 3 seeds = 18 runs on top of
+  # the 12 in `async`; enable explicitly (--only async_stress) once the core matrix
+  # above is reviewed, to keep a first full pass bounded.
+  async_stress:
+    enabled: false
+    base_config: configs/fedrua_paper.yaml
+    seeds: [0, 1, 2]
+    preliminary: true
+    common_overrides:
+      async_mode: true
+      client_task_speed_distribution: fixed_groups
+      num_speed_groups: 2
+      max_task_lag: 2
+    variants:
+      dropout_0_1:
+        overrides: {client_dropout_rate: 0.1}
+      dropout_0_3:
+        overrides: {client_dropout_rate: 0.3}
+      participation_0_5:
+        overrides: {partial_participation_rate: 0.5}
+      participation_1_0:
+        overrides: {partial_participation_rate: 1.0}

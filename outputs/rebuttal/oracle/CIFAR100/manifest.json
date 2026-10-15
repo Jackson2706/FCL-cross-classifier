@@ -1,0 +1,13 @@
+{
+  "arch": "resnet18",
+  "data_fingerprint": {
+    "label_histogram_sha256": "60561c8b25109fe595ef1e557e057d53c7e8bc3656d73fbf30e8fb2ea939a23a",
+    "num_training_samples": 60000
+  },
+  "dataset": "CIFAR100",
+  "epochs": 15,
+  "final_train_accuracy": 0.81575,
+  "git_commit": "c9d46eb069c41502f085c91c92b10558bac3c434",
+  "num_classes": 100,
+  "seed": 0
+}

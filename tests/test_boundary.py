@@ -1,8 +1,10 @@
 """Fast CPU-only checks for Phase 4a boundary preservation."""
 
+import json
 import os
 import random
 import sys
+import tempfile
 
 import numpy as np
 import torch
@@ -19,6 +21,7 @@ from flcore.boundary.attacks import (
     density_gated_adversarial_loss,
     fgsm_attack,
     pgd_light_attack,
+    random_linf_attack,
 )
 from flcore.boundary.evaluation import evaluate_robust_accuracy
 from flcore.boundary.diagnostics import (
@@ -30,6 +33,7 @@ from flcore.boundary.diagnostics import (
     preserve_diagnostic_state,
     summarize_margins,
 )
+from flcore.servers.server_ourv2 import OursV2
 
 
 class TwoClassLinear(nn.Module):
@@ -65,6 +69,17 @@ def test_pgd_remains_in_linf_epsilon_ball_and_valid_range():
     )
     assert torch.max(torch.abs(adversarial - inputs)) <= 0.2 + 1e-7
     assert ((0.0 <= adversarial) & (adversarial <= 1.0)).all()
+
+
+def test_random_control_matches_linf_budget_and_valid_range():
+    torch.manual_seed(17)
+    inputs = torch.tensor([[0.25, 0.75], [0.02, 0.98]])
+    perturbed = random_linf_attack(
+        inputs, epsilon=0.2, clamp_min=0.0, clamp_max=1.0
+    )
+    assert torch.max(torch.abs(perturbed - inputs)) <= 0.2 + 1e-7
+    assert ((0.0 <= perturbed) & (perturbed <= 1.0)).all()
+    assert not perturbed.requires_grad
 
 
 def test_density_gate_uses_strict_threshold_and_batch_median():
@@ -186,9 +201,40 @@ def test_diagnostic_context_restores_rng_and_nested_module_modes():
     assert model[1].training is False
 
 
+def test_boundary_log_persists_density_gate_acceptance_fields():
+    with tempfile.TemporaryDirectory() as output_dir:
+        server = OursV2.__new__(OursV2)
+        server.offlog = True
+        server.save_folder = output_dir
+        server.boundary_mode = "fgsm"
+        server.boundary_diagnostics_enabled = False
+        server.boundary_metrics = {
+            "consolidations": [{
+                "consolidation": 0,
+                "accepted": 1,
+                "total": 2,
+                "adversarial_replay_acceptance_ratio": 0.5,
+                "mean_adversarial_loss": 0.25,
+                "density_tau": 0.3,
+                "density_tau_policy": "fixed",
+            }],
+            "diagnostics": [],
+        }
+
+        server._write_boundary_log()
+
+        with open(os.path.join(output_dir, "boundary_log.json")) as handle:
+            payload = json.load(handle)
+        consolidation = payload["regularizer_consolidations"][0]
+        assert consolidation["adversarial_replay_acceptance_ratio"] == 0.5
+        assert consolidation["density_tau"] == 0.3
+        assert consolidation["density_tau_policy"] == "fixed"
+
+
 if __name__ == "__main__":
     test_fgsm_matches_exact_sign_gradient_formula()
     test_pgd_remains_in_linf_epsilon_ball_and_valid_range()
+    test_random_control_matches_linf_budget_and_valid_range()
     test_density_gate_uses_strict_threshold_and_batch_median()
     test_density_gate_omitted_mode_exactly_matches_median_mode()
     test_density_gate_all_mode_accepts_every_sample()
@@ -200,4 +246,5 @@ if __name__ == "__main__":
     test_margin_regularizer_zero_lambda_and_positive_violation()
     test_prototype_margin_zero_lambda_and_positive_violation()
     test_diagnostic_context_restores_rng_and_nested_module_modes()
+    test_boundary_log_persists_density_gate_acceptance_fields()
     print("boundary tests passed")

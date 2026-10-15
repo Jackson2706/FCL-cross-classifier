@@ -23,6 +23,7 @@ class ReliabilityLogger:
         density_gate=None, density_distance=None, density_tau=None,
         singleton_mask=None, singleton_mode="disabled",
         singleton_expert_available=None,
+        eligible_expert_count=None,
     ):
         try:
             batch = {
@@ -37,6 +38,10 @@ class ReliabilityLogger:
                 batch["singleton_mask"] = singleton_mask.detach().cpu().bool()
                 batch["singleton_expert_available"] = (
                     singleton_expert_available.detach().cpu().bool()
+                )
+            if eligible_expert_count is not None:
+                batch["eligible_expert_count"] = (
+                    eligible_expert_count.detach().cpu().long()
                 )
             if density_gate is not None:
                 batch["density_gate"] = density_gate.detach().cpu().bool()
@@ -103,6 +108,31 @@ class ReliabilityLogger:
                 },
                 "missing_signals": missing,
             }
+            expert_count_batches = [
+                batch for batch in self._batches
+                if "eligible_expert_count" in batch
+            ]
+            if expert_count_batches:
+                expert_counts = torch.cat([
+                    batch["eligible_expert_count"]
+                    for batch in expert_count_batches
+                ])
+                unique, frequencies = torch.unique(
+                    expert_counts, return_counts=True
+                )
+                record["eligible_experts"] = {
+                    "histogram": {
+                        str(int(count)): int(frequency)
+                        for count, frequency in zip(unique, frequencies)
+                    },
+                    "mean": float(expert_counts.float().mean()),
+                    "single_expert_frequency": float(
+                        expert_counts.eq(1).float().mean()
+                    ),
+                    "zero_expert_frequency": float(
+                        expert_counts.eq(0).float().mean()
+                    ),
+                }
             singleton_batches = [
                 batch for batch in self._batches if "singleton_mask" in batch
             ]

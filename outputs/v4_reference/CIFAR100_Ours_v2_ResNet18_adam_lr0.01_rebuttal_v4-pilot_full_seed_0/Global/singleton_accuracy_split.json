@@ -1,0 +1,47 @@
+[
+  {
+    "glob_iter": 0,
+    "non_singleton_accuracy": 0.0101,
+    "non_singleton_class_count": 100,
+    "singleton_accuracy": null,
+    "singleton_class_count": 0,
+    "singleton_class_ids": [],
+    "task": 0
+  },
+  {
+    "glob_iter": 1,
+    "non_singleton_accuracy": 0.013200000000000003,
+    "non_singleton_class_count": 100,
+    "singleton_accuracy": null,
+    "singleton_class_count": 0,
+    "singleton_class_ids": [],
+    "task": 1
+  },
+  {
+    "glob_iter": 2,
+    "non_singleton_accuracy": 0.012800000000000002,
+    "non_singleton_class_count": 100,
+    "singleton_accuracy": null,
+    "singleton_class_count": 0,
+    "singleton_class_ids": [],
+    "task": 2
+  },
+  {
+    "glob_iter": 3,
+    "non_singleton_accuracy": 0.0108,
+    "non_singleton_class_count": 100,
+    "singleton_accuracy": null,
+    "singleton_class_count": 0,
+    "singleton_class_ids": [],
+    "task": 3
+  },
+  {
+    "glob_iter": 4,
+    "non_singleton_accuracy": 0.0101,
+    "non_singleton_class_count": 100,
+    "singleton_accuracy": null,
+    "singleton_class_count": 0,
+    "singleton_class_ids": [],
+    "task": 4
+  }
+]

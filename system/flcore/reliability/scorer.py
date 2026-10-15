@@ -23,7 +23,7 @@ class ReliabilityScorer:
     """Convert predictive/realism/trust signals into per-sample weights."""
 
     MODES = {
-        "none", "entropy", "mutual_information", "bn_realism",
+        "none", "confidence", "entropy", "mutual_information", "bn_realism",
         "trust_only", "entropy_bn", "entropy_bn_trust",
         "multi_signal", "calibrated", "oracle_debug",
     }
@@ -105,6 +105,12 @@ class ReliabilityScorer:
         logits = None
         if logits_or_ensemble is not None:
             logits = self._stack_logits(logits_or_ensemble).to(dtype=reference.dtype)
+
+        if self.mode == "confidence":
+            if logits is None:
+                raise ValueError("confidence requires logits")
+            probabilities = self._predictive_distribution(logits)
+            return probabilities.max(dim=-1).values.clamp(0.0, 1.0).detach()
 
         if self.mode in {
             "entropy", "entropy_bn", "entropy_bn_trust",

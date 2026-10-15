@@ -278,6 +278,31 @@ class Client(object):
         
         return test_acc, test_num
 
+    def test_metrics_by_class(self, task):
+        testloader = self.load_test_data(task=task)
+
+        self.model.eval()
+
+        per_class = {}
+
+        with torch.no_grad():
+            for x, y in testloader:
+                if type(x) == type([]):
+                    x[0] = x[0].to(self.device)
+                else:
+                    x = x.to(self.device)
+                y = y.to(self.device)
+                preds = torch.argmax(self.model(x), dim=1)
+
+                for label in torch.unique(y):
+                    mask = y == label
+                    class_id = int(label.item())
+                    entry = per_class.setdefault(class_id, [0, 0])
+                    entry[0] += int((preds[mask] == y[mask]).sum().item())
+                    entry[1] += int(mask.sum().item())
+
+        return per_class
+
     def test_metrics_(self, task):
 
         if self.args.model == "FedCIL":

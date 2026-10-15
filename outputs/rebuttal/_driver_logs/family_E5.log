@@ -1,0 +1,26 @@
+WARNING: dirty tracked experiment files: M configs/rebuttal_experiments.yaml |  M configs/schema.yaml |  M system/flcore/clients/client_ourv2.py |  M system/flcore/clients/clientbase.py |  M system/flcore/hetero/model_factory.py |  M system/flcore/scheduler/task_scheduler.py |  M system/flcore/servers/server_ourv2.py |  M system/flcore/servers/serverbase.py |  M system/flcore/servers/serverdgr.py |  M system/flcore/servers/servertarget.py |  M system/main.py |  M system/utils/data_utils.py
+Planned runs: 6
+PLAN e5__resnet18-scratch__seed_0__bf0bdd5585
+  runner: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e5/resnet18-scratch/seed_0
+  server: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/out/CIFAR100_Ours_v2_ResNet18_adam_lr0.01_rebuttal_e5_resnet18-scratch_seed_0
+  command: /home/jackson/miniconda3/envs/FCL/bin/python /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/system/main.py --cfp /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e5/resnet18-scratch/seed_0/config_resolved.yaml --note rebuttal_e5_resnet18-scratch_seed_0
+PLAN e5__resnet18-scratch__seed_1__3a9422829d
+  runner: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e5/resnet18-scratch/seed_1
+  server: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/out/CIFAR100_Ours_v2_ResNet18_adam_lr0.01_rebuttal_e5_resnet18-scratch_seed_1
+  command: /home/jackson/miniconda3/envs/FCL/bin/python /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/system/main.py --cfp /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e5/resnet18-scratch/seed_1/config_resolved.yaml --note rebuttal_e5_resnet18-scratch_seed_1
+PLAN e5__resnet18-scratch__seed_2__719cbb0d13
+  runner: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e5/resnet18-scratch/seed_2
+  server: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/out/CIFAR100_Ours_v2_ResNet18_adam_lr0.01_rebuttal_e5_resnet18-scratch_seed_2
+  command: /home/jackson/miniconda3/envs/FCL/bin/python /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/system/main.py --cfp /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e5/resnet18-scratch/seed_2/config_resolved.yaml --note rebuttal_e5_resnet18-scratch_seed_2
+PLAN e5__resnet18-pretrained__seed_0__87a4d1b577
+  runner: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e5/resnet18-pretrained/seed_0
+  server: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/out/CIFAR100_Ours_v2_ResNet18-pretrained_adam_lr0.01_rebuttal_e5_resnet18-pretrained_seed_0
+  command: /home/jackson/miniconda3/envs/FCL/bin/python /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/system/main.py --cfp /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e5/resnet18-pretrained/seed_0/config_resolved.yaml --note rebuttal_e5_resnet18-pretrained_seed_0
+PLAN e5__resnet18-pretrained__seed_1__93f95ad526
+  runner: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e5/resnet18-pretrained/seed_1
+  server: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/out/CIFAR100_Ours_v2_ResNet18-pretrained_adam_lr0.01_rebuttal_e5_resnet18-pretrained_seed_1
+  command: /home/jackson/miniconda3/envs/FCL/bin/python /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/system/main.py --cfp /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e5/resnet18-pretrained/seed_1/config_resolved.yaml --note rebuttal_e5_resnet18-pretrained_seed_1
+PLAN e5__resnet18-pretrained__seed_2__361c7c9493
+  runner: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e5/resnet18-pretrained/seed_2
+  server: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/out/CIFAR100_Ours_v2_ResNet18-pretrained_adam_lr0.01_rebuttal_e5_resnet18-pretrained_seed_2
+  command: /home/jackson/miniconda3/envs/FCL/bin/python /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/system/main.py --cfp /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e5/resnet18-pretrained/seed_2/config_resolved.yaml --note rebuttal_e5_resnet18-pretrained_seed_2

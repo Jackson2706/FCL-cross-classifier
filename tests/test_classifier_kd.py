@@ -108,7 +108,11 @@ def test_selection_respects_class_support_over_raw_confidence():
     )
     assert valid.all()
     assert sources.tolist() == [3, 3]
-    assert torch.equal(selected, low_eligible(images).detach())
+    # Teacher 3 is the only class-support-eligible teacher, so its logits are
+    # the targets -- masked down to the classes it actually observed ({1}).
+    raw = low_eligible(images).detach()
+    assert torch.equal(selected[:, 1], raw[:, 1])
+    assert torch.all(selected[:, 0] == torch.finfo(selected.dtype).min)
 
 
 def test_missing_eligible_teacher_is_excluded_but_hard_ce_remains():
@@ -187,7 +191,11 @@ def test_singleton_forces_available_owner_over_ordinary_selection():
     )
     assert valid.all()
     assert sources.tolist() == [1, 1, 1]
-    assert torch.equal(selected, owner(images).detach())
+    # The sole-expert owner supplies the targets, masked to its observed
+    # classes ({1}) even though the other teacher is far more confident.
+    raw = owner(images).detach()
+    assert torch.equal(selected[:, 1], raw[:, 1])
+    assert torch.all(selected[:, 0] == torch.finfo(selected.dtype).min)
 
 
 def test_classifier_training_wires_nonzero_kd_without_teacher_gradients(capsys=None):

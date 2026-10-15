@@ -1,0 +1,24 @@
+# Five-seed engineering pilot for the corrected data and method path. The
+# reduced optimization budget makes every result preliminary and excludes it
+# from submission tables.
+schema_version: 1
+family_order: [v4_pilot]
+common_overrides:
+  times: 1
+  prev: 0
+families:
+  v4_pilot:
+    enabled: true
+    base_config: configs/fedrua_v4_reference.yaml
+    seeds: [0, 1, 2, 3, 4]
+    preliminary: true
+    common_overrides:
+      global_rounds: 2
+      local_epochs: 1
+      g_steps: 20
+      generated_samples_per_class: 10
+      boundary_robust_eval: false
+      boundary_diagnostics: false
+      generator_diagnostics: false
+    variants:
+      full: {overrides: {}}

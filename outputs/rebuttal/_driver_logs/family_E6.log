@@ -1,0 +1,50 @@
+WARNING: dirty tracked experiment files: M configs/rebuttal_experiments.yaml |  M configs/schema.yaml |  M system/flcore/clients/client_ourv2.py |  M system/flcore/clients/clientbase.py |  M system/flcore/hetero/model_factory.py |  M system/flcore/scheduler/task_scheduler.py |  M system/flcore/servers/server_ourv2.py |  M system/flcore/servers/serverbase.py |  M system/flcore/servers/serverdgr.py |  M system/flcore/servers/servertarget.py |  M system/main.py |  M system/utils/data_utils.py
+Planned runs: 12
+PLAN e6__uniform__seed_0__bbf893c320
+  runner: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e6/uniform/seed_0
+  server: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/out/CIFAR100_Ours_v2_ResNet18_adam_lr0.01_rebuttal_e6_uniform_seed_0
+  command: /home/jackson/miniconda3/envs/FCL/bin/python /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/system/main.py --cfp /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e6/uniform/seed_0/config_resolved.yaml --note rebuttal_e6_uniform_seed_0
+PLAN e6__uniform__seed_1__372a1b4a20
+  runner: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e6/uniform/seed_1
+  server: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/out/CIFAR100_Ours_v2_ResNet18_adam_lr0.01_rebuttal_e6_uniform_seed_1
+  command: /home/jackson/miniconda3/envs/FCL/bin/python /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/system/main.py --cfp /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e6/uniform/seed_1/config_resolved.yaml --note rebuttal_e6_uniform_seed_1
+PLAN e6__uniform__seed_2__8a5602e546
+  runner: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e6/uniform/seed_2
+  server: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/out/CIFAR100_Ours_v2_ResNet18_adam_lr0.01_rebuttal_e6_uniform_seed_2
+  command: /home/jackson/miniconda3/envs/FCL/bin/python /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/system/main.py --cfp /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e6/uniform/seed_2/config_resolved.yaml --note rebuttal_e6_uniform_seed_2
+PLAN e6__entropy__seed_0__86f1fa17e9
+  runner: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e6/entropy/seed_0
+  server: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/out/CIFAR100_Ours_v2_ResNet18_adam_lr0.01_rebuttal_e6_entropy_seed_0
+  command: /home/jackson/miniconda3/envs/FCL/bin/python /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/system/main.py --cfp /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e6/entropy/seed_0/config_resolved.yaml --note rebuttal_e6_entropy_seed_0
+PLAN e6__entropy__seed_1__ba5dfd3fb2
+  runner: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e6/entropy/seed_1
+  server: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/out/CIFAR100_Ours_v2_ResNet18_adam_lr0.01_rebuttal_e6_entropy_seed_1
+  command: /home/jackson/miniconda3/envs/FCL/bin/python /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/system/main.py --cfp /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e6/entropy/seed_1/config_resolved.yaml --note rebuttal_e6_entropy_seed_1
+PLAN e6__entropy__seed_2__c41c668a43
+  runner: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e6/entropy/seed_2
+  server: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/out/CIFAR100_Ours_v2_ResNet18_adam_lr0.01_rebuttal_e6_entropy_seed_2
+  command: /home/jackson/miniconda3/envs/FCL/bin/python /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/system/main.py --cfp /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e6/entropy/seed_2/config_resolved.yaml --note rebuttal_e6_entropy_seed_2
+PLAN e6__entropy-bn__seed_0__e9ac9efca9
+  runner: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e6/entropy-bn/seed_0
+  server: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/out/CIFAR100_Ours_v2_ResNet18_adam_lr0.01_rebuttal_e6_entropy-bn_seed_0
+  command: /home/jackson/miniconda3/envs/FCL/bin/python /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/system/main.py --cfp /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e6/entropy-bn/seed_0/config_resolved.yaml --note rebuttal_e6_entropy-bn_seed_0
+PLAN e6__entropy-bn__seed_1__65b8882445
+  runner: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e6/entropy-bn/seed_1
+  server: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/out/CIFAR100_Ours_v2_ResNet18_adam_lr0.01_rebuttal_e6_entropy-bn_seed_1
+  command: /home/jackson/miniconda3/envs/FCL/bin/python /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/system/main.py --cfp /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e6/entropy-bn/seed_1/config_resolved.yaml --note rebuttal_e6_entropy-bn_seed_1
+PLAN e6__entropy-bn__seed_2__9f6bb6c8fe
+  runner: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e6/entropy-bn/seed_2
+  server: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/out/CIFAR100_Ours_v2_ResNet18_adam_lr0.01_rebuttal_e6_entropy-bn_seed_2
+  command: /home/jackson/miniconda3/envs/FCL/bin/python /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/system/main.py --cfp /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e6/entropy-bn/seed_2/config_resolved.yaml --note rebuttal_e6_entropy-bn_seed_2
+PLAN e6__entropy-bn-trust__seed_0__7307b6460c
+  runner: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e6/entropy-bn-trust/seed_0
+  server: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/out/CIFAR100_Ours_v2_ResNet18_adam_lr0.01_rebuttal_e6_entropy-bn-trust_seed_0
+  command: /home/jackson/miniconda3/envs/FCL/bin/python /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/system/main.py --cfp /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e6/entropy-bn-trust/seed_0/config_resolved.yaml --note rebuttal_e6_entropy-bn-trust_seed_0
+PLAN e6__entropy-bn-trust__seed_1__6892ed9fe1
+  runner: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e6/entropy-bn-trust/seed_1
+  server: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/out/CIFAR100_Ours_v2_ResNet18_adam_lr0.01_rebuttal_e6_entropy-bn-trust_seed_1
+  command: /home/jackson/miniconda3/envs/FCL/bin/python /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/system/main.py --cfp /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e6/entropy-bn-trust/seed_1/config_resolved.yaml --note rebuttal_e6_entropy-bn-trust_seed_1
+PLAN e6__entropy-bn-trust__seed_2__33741a00d0
+  runner: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e6/entropy-bn-trust/seed_2
+  server: /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/out/CIFAR100_Ours_v2_ResNet18_adam_lr0.01_rebuttal_e6_entropy-bn-trust_seed_2
+  command: /home/jackson/miniconda3/envs/FCL/bin/python /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/system/main.py --cfp /home/jackson/Desktop/FCL_Project/FCL-cross-classifier/outputs/rebuttal/e6/entropy-bn-trust/seed_2/config_resolved.yaml --note rebuttal_e6_entropy-bn-trust_seed_2

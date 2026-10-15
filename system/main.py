@@ -37,6 +37,7 @@ from flcore.trainmodel.mobilenet_v2 import *
 from flcore.trainmodel.models import *
 from flcore.trainmodel.transformer import *
 from flcore.trainmodel.vit_prompt_l2p import *
+from utils import data_utils
 from utils.seeding import seed_everything
 from flcore.tracking import WandbTracker, normalize_wandb_config
 
@@ -47,6 +48,15 @@ def run(args):
     # Previously only Torch was seeded, leaving NumPy-driven client selection
     # nondeterministic. Seed all training RNGs before any model/server is built.
     args.seed = seed_everything(getattr(args, "seed", 0))
+    if "CIFAR100" in args.dataset:
+        data_utils.set_cifar100_class_order_path(
+            getattr(args, "class_order_path", None)
+        )
+    if "CIFAR" in args.dataset.upper():
+        data_utils.set_cifar_data_mode(
+            getattr(args, "cifar_data_mode", "legacy_full_raw"),
+            getattr(args, "num_clients", None),
+        )
 
     time_list = []
     model_str = args.model
@@ -77,6 +87,13 @@ def run(args):
             args.model = torchvision.models.resnet50(weights=weights, num_classes=args.num_classes).to(args.device)
         elif model_str == "ResNet34":
             args.model = torchvision.models.resnet34(pretrained=False, num_classes=args.num_classes).to(args.device)
+        elif model_str == "ResNet18-pretrained":
+            backbone = torchvision.models.resnet18(
+                weights=torchvision.models.ResNet18_Weights.IMAGENET1K_V1
+            )
+            in_features = backbone.fc.in_features
+            backbone.fc = nn.Linear(in_features, args.num_classes)
+            args.model = backbone.to(args.device)
         elif model_str == "ResNet18":
             args.model = torchvision.models.resnet18(pretrained=False, num_classes=args.num_classes).to(args.device)
         elif model_str == "Swin_t":

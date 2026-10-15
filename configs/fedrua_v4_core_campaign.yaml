@@ -1,0 +1,13 @@
+schema_version: 1
+family_order: [core]
+common_overrides:
+  times: 1
+  prev: 0
+families:
+  core:
+    enabled: true
+    base_config: configs/fedrua_v4_reference.yaml
+    seeds: [0, 1, 2, 3, 4]
+    preliminary: false
+    variants:
+      fedrua: {overrides: {}}

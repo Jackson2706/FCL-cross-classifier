@@ -11,6 +11,7 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO_ROOT, "system"))
 
 from flcore.servers.server_ourv2 import OursV2
+from flcore.experts.cache import ExpertCache, EXPERT_CACHE_CONFIG_DEFAULTS
 
 
 class BoundaryFake:
@@ -80,6 +81,11 @@ class AsyncFake(BoundaryFake):
         self.client_info_dict = {"live": "state"}
         self.restored_before_helper = False
         self.args = SimpleNamespace(use_filter=False)
+        # Consolidation now populates the (write-only here) expert cache; a
+        # real OursV2 always sets these in __init__, so the fake mirrors them.
+        self.expert_cache = ExpertCache()
+        self.expert_cache_config = dict(EXPERT_CACHE_CONFIG_DEFAULTS)
+        self._expert_cache_update_counter = 0
         self.server_compute_timer = SimpleNamespace(
             measure=lambda task: nullcontext()
         )
@@ -89,10 +95,13 @@ class AsyncFake(BoundaryFake):
     def consolidation_manager(self):
         return SimpleNamespace(pop_ready=lambda global_round: [self.event])
 
-    def train_global_generator(self, seen_classes):
+    def train_global_generator(self, seen_classes, global_round=None):
         pass
 
-    def train_global_classifier(self, seen_classes):
+    def train_global_classifier(self, seen_classes, global_round=None):
+        pass
+
+    def _write_expert_cache_log(self, *args, **kwargs):
         pass
 
     def _record_privacy_proxies(self, *args, **kwargs):
@@ -116,9 +125,12 @@ class AsyncFake(BoundaryFake):
 
 
 def test_async_path_uses_helper_after_client_info_restoration():
+    import torch.nn as nn
     snapshot = SimpleNamespace(
         client_id=3,
-        model=object(),
+        # A real nn.Module so the expert cache's freeze/BN-capture works; the
+        # real async path always supplies frozen client modules here.
+        model=nn.Linear(2, 2),
         class_labels=(1, 2),
         sample_count=4,
         bn_statistics={},

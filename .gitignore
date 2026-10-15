@@ -20,6 +20,7 @@ out
 pca_eval
 Proto
 output_debug
+logs
 
 **.out
 ***.csv

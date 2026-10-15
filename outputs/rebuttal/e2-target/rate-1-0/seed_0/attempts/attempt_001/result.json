@@ -1,0 +1,8 @@
+{
+  "artifact_errors": [
+    "missing final checkpoint"
+  ],
+  "failure_class": "deterministic",
+  "reason": "missing final checkpoint",
+  "returncode": 0
+}

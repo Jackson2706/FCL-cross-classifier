@@ -33,17 +33,17 @@ def test_aggregate_metrics_mean_std_n():
     out = agg.aggregate_metrics(dicts)
     assert out["acc"]["n"] == 3
     assert abs(out["acc"]["mean"] - 0.5) < 1e-9
-    # population std of [0.4,0.6,0.5]
-    expected_std = math.sqrt(sum((v - 0.5) ** 2 for v in [0.4, 0.6, 0.5]) / 3)
+    # sample std of [0.4,0.6,0.5]
+    expected_std = math.sqrt(sum((v - 0.5) ** 2 for v in [0.4, 0.6, 0.5]) / 2)
     assert abs(out["acc"]["std"] - expected_std) < 1e-9
     assert out["bwt"]["n"] == 2  # only two runs had bwt
     assert abs(out["bwt"]["mean"] - (-0.2)) < 1e-9
 
 
-def test_single_value_std_zero():
+def test_single_value_std_is_not_fabricated():
     out = agg.aggregate_metrics([{"x": 3.0}])
     assert out["x"]["n"] == 1
-    assert out["x"]["std"] == 0.0
+    assert out["x"]["std"] is None
 
 
 def test_strip_seed_grouping():
@@ -78,7 +78,7 @@ def test_boundary_margin_extractor_uses_tasks():
 if __name__ == "__main__":
     test_flatten()
     test_aggregate_metrics_mean_std_n()
-    test_single_value_std_zero()
+    test_single_value_std_is_not_fabricated()
     test_strip_seed_grouping()
     test_boundary_margin_extractor_uses_tasks()
     print("aggregate tests passed")

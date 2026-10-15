@@ -1,0 +1,42 @@
+[
+  {
+    "boundary": 0,
+    "cache_size": 20,
+    "classes_with_zero_current_experts": [],
+    "classes_with_zero_current_or_cached_experts": [],
+    "global_round": 1,
+    "mode": "current_only"
+  },
+  {
+    "boundary": 1,
+    "cache_size": 20,
+    "classes_with_zero_current_experts": [],
+    "classes_with_zero_current_or_cached_experts": [],
+    "global_round": 3,
+    "mode": "current_only"
+  },
+  {
+    "boundary": 2,
+    "cache_size": 20,
+    "classes_with_zero_current_experts": [],
+    "classes_with_zero_current_or_cached_experts": [],
+    "global_round": 5,
+    "mode": "current_only"
+  },
+  {
+    "boundary": 3,
+    "cache_size": 20,
+    "classes_with_zero_current_experts": [],
+    "classes_with_zero_current_or_cached_experts": [],
+    "global_round": 7,
+    "mode": "current_only"
+  },
+  {
+    "boundary": 4,
+    "cache_size": 20,
+    "classes_with_zero_current_experts": [],
+    "classes_with_zero_current_or_cached_experts": [],
+    "global_round": 9,
+    "mode": "current_only"
+  }
+]

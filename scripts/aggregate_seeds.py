@@ -21,7 +21,7 @@ import json
 import math
 import os
 import re
-from statistics import mean, pstdev
+from statistics import mean, stdev
 
 
 def flatten(obj, prefix=""):
@@ -58,7 +58,7 @@ def aggregate_metrics(metric_dicts):
             continue
         out[key] = {
             "mean": mean(values),
-            "std": pstdev(values) if len(values) > 1 else 0.0,
+            "std": stdev(values) if len(values) > 1 else None,
             "n": len(values),
             "values": values,
         }

@@ -1,0 +1,1118 @@
+False
+False
+False
+Namespace(algorithm='FedTARGET', batch_size=32, client_drop_rate=0.0, cpt=20, datadir='dataset', dataset='CIFAR100', device='cuda', device_id='0', eval_checkpoint='post_consolidation', eval_gap=1, g_steps=300, generated_samples_per_class=40, global_rounds=10, join_ratio=1.0, learning_rate_decay=False, learning_rate_decay_gamma=0.99, local_epochs=2, local_learning_rate=0.01, log=False, model='ResNet18', note='rebuttal_e2-target_rate-0-5_seed_0', num_classes=100, num_clients=20, num_tasks=5, offlog=True, optimizer='adam', out_folder='/home/jackson/Desktop/FCL_Project/FCL-cross-classifier/out', participation_schedule_path='outputs/rebuttal/e2/schedules_fast_k20/participation_rate0.5_seed0_baseline.json', prev=0, random_join_ratio=False, seed=0, time_threthold=10000, times=1, wandb=False, nt=None, debug=False, seval=False, teval=False, pca_eval=False, gen_type='advanced', simulate_bad_clients=False, use_filter=False, filter_threshold=1.5, run_name=None, replay_ratio=1.0, tgm=True, coreset=False)
+
+============= Running time: 0th =============
+Creating server and clients ...
+Creating client 0 ...
+{'labels': array([ 5, 12, 15, 20, 26, 35, 38, 48, 50, 51, 60, 63, 66, 70, 74, 77, 79,
+       92, 95, 96]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 1 ...
+{'labels': array([ 1,  4, 10, 11, 24, 25, 28, 39, 40, 47, 49, 50, 65, 69, 72, 86, 87,
+       89, 94, 95]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 2 ...
+{'labels': array([ 2,  3,  6, 10, 16, 22, 27, 28, 30, 38, 40, 42, 46, 47, 74, 81, 82,
+       86, 91, 94]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 3 ...
+{'labels': array([ 5, 25, 30, 33, 35, 37, 39, 40, 41, 48, 52, 61, 74, 75, 76, 80, 88,
+       90, 96, 97]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 4 ...
+{'labels': array([ 1, 12, 19, 21, 22, 27, 33, 35, 40, 52, 53, 63, 71, 74, 76, 78, 83,
+       84, 85, 95]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 5 ...
+{'labels': array([25, 27, 33, 39, 41, 46, 48, 59, 61, 62, 63, 64, 69, 71, 77, 79, 81,
+       92, 93, 96]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 6 ...
+{'labels': array([ 8,  9, 14, 16, 18, 23, 27, 37, 39, 47, 50, 53, 61, 64, 65, 69, 75,
+       82, 85, 89]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 7 ...
+{'labels': array([ 3,  5,  6,  8, 11, 19, 22, 23, 28, 30, 42, 49, 50, 58, 63, 71, 73,
+       88, 92, 95]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 8 ...
+{'labels': array([ 4, 10, 14, 19, 21, 27, 28, 35, 45, 50, 54, 56, 58, 64, 69, 84, 85,
+       86, 89, 91]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 9 ...
+{'labels': array([11, 12, 13, 21, 22, 23, 24, 36, 38, 42, 51, 56, 67, 69, 70, 76, 81,
+       91, 92, 97]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 10 ...
+{'labels': array([ 8, 11, 19, 31, 34, 37, 38, 46, 50, 61, 62, 63, 75, 76, 80, 81, 87,
+       90, 94, 98]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 11 ...
+{'labels': array([ 8, 15, 19, 31, 34, 52, 60, 61, 67, 69, 73, 75, 77, 81, 82, 83, 85,
+       90, 93, 97]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 12 ...
+{'labels': array([ 7, 12, 18, 20, 31, 40, 46, 49, 50, 51, 53, 56, 63, 64, 70, 71, 77,
+       80, 85, 99]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 13 ...
+{'labels': array([12, 15, 16, 17, 19, 20, 24, 39, 40, 41, 43, 49, 50, 55, 62, 65, 70,
+       73, 85, 91]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 14 ...
+{'labels': array([ 0,  8, 11, 13, 15, 16, 33, 35, 40, 43, 47, 56, 57, 66, 72, 73, 78,
+       81, 86, 99]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 15 ...
+{'labels': array([ 6,  9, 11, 12, 31, 34, 38, 48, 49, 56, 59, 61, 63, 71, 73, 76, 85,
+       88, 91, 98]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 16 ...
+{'labels': array([ 2,  4,  6,  7,  8, 22, 24, 35, 41, 44, 45, 47, 48, 62, 69, 71, 78,
+       80, 90, 91]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 17 ...
+{'labels': array([ 6, 12, 13, 18, 20, 21, 23, 25, 29, 35, 41, 45, 57, 65, 67, 79, 85,
+       86, 90, 92]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 18 ...
+{'labels': array([ 2,  3, 13, 15, 17, 19, 29, 31, 33, 34, 36, 45, 51, 54, 65, 72, 73,
+       78, 85, 93]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+Creating client 19 ...
+{'labels': array([ 4,  6,  9, 12, 14, 15, 24, 36, 38, 39, 51, 64, 66, 67, 81, 82, 84,
+       85, 90, 96]), 'counts': array([500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+       500, 500, 500, 500, 500, 500, 500])}
+
+Join ratio / total clients: 1.0 / 20
+Finished creating server and clients.
+
+================ Current Task: 0 =================
+
+-------------Round number: 0-------------
+------------------------- time cost ------------------------- 66.799649477005
+
+-------------Round number: 1-------------
+------------------------- time cost ------------------------- 71.05915784835815
+
+-------------Round number: 2-------------
+------------------------- time cost ------------------------- 78.97534799575806
+
+-------------Round number: 3-------------
+------------------------- time cost ------------------------- 66.96968173980713
+
+-------------Round number: 4-------------
+------------------------- time cost ------------------------- 58.870590686798096
+
+-------------Round number: 5-------------
+------------------------- time cost ------------------------- 70.98631429672241
+
+-------------Round number: 6-------------
+------------------------- time cost ------------------------- 95.81201314926147
+
+-------------Round number: 7-------------
+------------------------- time cost ------------------------- 79.60699987411499
+
+-------------Round number: 8-------------
+------------------------- time cost ------------------------- 92.0317165851593
+
+-------------Round number: 9-------------
+------------------------- time cost ------------------------- 83.70206093788147
+Task 0, Data Generation, Epoch 21/30 =>  Student loss: 3.24
+Task 0, Data Generation, Epoch 22/30 =>  Student loss: 2.63
+Task 0, Data Generation, Epoch 23/30 =>  Student loss: 2.09
+Task 0, Data Generation, Epoch 24/30 =>  Student loss: 1.62
+Task 0, Data Generation, Epoch 25/30 =>  Student loss: 1.16
+Task 0, Data Generation, Epoch 26/30 =>  Student loss: 1.13
+Task 0, Data Generation, Epoch 27/30 =>  Student loss: 0.63
+Task 0, Data Generation, Epoch 28/30 =>  Student loss: 0.42
+Task 0, Data Generation, Epoch 29/30 =>  Student loss: 0.42
+Task 0, Data Generation, Epoch 30/30 =>  Student loss: 0.26
+For task 0, data generation completed! 
+Local/Averaged Forgetting: 0.0000
+Global/Averaged Forgetting: 0.0000
+
+================ Current Task: 1 =================
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+
+-------------Round number: 0-------------
+------------------------- time cost ------------------------- 140.92575001716614
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+
+-------------Round number: 1-------------
+------------------------- time cost ------------------------- 175.05528330802917
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+
+-------------Round number: 2-------------
+------------------------- time cost ------------------------- 107.46857810020447
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+
+-------------Round number: 3-------------
+------------------------- time cost ------------------------- 164.34931445121765
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+
+-------------Round number: 4-------------
+------------------------- time cost ------------------------- 198.0253391265869
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+
+-------------Round number: 5-------------
+------------------------- time cost ------------------------- 153.14428400993347
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+
+-------------Round number: 6-------------
+------------------------- time cost ------------------------- 187.08537793159485
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+
+-------------Round number: 7-------------
+------------------------- time cost ------------------------- 153.21851348876953
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+
+-------------Round number: 8-------------
+------------------------- time cost ------------------------- 176.47495555877686
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+iters79, syn_bs:16, data_dir: dataset/synthetic_data/task_0
+
+-------------Round number: 9-------------
+------------------------- time cost ------------------------- 73.68044400215149
+Task 1, Data Generation, Epoch 21/30 =>  Student loss: 3.99
+Task 1, Data Generation, Epoch 22/30 =>  Student loss: 3.64
+Task 1, Data Generation, Epoch 23/30 =>  Student loss: 3.10
+Task 1, Data Generation, Epoch 24/30 =>  Student loss: 2.93
+Task 1, Data Generation, Epoch 25/30 =>  Student loss: 2.84
+Task 1, Data Generation, Epoch 26/30 =>  Student loss: 2.34
+Task 1, Data Generation, Epoch 27/30 =>  Student loss: 1.95
+Task 1, Data Generation, Epoch 28/30 =>  Student loss: 1.71
+Task 1, Data Generation, Epoch 29/30 =>  Student loss: 2.78
+Task 1, Data Generation, Epoch 30/30 =>  Student loss: 1.51
+For task 1, data generation completed! 
+Local/Averaged Forgetting: 0.3280
+Global/Averaged Forgetting: 0.0918
+
+================ Current Task: 2 =================
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+
+-------------Round number: 0-------------
+------------------------- time cost ------------------------- 173.43378400802612
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+
+-------------Round number: 1-------------
+------------------------- time cost ------------------------- 162.34257793426514
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+
+-------------Round number: 2-------------
+------------------------- time cost ------------------------- 106.83821988105774
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+
+-------------Round number: 3-------------
+------------------------- time cost ------------------------- 129.03507208824158
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+
+-------------Round number: 4-------------
+------------------------- time cost ------------------------- 163.41923642158508
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+
+-------------Round number: 5-------------
+------------------------- time cost ------------------------- 186.61607217788696
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+
+-------------Round number: 6-------------
+------------------------- time cost ------------------------- 141.2435975074768
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+
+-------------Round number: 7-------------
+------------------------- time cost ------------------------- 220.59356832504272
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+
+-------------Round number: 8-------------
+------------------------- time cost ------------------------- 175.8325159549713
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+iters40, syn_bs:16, data_dir: dataset/synthetic_data/task_1
+
+-------------Round number: 9-------------
+------------------------- time cost ------------------------- 142.2411711215973
+Task 2, Data Generation, Epoch 21/30 =>  Student loss: 4.79
+Task 2, Data Generation, Epoch 22/30 =>  Student loss: 4.23
+Task 2, Data Generation, Epoch 23/30 =>  Student loss: 4.65
+Task 2, Data Generation, Epoch 24/30 =>  Student loss: 4.37
+Task 2, Data Generation, Epoch 25/30 =>  Student loss: 4.27
+Task 2, Data Generation, Epoch 26/30 =>  Student loss: 3.87
+Task 2, Data Generation, Epoch 27/30 =>  Student loss: 3.60
+Task 2, Data Generation, Epoch 28/30 =>  Student loss: 3.51
+Task 2, Data Generation, Epoch 29/30 =>  Student loss: 3.39
+Task 2, Data Generation, Epoch 30/30 =>  Student loss: 4.06
+For task 2, data generation completed! 
+Local/Averaged Forgetting: 0.1955
+Global/Averaged Forgetting: 0.0919
+
+================ Current Task: 3 =================
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+
+-------------Round number: 0-------------
+------------------------- time cost ------------------------- 162.5838918685913
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+
+-------------Round number: 1-------------
+------------------------- time cost ------------------------- 151.35323548316956
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+
+-------------Round number: 2-------------
+------------------------- time cost ------------------------- 174.49211025238037
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+
+-------------Round number: 3-------------
+------------------------- time cost ------------------------- 152.30358743667603
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+
+-------------Round number: 4-------------
+------------------------- time cost ------------------------- 191.4977149963379
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+
+-------------Round number: 5-------------
+------------------------- time cost ------------------------- 107.46139764785767
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+
+-------------Round number: 6-------------
+------------------------- time cost ------------------------- 185.8246750831604
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+
+-------------Round number: 7-------------
+------------------------- time cost ------------------------- 174.3826732635498
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+
+-------------Round number: 8-------------
+------------------------- time cost ------------------------- 185.65562558174133
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+iters27, syn_bs:16, data_dir: dataset/synthetic_data/task_2
+
+-------------Round number: 9-------------
+------------------------- time cost ------------------------- 163.3561065196991
+Task 3, Data Generation, Epoch 21/30 =>  Student loss: 8.31
+Task 3, Data Generation, Epoch 22/30 =>  Student loss: 7.18
+Task 3, Data Generation, Epoch 23/30 =>  Student loss: 8.05
+Task 3, Data Generation, Epoch 24/30 =>  Student loss: 7.54
+Task 3, Data Generation, Epoch 25/30 =>  Student loss: 7.43
+Task 3, Data Generation, Epoch 26/30 =>  Student loss: 6.43
+Task 3, Data Generation, Epoch 27/30 =>  Student loss: 6.06
+Task 3, Data Generation, Epoch 28/30 =>  Student loss: 6.00
+Task 3, Data Generation, Epoch 29/30 =>  Student loss: 5.36
+Task 3, Data Generation, Epoch 30/30 =>  Student loss: 5.18
+For task 3, data generation completed! 
+Local/Averaged Forgetting: 0.1484
+Global/Averaged Forgetting: 0.0834
+
+================ Current Task: 4 =================
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+
+-------------Round number: 0-------------
+------------------------- time cost ------------------------- 129.83326196670532
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+
+-------------Round number: 1-------------
+------------------------- time cost ------------------------- 118.89827108383179
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+
+-------------Round number: 2-------------
+------------------------- time cost ------------------------- 141.4004898071289
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+
+-------------Round number: 3-------------
+------------------------- time cost ------------------------- 164.09723591804504
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+
+-------------Round number: 4-------------
+------------------------- time cost ------------------------- 186.57214879989624
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+
+-------------Round number: 5-------------
+------------------------- time cost ------------------------- 164.2960171699524
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+
+-------------Round number: 6-------------
+------------------------- time cost ------------------------- 175.45054578781128
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+
+-------------Round number: 7-------------
+------------------------- time cost ------------------------- 164.04841566085815
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+
+-------------Round number: 8-------------
+------------------------- time cost ------------------------- 107.69057059288025
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+iters20, syn_bs:16, data_dir: dataset/synthetic_data/task_3
+
+-------------Round number: 9-------------
+------------------------- time cost ------------------------- 141.70855569839478
+Task 4, Data Generation, Epoch 21/30 =>  Student loss: 16.45
+Task 4, Data Generation, Epoch 22/30 =>  Student loss: 12.79
+Task 4, Data Generation, Epoch 23/30 =>  Student loss: 11.41
+Task 4, Data Generation, Epoch 24/30 =>  Student loss: 10.08
+Task 4, Data Generation, Epoch 25/30 =>  Student loss: 7.25
+Task 4, Data Generation, Epoch 26/30 =>  Student loss: 5.49
+Task 4, Data Generation, Epoch 27/30 =>  Student loss: 3.48
+Task 4, Data Generation, Epoch 28/30 =>  Student loss: 1.91
+Task 4, Data Generation, Epoch 29/30 =>  Student loss: 0.94
+Task 4, Data Generation, Epoch 30/30 =>  Student loss: 1.20
+For task 4, data generation completed! 
+Local/Averaged Forgetting: 0.1265
+Global/Averaged Forgetting: 0.0852
+
+Average time cost: 7877.06s.
+All done!

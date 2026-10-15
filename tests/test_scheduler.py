@@ -6,6 +6,7 @@ import os
 import random
 import sys
 import tempfile
+from types import SimpleNamespace
 
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -16,12 +17,50 @@ from flcore.scheduler.task_scheduler import (
     accuracy_by_client_stage,
     active_client_count_per_round,
     async_continual_metrics,
+    build_task_scheduler_from_args,
     old_task_retention_under_async,
     per_client_task_divergence,
     per_client_task_id,
     temporal_lag_mean,
     temporal_lag_std,
 )
+
+
+def test_build_task_scheduler_from_args_matches_direct_construction():
+    args = SimpleNamespace(
+        async_mode=True,
+        client_task_speed_distribution="uniform_speed",
+        max_task_lag=2,
+        client_dropout_rate=0.25,
+        partial_participation_rate=0.75,
+        task_schedule_seed=41,
+        speed_interval=[0.6, 1.2],
+    )
+    scheduler, scheduler_kwargs = build_task_scheduler_from_args(
+        args, num_clients=6, num_tasks=3, rounds_per_task=4
+    )
+    expected_kwargs = dict(
+        num_clients=6,
+        num_tasks=3,
+        rounds_per_task=4,
+        mode="uniform_speed",
+        max_task_lag=2,
+        client_dropout_rate=0.25,
+        permanent_dropout_rate=0.0,
+        partial_participation_rate=0.75,
+        seed=41,
+        num_speed_groups=2,
+        speed_interval=[0.6, 1.2],
+        custom_schedule_path=None,
+        allow_task_jumps=False,
+    )
+    direct = TaskScheduler(**expected_kwargs)
+
+    assert scheduler_kwargs == expected_kwargs
+    for round_id in range(12):
+        scheduler.state_for_round(round_id)
+        direct.state_for_round(round_id)
+    assert scheduler.materialized_schedule() == direct.materialized_schedule()
 
 
 def _materialize(mode, rounds=18, **kwargs):
@@ -218,6 +257,7 @@ def test_async_metrics_on_hand_built_state():
 
 
 if __name__ == "__main__":
+    test_build_task_scheduler_from_args_matches_direct_construction()
     test_synchronous_task_sequence_and_metrics()
     test_each_async_mode_is_deterministic_and_nonjumping()
     test_scheduler_rng_is_separate_from_training_rng()

@@ -26,10 +26,10 @@ def test_deep_merge_and_device():
 def test_matrix_e1_identity_and_seed_reduction():
     path = Path(__file__).parents[1] / "configs" / "rebuttal_experiments.yaml"
     _, runs = runner.load_matrix(path, "cuda:0", ["E1"], None, False)
-    assert len(runs) == 30
-    assert len({item["run_id"] for item in runs}) == 30
+    assert len(runs) == 35
+    assert len({item["run_id"] for item in runs}) == 35
     assert len({str(runner.server_output_path(item["effective_config"]))
-                for item in runs}) == 30
+                for item in runs}) == 35
     full = next(item for item in runs
                 if item["variant"] == "full" and item["seed"] == 0)
     assert full["aliases"] == ["uncertainty_aware", "density_gated_fgsm"]
@@ -37,10 +37,44 @@ def test_matrix_e1_identity_and_seed_reduction():
     assert "_ResNet18_adam_lr0.01_" in str(
         runner.server_output_path(full["effective_config"]))
     _, reduced = runner.load_matrix(path, "cpu", ["E1"], [0], False)
-    assert len(reduced) == 6
+    assert len(reduced) == 7
     assert all(item["preliminary"] and item["cli_seed_reduction"] for item in reduced)
     assert all(item["effective_config"]["device"] == "cpu" for item in reduced)
     assert all(item["effective_config"]["device_id"] == "0" for item in reduced)
+
+
+def test_without_kd_only_removes_generator_kd_weight():
+    path = Path(__file__).parents[1] / "configs" / "rebuttal_experiments.yaml"
+    _, runs = runner.load_matrix(path, "cpu", ["E1"], [0], False)
+    configs = {
+        item["variant"]: item["effective_config"]
+        for item in runs
+    }
+    full = configs["full"]
+    without_kd = configs["without_kd"]
+    bn_cls = configs["bn_cls"]
+
+    assert without_kd["kd_weight"] == 0.0
+    assert full["kd_weight"] == 0.5
+    assert without_kd["generator_distillation"] is True
+    # load_matrix gives every variant a unique output-identity note.
+    variant_specific_keys = {"kd_weight", "note"}
+    assert {
+        key: value for key, value in without_kd.items()
+        if key not in variant_specific_keys
+    } == {
+        key: value for key, value in full.items()
+        if key not in variant_specific_keys
+    }
+
+    assert without_kd["reliability_mode"] == "multi_signal"
+    assert without_kd["singleton_reliability"] == {
+        "mode": "entropy_bn_trust"
+    }
+    assert without_kd["boundary_mode"] == "fgsm"
+    assert without_kd["reliability_mode"] != bn_cls["reliability_mode"]
+    assert without_kd["singleton_reliability"] != bn_cls["singleton_reliability"]
+    assert without_kd["boundary_mode"] != bn_cls["boundary_mode"]
 
 
 def test_times_rejected():
@@ -161,6 +195,7 @@ def test_execute_run_uses_fake_subprocess_only():
 if __name__ == "__main__":
     test_deep_merge_and_device()
     test_matrix_e1_identity_and_seed_reduction()
+    test_without_kd_only_removes_generator_kd_weight()
     test_times_rejected()
     test_strict_json_and_finite()
     test_failure_classification_order()

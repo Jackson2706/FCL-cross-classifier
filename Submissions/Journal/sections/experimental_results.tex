@@ -1,0 +1,57 @@
+\section{Experimental Results}
+\label{sec:experimental_results}
+
+This section integrates the reported benchmark results with the planned evaluation artifacts used to complete the remaining protocols. The numerical tables below are unchanged from the reported experimental record; placeholder cells are marked \texttt{TBD} and are reserved for protocols that have not yet been run (Section~\ref{subsec:repro_infra}).
+
+\input{tables/existing_conference_results}
+
+\textbf{Synchronous class-incremental learning.} On ImageNet-1K (Table~\ref{tab:imagenet_results_journal}), \fedrua reaches $44.30\%$ average accuracy with $6.20\%$ forgetting, surpassing the diffusion-based DGR-FCL baseline while using $56\%$ less server computation. On CIFAR-100, \fedrua reaches $58.38\%$ average accuracy (Table~\ref{tab:ablation_journal}); on CIFAR-10, \fedrua reaches $90.40\%$ (full table in Appendix~\ref{app:additional_results}). These synchronous results establish the accuracy--forgetting--efficiency baseline used when evaluating asynchronous and heterogeneous settings.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/existing/accuracy_evolution}
+\caption{Evolution of test accuracy across incremental tasks on CIFAR-10, CIFAR-100, and ImageNet-1K. \fedrua consistently exhibits superior stability and positive backward transfer relative to the compared baselines.}
+\label{fig:acc_evolution}
+\end{figure}
+
+Figure~\ref{fig:acc_evolution} tracks this accuracy over the task sequence rather than only at the final task, showing that \fedrua's stability advantage is sustained throughout training rather than emerging only after all tasks are seen.
+
+\textbf{Spatial heterogeneity.} Under Dirichlet $\alpha=0.5$ partitioning on CIFAR-100 (Table~\ref{tab:non_iid_journal}), \fedrua degrades by only $1.9\%$ relative to its IID accuracy, versus $5.9\%$ for TARGET. This motivates evaluating whether additional reliability signals help further under more extreme skew or under asynchronous conditions (P3, Section~\ref{sec:experimental_setup}).
+
+\textbf{Staggered asynchronous task progression.} Table~\ref{tab:async_journal} shows the two-group staggered schedule, where \fedrua outperforms all baselines while other generative methods (CAN, DGR-FCL) show improved but still degraded stability. The planned true-asynchronous protocols test arbitrary per-client task clocks and partial participation.
+
+\textbf{Medical domain shift (Camelyon17).} Table~\ref{tab:wilds_journal} shows \fedrua outperforming TARGET on the public, de-identified Wilds Camelyon17 benchmark~\cite{koh2021wilds} under a domain-incremental medical imaging task, while remaining more compute-efficient. This cross-silo, privacy-sensitive setting motivates the privacy-risk proxy analysis in Section~\ref{sec:robustness_deployment}; Section~\ref{sec:limitations_ethics} discusses why this result, obtained on a public benchmark rather than a live clinical deployment, should not be read as a privacy guarantee for medical deployments.
+
+\textbf{Ablation.} Table~\ref{tab:ablation_journal} shows that removing any single \fedrua component degrades accuracy and increases forgetting, with the adversarial replay term ($\gL_{\mathtt{adv}}$) alone responsible for a $3.0\%$ accuracy drop when removed. This provides evidence that explicit boundary preservation, not just distribution matching, is load-bearing and motivates measuring boundary preservation directly (Section~\ref{subsec:boundary_diagnostics}).
+
+\textbf{Long-horizon stability.} Beyond the 5-task setting used above, Figure~\ref{fig:long_horizon} extends the evaluation to 50 sequential tasks on CIFAR-100, where forgetting compounds over a much longer horizon and any residual generator drift accumulates rather than averaging out.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/existing/long_horizon_cifar100}
+\caption{Performance on CIFAR-100 over 50 tasks. \fedrua maintains $\approx45\%$ accuracy while TARGET degrades to $\approx23\%$ over the same horizon.}
+\label{fig:long_horizon}
+\end{figure}
+
+Additional reported results, including scalability up to $K=200$ clients, hyperparameter sensitivity, and corrupted-client robustness with an L2 divergence filter, are summarized in Appendix~\ref{app:additional_results}.
+
+\subsection{Asynchrony and Participation}
+The evaluation includes arbitrary per-client task clocks and partial participation to measure degradation under increasing temporal lag and dropout.
+\input{tables/placeholder_true_async}
+\input{tables/placeholder_partial_participation}
+
+\subsection{Reliability Calibration}
+Reliability-mode placeholders instantiate the ablation over entropy, mutual information, batch-normalization realism, client trust, and temporal consistency.
+\input{tables/placeholder_reliability_ablation}
+\input{figures/placeholders/calibration_diagnostics}
+
+\subsection{Boundary Diagnostics}
+Boundary-preservation placeholders track margins, adversarial robust accuracy, and prototype displacement rather than relying only on aggregate accuracy.
+\input{figures/placeholders/margin_distribution}
+\input{tables/placeholder_fgsm_pgd}
+\input{figures/placeholders/prototype_drift}
+
+\subsection{Efficiency and Summary}
+The final placeholders summarize communication/runtime trade-offs and multi-seed aggregation across protocols.
+\input{figures/placeholders/comm_runtime_pareto}
+\input{tables/placeholder_multi_seed_summary}

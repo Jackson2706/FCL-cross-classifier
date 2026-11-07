@@ -1,0 +1,56 @@
+\section{Proposed Method}
+\label{sec:proposed_method}
+
+\subsection{Overview}
+\label{subsec:true_async_module}
+\fedrua achieves knowledge consolidation through \emph{server-side generator-classifier co-training}: the server alternately optimizes a global generator distilled from client experts and fine-tunes the global classifier on the resulting synthetic data (Fig.~\ref{fig:architecture}). Clients never train or maintain local generators; they only perform inference with the global generator for local replay, which keeps client-side computation low and makes the framework practical for cross-silo deployments. By construction, the same co-training mechanism accepts updates from clients at arbitrary task indices, since it consolidates knowledge from the ensemble $\{\theta_k\}$ irrespective of which task each $\theta_k$ corresponds to; no architectural change is required to admit such updates. Whether the reliability weighting and drift bounds derived under bounded, synchronized heterogeneity continue to hold as temporal lag grows unboundedly is a separate, open question, addressed as a conjecture in Section~\ref{subsec:theory_extensions} and targeted empirically by the deployment-oriented evaluation protocols that characterize degradation under increasing temporal lag and dropout (Section~\ref{sec:experimental_setup}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/existing/architecture}
+\caption{\fedrua framework. (a) Clients train locally on private data. (b) Server-side Generator-Classifier Co-Training, Phase 1: global generator consolidation. (c) Phase 2: global classifier fine-tuning on synthetic data. (d) Updated global models are broadcast to clients for the next task.}
+\label{fig:architecture}
+\end{figure}
+
+\subsection{Local Training with Generative Replay}
+At the start of each task, clients receive the current global generator $\gG_\phi$ and classifier $f_\theta$. Each client synthesizes a replay set $\widehat{\gD}_{G_k} = \{(\gG_\phi(z,c), c) \mid \forall c \in \gC_k^{(1:t)}, z \sim \gN(0, \mathbb{I}\sigma^2)\}$ for previously seen classes $\gC_k^{(1:t)}$, and trains on $\gD_k^{(t)} \cup \widehat{\gD}_{G_k}$ using the standard continual-learning objective. Because clients only perform inference with $\gG_\phi$, no local generative training is required.
+
+\subsection{Server-Side Generator Consolidation}
+At each task boundary, the server executes a two-phase co-training procedure to consolidate knowledge distributed across spatially and temporally heterogeneous clients.
+
+\textbf{Phase 1 -- Global Generator Consolidation.} The server optimizes the global generator via $\phi^* = \arg\min_\phi \gL_G = \gL_{\mathtt{cls}} + \gL_{\mathtt{kd}} + \gL_{\mathtt{bn}}$, distilling knowledge from the ensemble of uploaded client classifiers $\{\theta_k\}$ and their stored batch-normalization statistics. Because the server has no real client data, $\gL_{\mathtt{bn}}$ acts as a surrogate critic rather than a standard adversarial discriminator.
+
+\subsection{Reliability-Aware Cross-Client Distillation}
+\label{subsec:reliability_calibration_module}
+For a synthetic sample $\hat{x} = \gG(z,y)$, let $\bar{p}(\cdot|\hat{x}) = \frac{1}{|\gK_y|}\sum_{k \in \gK_y} p_{\theta_k}(\cdot|\hat{x})$ be the mean client-ensemble predictive distribution, where $\gK_y = \{k \mid y \in \gC_k\}$. Cross-client disagreement is quantified as $u(\hat{x}) = \gH(\bar{p}(\cdot|\hat{x})) - \frac{1}{|\gK_y|}\sum_{k \in \gK_y} \gH(p_{\theta_k}(\cdot|\hat{x}))$ (an ensemble mutual-information term), and the reliability weight is $\reliab{\hat{x}}{y} = \exp(-\beta\, u(\hat{x}))$. When a class is observed by only one client ($|\gK_y| = 1$), disagreement is undefined, and \fedrua instead combines self-confidence, feature realism, and a server-side trust score: $\reliab{\hat{x}}{y} = \exp(-\beta_1 \gH(p_{\theta_k}(\cdot|\hat{x}))) \cdot \exp(-\beta_2 \bndist(\hat{x})) \cdot trust_k$, where $\bndist(\hat{x}) = \sum_l (\|\mu_l(\hat{x}) - \mu_{k,l}\|_2 + \|\sigma_l(\hat{x}) - \sigma_{k,l}\|_2)$ is the batch-normalization distance to client $k$'s stored statistics. The resulting weighted losses are
+\begin{align}
+\gL_{\mathtt{cls}} &= \sum_{k=1}^K \sum_{y \in \gC_\cup} \mathbb{I}(y \in \gC_k)\, \reliab{\hat{\gX}^y_{\mathtt{glob}}}{y}\, \ell(f_{\theta_k}(\hat{\gX}^y_{\mathtt{glob}}), y), \\
+\gL_{\mathtt{kd}} &= \sum_{k=1}^K \sum_{y \in \gC_\cup} \mathbb{I}(y \in \gC_k)\, \reliab{\hat{\gX}^y_{\mathtt{glob}}}{y}\, \notag \\
+&\quad \mathrm{KL}\big(f_{\theta_k}(\hat{\gX}^y_{\mathtt{glob}}) \,\|\, f_\theta(\hat{\gX}^y_{\mathtt{glob}})\big),
+\end{align}
+which downweight high-disagreement synthetic samples and reduce aggregation drift (Section~\ref{sec:theoretical_analysis}).
+
+The reliability analysis supports a broader family of reliability modes combining: (i) predictive entropy $\gH(p_{\theta_k}(\cdot|\hat{x}))$, (ii) ensemble mutual information $u(\hat{x})$, (iii) batch-normalization realism $\bndist(\hat{x})$, (iv) a server-side client-trust score $trust_k$, and (v) a temporal consistency signal that compares a client's current-task predictions against its own predictions on the same synthetic class at earlier task boundaries. Reliability-mode ablations (Section~\ref{sec:ablation_diagnostics}) are designed to determine which signal combinations $\Phi(u_1,\dots,u_m)$ improve calibration under spatial and temporal heterogeneity.
+
+\subsection{Feature Distribution Matching with Batch-Normalization Statistics}
+To improve synthetic fidelity, \fedrua matches synthetic feature statistics to clients' stored batch-normalization moments: $\gL_{\mathtt{bn}} = \sum_{k=1}^K \mathbb{I}(y \in \gC_k) \sum_{l \in \gL_{BN}} (\|\mu_l(\hat{x}) - \mu_{k,l}\|_2 + \|\sigma_l(\hat{x}) - \sigma_{k,l}\|_2)$. Only two scalars per channel are transmitted per round, adding under $1\%$ communication overhead; this does not constitute a formal privacy guarantee (Section~\ref{sec:limitations_ethics}).
+
+\subsection{Boundary-Preserving Classifier Fine-Tuning}
+\label{subsec:boundary_diagnostics}
+\textbf{Phase 2 -- Global Classifier Fine-Tuning.} The classifier is fine-tuned on synthetic replay with the same reliability weighting, $\theta^* = \arg\min_\theta \sum_{y \in \gC_\cup} \reliab{\hat{\gX}^y_{\mathtt{glob}}}{y}\, \ell(f_\theta(\hat{\gX}^y_{\mathtt{glob}}), y)$, and then augmented with \emph{density-gated adversarial replay}: each synthetic sample is perturbed via $\hat{x}_{adv} = \hat{x} + \epsilon \cdot \mathrm{sign}(\nabla_{\hat{x}} \ell(f_\theta(\hat{x}), y))$, but the adversarial term is only applied when the sample is on-manifold, i.e. $\bndist(\hat{x}) < \tau$:
+\begin{multline}
+\gL(\theta) = \sum_{y \in \gC_\cup} \Big[ \reliab{\hat{X}^y_{glob}}{y}\, \ell(f_\theta(\hat{X}^y_{glob}), y) \\
++ \lambda_{adv}\, \mathbbm{1}[\bndist(\hat{X}^y_{glob}) < \tau]\, \reliab{\hat{X}^y_{adv}}{y}\, \ell(f_\theta(\hat{X}^y_{adv}), y) \Big].
+\end{multline}
+The density gate $\mathbbm{1}[\bndist(\hat{x}) < \tau]$ prevents wasted or harmful adversarial regularization on off-manifold synthetic artifacts, so that boundary hardening is concentrated where it can improve generalization. We assess boundary preservation through margin distributions, prototype drift, and FGSM/PGD robust accuracy in addition to accuracy and forgetting.
+
+\subsection{Robustness and Deployment-Oriented Diagnostics}
+\label{subsec:robustness_privacy_module}
+\label{subsec:model_heterogeneity_module}
+To capture practical deployment conditions, the evaluation includes corrupted batch-normalization statistics, malicious high-confidence predictions, label noise, privacy-risk proxy diagnostics, and heterogeneous client backbones. These studies are presented as a standalone robustness and deployment analysis in Section~\ref{sec:robustness_deployment}, which reports the corresponding planned-evaluation placeholders and keeps the diagnostic discussion separate from the core co-training mechanism.
+
+\subsection{Complexity and Communication Analysis}
+\label{subsec:reproducibility_module}
+\fedrua bounds client-side computation by keeping generator training on the server: clients receive $\gG_\phi$ and $f_\theta$, synthesize replay samples locally through generator inference, and train only their classifier. Communication overhead from batch-normalization statistics is limited to two scalars per channel per round, adding under $1\%$ beyond the classifier upload. Server-side co-training is restricted to task boundaries; the reported CIFAR-100 setting requires approximately 120 minutes per task boundary (Section~\ref{sec:experimental_results}), and Protocol P13 evaluates the resulting accuracy--communication and accuracy--server-time Pareto trade-offs.
+
+Full derivations, pseudocode, and the complete co-training algorithm are provided in Appendix~\ref{app:algorithm}.

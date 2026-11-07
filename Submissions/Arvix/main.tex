@@ -1,0 +1,121 @@
+\documentclass[11pt,a4paper]{article}
+
+% arXiv requirement: forces the use of pdflatex
+\pdfoutput=1 
+\pdfminorversion=7 % <-- Fixes the PDF version <1.7> warnings for your figures
+
+% --- Essential Packages ---
+\usepackage[utf8]{inputenc} 
+\usepackage[T1]{fontenc}    
+\usepackage{url}            
+\usepackage{booktabs}       
+\usepackage{amsfonts}       
+\usepackage{nicefrac}       
+\usepackage{microtype}      
+\usepackage{xcolor}         
+\usepackage{graphicx}       
+\usepackage{amsmath,amssymb}
+\usepackage{caption}        
+\usepackage{subcaption}     
+\usepackage{orcidlink}
+\usepackage{newfloat}
+\usepackage{listings}
+\usepackage{multirow}
+\usepackage{xspace} 
+
+% --- PGFPlots ---
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18} 
+
+% --- Algorithm Packages ---
+% 'algpseudocode' allows \State, \If, \For without conflicts
+\usepackage{algorithm}      
+\usepackage{algorithmic}
+% --- Custom Abbreviations (No eccvabbrv.sty needed) ---
+\makeatletter
+\DeclareRobustCommand\onedot{\futurelet\@let@token\@onedot}
+\def\@onedot{\ifx\@let@token.\else.\null\fi\xspace}
+\def\eg{\emph{e.g}\onedot} \def\Eg{\emph{E.g}\onedot}
+\def\ie{\emph{i.e}\onedot} \def\Ie{\emph{I.e}\onedot}
+\def\cf{\emph{c.f}\onedot} \def\Cf{\emph{C.f}\onedot}
+\def\etc{\emph{etc}\onedot} \def\vs{\emph{vs}\onedot}
+\def\wrt{w.r.t\onedot} \def\dof{d.o.f\onedot}
+\def\etal{\emph{et al}\onedot}
+\makeatother
+% additional packages
+\usepackage{pifont}
+\usepackage{wrapfig}
+\usepackage{tabularx}
+\usepackage{bbm}
+\usepackage{amsthm}
+% \usepackage{natbib}
+\usepackage[numbers]{natbib}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{assumption}{Assumption}
+\newtheorem{remark}{Remark}
+\newcommand{\gG}{\mathcal{G}}
+\newcommand{\gN}{\mathcal{N}}
+\newcommand{\gH}{\mathcal{H}}
+\newcommand{\gD}{\mathcal{D}}
+\newcommand{\gX}{\mathcal{X}}
+% --- Accessibility ---
+\usepackage[accsupp]{axessibility}  
+
+% --- Page Layout ---
+\usepackage[margin=1.2in]{geometry}
+
+% --- Hyperref Setup ---
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    filecolor=magenta,      
+    urlcolor=blue,
+    citecolor=blue,
+}
+
+% --- Algorithm Hyperref Fix ---
+% Silences the "destination with the same identifier" warnings for algorithmic lines
+\makeatletter
+\makeatother
+
+% --- Cleveref (MUST be loaded after hyperref) ---
+\usepackage{cleveref}
+
+% --- Title and Authors ---
+\title{H-SFP: Hierarchical Federated Learning with \\ Decoupled Split-Model Prototyping}
+
+\author{\normalfont
+    Dung T. Tran\textsuperscript{\rm 1},
+    Minh-Duong Nguyen\textsuperscript{\rm 2},
+    Kok-Seng Wong\textsuperscript{\rm 1,2}\thanks{Corresponding author.} \\
+    \textsuperscript{\rm 1}Center for Environmental Intelligence, VinUniversity, Hanoi, Vietnam \\
+    \textsuperscript{\rm 2}College of Engineering and Computer Science, VinUniversity, Hanoi, Vietnam \\
+    \{dung.tt2, duong.nm2, wong.ks\}@vinuni.edu.vn
+}
+
+\date{} 
+
+\begin{document}
+
+\maketitle
+\input{Sections/abstract}
+\input{Sections/introduction}
+\input{Sections/related-works}
+\input{Sections/background}
+\input{Sections/method}
+\input{Sections/experiment}
+\input{Sections/limitation}
+\input{Sections/conclusion}
+\newpage
+{
+    \small
+    \bibliographystyle{unsrtnat}
+    \bibliography{main}
+}
+\newpage
+\input{Sections/appendix}
+
+\end{document}

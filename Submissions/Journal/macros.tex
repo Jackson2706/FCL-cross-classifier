@@ -1,0 +1,50 @@
+\usepackage{xspace}
+\usepackage{amsmath,amssymb}
+
+% bbm's bitmap fonts are not renderable by tectonic's PDF backend; use a
+% vector-safe bold "1" for the indicator function instead of \mathbbm{1}.
+\newcommand{\mathbbm}[1]{\mathbf{#1}}
+
+\newcommand{\pending}{\textemdash}
+\newcommand{\TODO}[1]{\textbf{\color{red}[TODO: #1]}}
+\newcommand{\fedrua}{\textsc{FedRUA}\xspace}
+
+% Calligraphic shorthand
+\newcommand{\gA}{\mathcal{A}}
+\newcommand{\gB}{\mathcal{B}}
+\newcommand{\gC}{\mathcal{C}}
+\newcommand{\gD}{\mathcal{D}}
+\newcommand{\gE}{\mathcal{E}}
+\newcommand{\gF}{\mathcal{F}}
+\newcommand{\gG}{\mathcal{G}}
+\newcommand{\gH}{\mathcal{H}}
+\newcommand{\gI}{\mathcal{I}}
+\newcommand{\gJ}{\mathcal{J}}
+\newcommand{\gK}{\mathcal{K}}
+\newcommand{\gL}{\mathcal{L}}
+\newcommand{\gM}{\mathcal{M}}
+\newcommand{\gN}{\mathcal{N}}
+\newcommand{\gO}{\mathcal{O}}
+\newcommand{\gP}{\mathcal{P}}
+\newcommand{\gQ}{\mathcal{Q}}
+\newcommand{\gR}{\mathcal{R}}
+\newcommand{\gS}{\mathcal{S}}
+\newcommand{\gT}{\mathcal{T}}
+\newcommand{\gU}{\mathcal{U}}
+\newcommand{\gV}{\mathcal{V}}
+\newcommand{\gW}{\mathcal{W}}
+\newcommand{\gX}{\mathcal{X}}
+\newcommand{\gY}{\mathcal{Y}}
+\newcommand{\gZ}{\mathcal{Z}}
+
+% FedRUA-specific notation
+\newcommand{\stale}{\tau}
+\newcommand{\reliab}[2]{w(#1,#2)}
+\newcommand{\bndist}{d_{BN}}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{assumption}{Assumption}
+\newtheorem{corollary}{Corollary}
+\newtheorem{definition}{Definition}
+\newtheorem{remark}{Remark}

@@ -1,0 +1,14 @@
+PWD /Users/jackson/Desktop/My Submission/FCL-cross-classifier/Submissions/ICLR'27
+INPUT /Users/jackson/Library/TinyTeX/texmf.cnf
+INPUT /Users/jackson/Library/TinyTeX/texmf-dist/web2c/texmf.cnf
+INPUT /Users/jackson/Library/TinyTeX/texmf-var/web2c/pdftex/pdflatex.fmt
+INPUT /Users/jackson/Desktop/My Submission/FCL-cross-classifier/Submissions/ICLR'27/rebuttal.tex
+OUTPUT rebuttal.log
+INPUT /Users/jackson/Library/TinyTeX/texmf-dist/tex/latex/base/article.cls
+INPUT /Users/jackson/Library/TinyTeX/texmf-dist/tex/latex/base/article.cls
+INPUT /Users/jackson/Library/TinyTeX/texmf-dist/tex/latex/base/size10.clo
+INPUT /Users/jackson/Library/TinyTeX/texmf-dist/tex/latex/base/size10.clo
+INPUT /Users/jackson/Library/TinyTeX/texmf-dist/tex/latex/base/size10.clo
+INPUT ./iclr2027_conference.sty
+INPUT ./iclr2027_conference.sty
+INPUT iclr2027_conference.sty

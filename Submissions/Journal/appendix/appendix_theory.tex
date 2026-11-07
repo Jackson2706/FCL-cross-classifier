@@ -1,0 +1,48 @@
+\section{Theoretical Analysis}
+\label{app:theory}
+
+This appendix states the technical assumptions and supporting results underlying Theorem~\ref{thm:syn-gen-gap} and Lemma~\ref{lem:drift-disc} (Section~\ref{sec:theoretical_analysis}). These bounds provide qualitative insight into why reducing generator drift improves generalization, not tight quantitative guarantees for overparameterized deep networks.
+
+\subsection{Technical Assumptions}
+\begin{assumption}[$L$-smoothness]
+\label{ass:L-smooth}
+Each local objective function is Lipschitz smooth: $\|\nabla \gE(x;\gD_u) - \nabla \gE(y;\gD_u)\| \le L \|\gE(x;\gD_u) - \gE(y;\gD_u)\|$ for all $u \in \gU$.
+\end{assumption}
+
+\begin{assumption}[$\mu$-strong convexity]
+\label{ass:mu-convex}
+Each local objective is $\mu$-strongly convex: for any $\theta,\theta'$ and any distribution $\gD_u$, $\langle \nabla \gE(\theta;\gD_u) - \nabla \gE(\theta';\gD_u), \theta - \theta' \rangle \ge \mu \|\theta - \theta'\|^2$.
+\end{assumption}
+
+\begin{assumption}[Domain triangle inequality~\cite{zhao2019learning}]
+\label{ass:domain-triangle}
+For any hypothesis space $\gH$, the $\gH \triangle \gH$-divergence satisfies $disc_\ell(\gD,\gD'') \le disc_\ell(\gD,\gD') + disc_\ell(\gD',\gD'')$.
+\end{assumption}
+
+\begin{assumption}[Boundary mass condition]
+\label{ass:boundary-mass}
+Let $\varphi: \gX \to \mathbb{R}^d$ and $\gH = \{h_a(x) = \mathbbm{1}\{a^\top \varphi(x) \ge 0\} : \|a\| \le A\}$. For any $\gamma > 0$, there exists a nondecreasing function $\rho(\gamma)$ such that for all $\|a\|,\|b\| \le A$, $\Pr_{X \sim \gD}(|(a^\top\varphi(X))(b^\top\varphi(X))| \le \gamma) \le \rho(\gamma)$, for any data distribution $\gD$. This condition ensures points near the decision boundary are rare, as is typical for well-behaved classifiers.
+\end{assumption}
+
+\subsection{Supporting Lemmas and Theorem}
+\begin{lemma}[Square-root decomposition]
+\label{lem:sqrt-decomp}
+For any $A \ge 0$ and $B \ge 0$, $\sqrt{A + \sqrt{B}} \le \sqrt{A} + \sqrt[4]{B}$.
+\end{lemma}
+\begin{proof}
+Using $\sqrt{x+y} \le \sqrt{x} + \sqrt{y}$ for $x,y \ge 0$ with $x=A$, $y=\sqrt{B}$.
+\end{proof}
+
+\begin{theorem}[Generalization guarantees for heterogeneous FCL~\cite{nguyen2025improving}]
+\label{thm:gen_hfcl}
+Let $\gH$ have VC-dimension $M$. For any $\delta \in (0,1)$, with probability at least $1-\delta$,
+\begin{multline}
+\gE(\theta;\gD_\gQ) \le \sum_{i \in \gT}\sum_{k \in \gK} \gamma_k \Big[ \gE(\theta;\gD_k^i) + \sum_{j \in \gT} disc_\ell(\gD_k^i,\gD_k^j) \\
++ \sum_{v \in \gK} disc_\ell(\gD_k^i,\gD_v^i) + \sqrt{\tfrac{\log M + \log \frac{1}{\delta}}{2N_k}} \Big] + \zeta^*,
+\end{multline}
+where $\zeta^*$ is the optimal combined risk on the seen and unseen tasks.
+\end{theorem}
+
+This theorem provides a base generalization bound refined by \fedrua's generative replay mechanism into Theorem~\ref{thm:syn-gen-gap} and Lemma~\ref{lem:drift-disc} (Section~\ref{sec:theoretical_analysis}). \TODO{appendix} the complete derivation chain (feature-to-divergence bounds, KL-concentration lemmas, and the final synthetic-generation-gap corollary) should be transcribed here in full before submission if the venue requires self-contained proofs; it is omitted from this draft pending re-verification.
+
+Section~\ref{subsec:theory_extensions} discusses two open theoretical questions raised by the deployment-oriented protocols (asynchronous aggregation drift and multi-signal reliability weighting) that are not covered by the assumptions above and are stated as conjectures rather than proofs.

@@ -1,0 +1,94 @@
+% Values in this file are established results; do not edit numbers here without
+% re-verifying against the underlying source data.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Quantitative comparison on ImageNet-1K (5 tasks, synchronous IID).}
+\label{tab:imagenet_results_journal}
+\begin{tabular}{l|c|cc}
+\toprule
+\textbf{Method} & \textbf{Type} & \textbf{$A_{avg}\uparrow$} & \textbf{$F\downarrow$} \\
+\midrule
+FedAvg   & FL  & $25.66\pm0.47$ & $31.90\pm0.48$ \\
+FedDyn   & FL  & $31.80\pm0.40$ & $24.20\pm0.42$ \\
+FedCIL   & FCL & $42.72\pm0.32$ & $8.80\pm0.22$ \\
+TARGET   & FCL & $43.72\pm0.30$ & $7.00\pm0.20$ \\
+CAN      & FCL & $43.80\pm0.40$ & $12.00\pm0.50$ \\
+DGR-FCL  & FCL & $44.00\pm0.30$ & $6.90\pm0.18$ \\
+\midrule
+\textbf{\fedrua (ours)} & \textbf{FCL} & \textbf{44.30 $\pm$ 0.25} & \textbf{6.20 $\pm$ 0.17} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Performance under spatial heterogeneity (Dirichlet $\alpha=0.5$) on CIFAR-100, $T=5$.}
+\label{tab:non_iid_journal}
+\begin{tabular}{l|cc}
+\toprule
+\textbf{Method} & \textbf{$A_{avg}\uparrow$} & \textbf{$F\downarrow$} \\
+\midrule
+FedAvg  & $32.10\pm0.82$ & $39.20\pm0.58$ \\
+TARGET  & $51.20\pm0.48$ & $11.50\pm0.28$ \\
+DGR-FCL & $55.80\pm0.45$ & $8.20\pm0.30$ \\
+\midrule
+\textbf{\fedrua (ours)} & \textbf{57.25$\pm$0.38} & \textbf{6.80$\pm$0.20} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Performance under staggered asynchronous task progression on CIFAR-100 ($K=20$).}
+\label{tab:async_journal}
+\begin{tabular}{l|cc}
+\toprule
+\textbf{Method} & \textbf{$A_{avg}\uparrow$} & \textbf{$F\downarrow$} \\
+\midrule
+FedAvg  & $28.40\pm0.95$ & $42.50\pm0.72$ \\
+TARGET  & $48.50\pm0.52$ & $14.20\pm0.35$ \\
+DGR-FCL & $53.80\pm0.50$ & $9.50\pm0.35$ \\
+\midrule
+\textbf{\fedrua (ours)} & \textbf{55.80$\pm$0.42} & \textbf{7.50$\pm$0.22} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Performance on Wilds Camelyon17, a domain-incremental setting with 5 medical centers as tasks.}
+\label{tab:wilds_journal}
+\begin{tabular}{l|ccc}
+\toprule
+\textbf{Method} & \textbf{$A_{avg}\uparrow$} & \textbf{$F\downarrow$} & \textbf{Server Time (h/task)} \\
+\midrule
+FedAvg & $61.20\pm0.85$ & $18.40\pm1.20$ & 1.2 \\
+TARGET & $68.50\pm0.40$ & $3.10\pm0.25$ & 2.8 \\
+\textbf{\fedrua} & \textbf{69.10$\pm$0.30} & \textbf{2.80$\pm$0.20} & \textbf{2.5} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Component ablation on CIFAR-100 ($T=5$).}
+\label{tab:ablation_journal}
+\begin{tabular}{l|cc}
+\toprule
+\textbf{Variant} & \textbf{$A_{avg}\uparrow$} & \textbf{$F\downarrow$} \\
+\midrule
+\textbf{\fedrua (Full)} & \textbf{58.38$\pm$0.32} & \textbf{5.10$\pm$0.15} \\
+Naive generator averaging & $52.15\pm0.65$ & $19.45\pm0.82$ \\
+w/o Knowledge distillation ($\gL_{\mathtt{kd}}$) & $54.80\pm0.58$ & $16.20\pm0.74$ \\
+w/o Classifier guidance ($\gL_{\mathtt{cls}}$) & $56.12\pm0.45$ & $10.35\pm0.52$ \\
+w/o Feature matching ($\gL_{\mathtt{bn}}$) & $57.95\pm0.38$ & $7.15\pm0.28$ \\
+w/o Adversarial replay ($\gL_{\mathtt{adv}}$) & $55.38\pm0.50$ & $8.30\pm0.60$ \\
+\bottomrule
+\end{tabular}
+\end{table}

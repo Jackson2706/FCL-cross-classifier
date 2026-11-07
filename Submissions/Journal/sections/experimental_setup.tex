@@ -1,0 +1,42 @@
+\section{Experimental Setup}
+\label{sec:experimental_setup}
+
+\subsection{Evaluation Setup}
+\label{subsec:evaluation_setup}
+The evaluation uses CIFAR-10, CIFAR-100, ImageNet-1K (resized to $64\times64$), and Wilds Camelyon17, with a ResNet-18 backbone trained from scratch and 17 baselines spanning standard FL (FedAvg, FedDyn), hybrid FL+CL, and state-of-the-art generative FCL (TARGET, DFCIL, CAN, DGR-FCL). Metrics are average accuracy ($A_{avg}$), forgetting ($F$), backward transfer (BWT), average anytime accuracy (AAA), communication volume (Comm), and server computation (Comp); full definitions are in Appendix~\ref{app:metrics}.
+
+\subsection{Experiment Protocols}
+\label{subsec:journal_protocols}
+The following protocols instantiate the analyses in Sections~\ref{sec:proposed_method}, \ref{sec:experimental_results}, and~\ref{sec:robustness_deployment}. Each protocol is described at the level needed to reproduce it; no results from protocols with placeholder tables are reported in this draft.
+
+\textbf{P1 -- True asynchronous HFCL.} Sample per-client task clocks $\pi_k$ from a configurable distribution (e.g., independent geometric inter-task intervals), rather than two fixed groups, and vary the maximum allowed temporal lag $\max_{i,j} \Delta_{ij}(r)$ across runs. Metrics: $A_{avg}$, $F$, BWT, AAA, and temporal lag (Section~\ref{subsec:true_async_formulation}).
+
+\textbf{P2 -- Partial participation and dropout.} At each round, sample $\gS_r \subset \gK$ with participation rate $\rho \in \{1.0, 0.8, 0.5, 0.3\}$ and evaluate degradation in $A_{avg}$/$F$ relative to full participation, combined with P1's asynchronous clocks.
+
+\textbf{P3 -- Reliability-mode ablation.} Evaluate the reliability weight $w = \Phi(u_1,\dots,u_m)$ under each subset of $\{$entropy, mutual information, BN realism, client trust, temporal consistency$\}$ (Section~\ref{subsec:reliability_calibration_module}), holding the rest of \fedrua fixed.
+
+\textbf{P4 -- Calibration diagnostics.} Compute expected calibration error (ECE) and reliability diagrams for the client-ensemble predictive distribution used in $w(\hat{x},y)$, across reliability modes from P3.
+
+\textbf{P5 -- Boundary margin distribution.} Record per-sample classification margins on the real test set at each task boundary, with and without density-gated adversarial replay (Section~\ref{subsec:boundary_diagnostics}).
+
+\textbf{P6 -- FGSM/PGD robust accuracy.} Evaluate robust accuracy under FGSM and multi-step PGD attacks at a sweep of perturbation budgets $\epsilon$, on the real test set, at each task boundary.
+
+\textbf{P7 -- Prototype drift.} Track per-class feature centroids across tasks and report their displacement as a proxy for generator drift (Section~\ref{sec:theoretical_analysis}).
+
+\textbf{P8 -- Corrupted BN statistics.} Inject noise into a fraction of clients' reported batch-normalization statistics $(\mu_{k,l}, \sigma_{k,l})$ before server aggregation, and measure degradation in $A_{avg}$ and in the $\gL_{\mathtt{bn}}$-driven feature-matching quality.
+
+\textbf{P9 -- Malicious high-confidence predictions.} A fraction of clients report artificially overconfident, incorrect predictions on synthetic samples, testing whether the reliability weight $w$ correctly downweights them.
+
+\textbf{P10 -- Label noise.} Inject symmetric/asymmetric label noise into a fraction of clients' real training data and measure the propagation of noise into the shared generator and classifier.
+
+\textbf{P11 -- Privacy-risk proxy.} Compute a memorization score and nearest-neighbor distance between synthetic replay samples and real training samples, per class and per task, as a diagnostic (not a certified bound; Section~\ref{sec:limitations_ethics}).
+
+\textbf{P12 -- Model heterogeneity.} Assign clients heterogeneous backbones (e.g., ResNet-18, MobileNet, a lightweight CNN) and evaluate $A_{avg}$ by model type and the resulting fairness gap under distillation-based aggregation (Section~\ref{subsec:model_heterogeneity_module}).
+
+\textbf{P13 -- Communication/runtime Pareto.} Sweep the server-side co-training budget (epochs, generator size) and report the resulting $A_{avg}$-vs-communication and $A_{avg}$-vs-server-time Pareto front, complementing the efficiency analysis in Section~\ref{sec:experimental_results}.
+
+\textbf{P14 -- Multi-seed summary.} Aggregate P1--P13 across $\ge 5$ seeds with mean $\pm$ std, following the reporting convention used throughout the results.
+
+\subsection{Reproducibility Infrastructure}
+\label{subsec:repro_infra}
+Protocols P1--P14 are intended to be driven by per-protocol configuration files and a shared multi-seed runner, so that each placeholder table in Sections~\ref{sec:experimental_results} and~\ref{sec:robustness_deployment} corresponds to one reproducible command. \TODO{infra}: link the released configuration files and commit hash used to generate final numbers once the experimental campaign is run.

@@ -1,0 +1,26 @@
+\section{Background and Preliminaries}
+\textbf{Federated Learning.}~We consider a standard FL with a central server and a set of $K$ distinct clients, indexed by $k \in \mathcal{K} = \{1, \dots, K\}$. The goal is to collaboratively train a global model parameter $\mathbf{\theta} \in \mathbb{R}^d$ without sharing private local data. The global objective is formulated as follows:
+    $\min_{\mathbf{\theta}} \mathcal{L}(\mathbf{\theta}) = \sum_{k=1}^K \frac{|\mathcal{D}_k|}{|\mathcal{D}|} \mathcal{L}_k(\mathbf{\theta})$,
+where $\mathcal{D}_k$ is the local dataset of client $k$, $|\mathcal{D}| = \sum_k |\mathcal{D}_k|$, and $\mathcal{L}_k(\theta) = \mathbb{E}_{(x, y) \sim \mathcal{D}_k} [\ell(f_{\theta}(x), y)]$ represents the local empirical risk given the loss function $\ell(\cdot)$.
+
+\textbf{Federated Continual Learning.}~In the FCL setup, data is not static, and each client $k$ observes a stream of tasks $\mathcal{T} = \{1, \dots, T\}$. At the $t^{th}$ task, the client $k$ receives a new dataset $\mathcal{D}_k^{(t)}$ drawn from a distribution $\mathcal{P}_k^{(t)}$. We assume a class-incremental setting where $\mathcal{D}_k^{(t)}$ contains classes disjoint from previous tasks $\mathcal{D}_k^{(1:t-1)}$. The objective at the $t^{th}$ task is minimizing the loss on the current task while maintaining performance on all previous tasks:
+\begin{equation}
+\label{eq:2}
+    \min_{\mathbf{\theta}^{(t)}} \sum_{k=1}^K \left( \mathcal{L}_k^{(t)}(\mathbf{\theta}^{(t)}) + \sum_{\tau=1}^{t-1} \mathcal{L}_k^{(\tau)}(\mathbf{\theta}^{(t)}) \right).
+\end{equation}
+However, since access to historical data $\mathcal{D}_k^{(1:t-1)}$ is restricted due to storage and privacy constraints, naive optimization leads to catastrophic forgetting, where performance on previous tasks degrades significantly.
+
+\textbf{Heterogeneity and Task Divergence.}~A core challenge in FCL is the interplay between non-IID data and temporal shifts. We address HFCL, where clients experience different task sequences or class distributions simultaneously (i.e., $\mathcal{P}_i^{(t)} \neq \mathcal{P}_j^{(t)}$ for $i \neq j$). This heterogeneity induces task divergence, which causes local models to drift toward different optima in the parameter space specific to their current local tasks. Thus, aggregating these divergent parameters often results in a global model performing poorly on both current and historical tasks, exacerbating the forgetting problem.
+
+To mitigate catastrophic forgetting, generative replay trains a generator $\gG_{\phi^t}$ to model previous data $\mathcal{D}_k^{(1:t-1)}$:
+\begin{align}\label{eq:generative-replay}
+\phi^t = \arg\min_{\phi}~\mathbb E_{x\sim\mathcal D_t}[\mathcal L_{\mathtt{gen}}(\phi,x)],
+\end{align}
+where $\mathcal L_{\mathtt{gen}}$ is typically a GAN, ACGAN, or diffusion denoising loss.
+At the next task, the learner trains on both real and replayed samples $(\tilde x,\tilde y)\sim \gG_{\phi^t}$:
+\begin{align}\label{eq:local-train}
+\theta_{t+1} 
+=~&\arg\min_{\theta}~\mathbb E_{(x,y)\sim\mathcal D_{t+1}}[\mathcal \gL^{(t+1)}(\theta,x,y)] \notag \\
+&+ \lambda_{{\mathtt{rep}}}~\mathbb E_{(\tilde x,\tilde y)\sim \gG_{\phi^t}}[\mathcal \gL^{(t+1)}(\theta,\tilde x,\tilde y)],
+\end{align}
+where $\lambda_{{\mathtt{rep}}}>0$ is the scaling coefficient. In the federated setting, generative replay is typically adapted via either (i) local generator retention, where clients maintain private generators \cite{wuerkaixi2024accurate}; or (ii) federated generator averaging, where generator parameters are aggregated globally. However, both paradigms face local retention, which prevents knowledge transfer between clients, while generator averaging struggles under a heterogeneous setup, leading to failures in representing the global task mixture.

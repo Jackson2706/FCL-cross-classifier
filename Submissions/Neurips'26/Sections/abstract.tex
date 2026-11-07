@@ -1,0 +1,24 @@
+% \begin{abstract}
+% \textcolor{blue}{Poorly Written! Please revise it.} We propose \textsc{FedRUA}, a reliability-aware and boundary-preserving framework 
+% for heterogeneous federated continual learning that resolves catastrophic forgetting 
+% under spatiotemporal heterogeneity via server-side generator-classifier co-training. 
+% \textsc{FedRUA} distills diverse client knowledge into a unified global generative prior, 
+% explicitly accounting for sample reliability and decision-boundary preservation, 
+% thus mitigating the performance loss caused by spatial and temporal data heterogeneity 
+% without accessing raw private data. Theoretical analysis shows that our 
+% reliability-aware global generative replay tightens generalization bounds by mitigating 
+% generator drift. Extensive experiments establish a new state of the art \textcolor{blue}{this is overclaim!}: 
+% final average accuracies of $90.40\%$ on CIFAR-10 and $58.38\%$ on CIFAR-100, 
+% while reducing communication overhead by $30\%$ and server-side computation by 
+% $42\%$ relative to leading generative baselines. An analysis of generator drift 
+% gives further insight into how our method mitigates forgetting, and we discuss 
+% the trade-off between plasticity and stability.
+% \textcolor{blue}{Please revise your abstract. You should start the abstract with H-FCL, problem, follow by the propose solution. Also, you have too many long sentences.}
+% \end{abstract}
+
+\begin{abstract}
+Heterogeneous federated continual learning (HFCL) suffers from catastrophic forgetting under spatio-temporal shifts, where clients observe varying class subsets and task sequences. Existing generative replay methods fundamentally struggle with misaligned task histories because they implicitly assume synchronous task progression. Furthermore, they treat all synthetic samples as equally trustworthy, leading to noisy supervision when client classifiers disagree on generated samples due to their divergent local histories. This disagreement introduces noisy supervision, amplifies generator drift, and erodes decision boundaries. We propose \textsc{FedRUA}, a server-side generative replay framework that introduces two mechanisms: (i) uncertainty-aware cross-client distillation, which downweights synthetic samples where client predictions diverge to suppress unreliable supervision; and (ii) adversarial synthetic replay, which explicitly hardens the classifier against boundary distortion. 
+By centralizing the generative modeling on the server, \textsc{FedRUA} relieves clients from the computational burden of maintaining local generators. This architectural choice makes the framework highly practical for cross-silo federated learning scenarios, such as collaborative networks of medical centers or financial institutions, where clients operate within a semi-centralized topology. We provide theoretical bounds showing that \textsc{FedRUA} explicitly minimizes aggregation drift and acts conceptually as a variance-reduction technique. Extensive experiments on CIFAR-10/100, ImageNet-1K, and Camelyon17 demonstrate that \textsc{FedRUA} outperforms state-of-the-art baselines, achieving up to 7.8\% higher accuracy.
+
+%\textcolor{blue}{xx}
+\end{abstract}

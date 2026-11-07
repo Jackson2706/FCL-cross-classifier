@@ -1,0 +1,73 @@
+
+\documentclass{article}
+\usepackage{iclr2027_conference,times}
+
+\input{math_commands.tex}
+
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{multicol}
+\usepackage{multirow}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{amsthm}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{comment}
+\usepackage{pifont}
+\usepackage{wrapfig}
+\usepackage{xcolor}
+\setlength{\textfloatsep}{10pt plus 1pt minus 2pt}
+\setlength{\floatsep}{6pt plus 1pt minus 1pt}
+\setlength{\intextsep}{6pt plus 1pt minus 1pt}
+\setlength{\abovecaptionskip}{5pt}
+\setlength{\belowcaptionskip}{2pt}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+\newtheorem{assumption}{Assumption}
+\newtheorem{remark}{Remark}
+
+\newcommand{\ks}[1]{\textbf{\textcolor{blue}{[ks: #1]}}}
+\usepackage{soul}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+
+\title{\Large Reliability-Aware Generator Consolidation with Feature-Gated Adversarial Replay for Federated Class-Incremental Learning}
+
+\author{Anonymous Authors}
+
+% \iclrfinalcopy
+\begin{document}
+
+
+\maketitle
+\input{Sections/abstract}
+\input{Sections/introduction}
+\input{Sections/related-works}
+\input{Sections/background}
+\input{Sections/method}
+\input{Sections/experiment}
+\input{Sections/limitation}
+\input{Sections/conclusion}
+\input{Sections/statements}
+
+\bibliography{main}
+\bibliographystyle{iclr2027_conference}
+\newpage
+\appendix
+\raggedbottom
+\input{Sections/appendix}
+
+
+\end{document}

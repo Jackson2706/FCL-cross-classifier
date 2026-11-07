@@ -1,0 +1,33 @@
+\section{Additional Results Placeholders and Protocol Map}
+\label{app:additional_results_placeholders}
+
+Table~\ref{tab:protocol_map} maps each experiment protocol (Section~\ref{sec:experimental_setup}) to its placeholder table or figure (Sections~\ref{sec:experimental_results} and~\ref{sec:robustness_deployment}) and to the analysis it instantiates, so that a reviewer or future author can trace every placeholder back to a protocol.
+
+\begin{table}[ht]
+\centering
+\small
+\caption{Protocol-to-placeholder map for the experimental campaign.}
+\label{tab:protocol_map}
+\begin{tabular}{lll}
+\toprule
+\textbf{Protocol} & \textbf{Placeholder} & \textbf{Analysis} \\
+\midrule
+P1 & Table~\ref{tab:true_async_placeholder} & \ref{subsec:true_async_module} \\
+P2 & Table~\ref{tab:partial_participation_placeholder} & \ref{subsec:true_async_module} \\
+P3 & Table~\ref{tab:reliability_ablation_placeholder} & \ref{subsec:reliability_calibration_module} \\
+P4 & Figure~\ref{fig:calibration_diagnostics_placeholder} & \ref{subsec:reliability_calibration_module} \\
+P5 & Figure~\ref{fig:margin_distribution_placeholder} & \ref{subsec:boundary_diagnostics} \\
+P6 & Table~\ref{tab:fgsm_pgd_placeholder} & \ref{subsec:boundary_diagnostics} \\
+P7 & Figure~\ref{fig:prototype_drift_placeholder} & \ref{subsec:boundary_diagnostics} \\
+P8 & Table~\ref{tab:corrupted_bn_placeholder} & \ref{subsec:robustness_privacy_module} \\
+P9 & Table~\ref{tab:malicious_confidence_placeholder} & \ref{subsec:robustness_privacy_module} \\
+P10 & Table~\ref{tab:label_noise_placeholder} & \ref{subsec:robustness_privacy_module} \\
+P11 & Table~\ref{tab:privacy_risk_placeholder} & \ref{subsec:robustness_privacy_module} \\
+P12 & Table~\ref{tab:model_heterogeneity_placeholder} & \ref{subsec:model_heterogeneity_module} \\
+P13 & Figure~\ref{fig:comm_runtime_pareto_placeholder} & \ref{subsec:reproducibility_module} \\
+P14 & Table~\ref{tab:multi_seed_summary_placeholder} & \ref{subsec:reproducibility_module} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\TODO{appendix} once protocols are run, replace each corresponding placeholder in place; do not add new tables/figures without updating this map.

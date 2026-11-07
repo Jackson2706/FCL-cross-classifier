@@ -1,0 +1,35 @@
+\section{Theoretical Analysis}
+\label{sec:theoretical_analysis}
+
+\subsection{Generalization Results}
+We present the generalization analysis used to characterize synthetic replay under HFCL; full proofs are in Appendix~\ref{app:theory}.
+
+\begin{theorem}[Synthetic replay risk gap]
+\label{thm:syn-gen-gap}
+Let $\gH$ denote the hypothesis class induced by $\{f_\theta(\cdot)\}$. Let $\gD_{glob}$ denote the ideal data distribution over all clients and tasks, and $\widehat{\gD}_G$ the synthetic replay distribution induced by generator $G$. For any $\theta \in \gH$,
+\begin{equation}
+|\gR_{\gD_{glob}}(\theta) - \gR_{\widehat{\gD}_G}(\theta)| \le disc_\ell(\gD_{glob}, \widehat{\gD}_G),
+\end{equation}
+where $disc_\ell(P,Q) = \sup_{h \in \gH} |\gR_P(h) - \gR_Q(h)|$ and $\gR_\gD(\theta) = \mathbb{E}_{(x,y)\sim\gD}[\ell(f_\theta(x),y)]$.
+\end{theorem}
+
+\begin{lemma}[Drift-induced discrepancy decomposition]
+\label{lem:drift-disc}
+Let $\widehat{\gD}_G$ be the global synthetic distribution induced by the aggregated generator, and $\widehat{\gD}_{G|C_k}$ the client-conditioned synthetic distribution obtained by generating from $G$ restricted to client $k$'s class support $\gC_k$. Then
+\begin{multline}
+disc_\ell(\gD_{glob}, \widehat{\gD}_G) \le \frac{1}{K}\sum_{k=1}^K disc_\ell(\gD_{glob}, \widehat{\gD}_{G|C_k}) \\
++ \frac{1}{K}\sum_{k=1}^K disc_\ell(\widehat{\gD}_{G|C_k}, \widehat{\gD}_G).
+\end{multline}
+\end{lemma}
+
+The first term is the inherent mismatch between the global distribution and client-specific subsets; the second is the \emph{aggregation drift} between client-wise and global synthetic distributions. \fedrua's uncertainty-aware losses $\gL_{\mathtt{cls}}, \gL_{\mathtt{kd}}$ (Section~\ref{sec:proposed_method}) are designed to suppress the second term by downweighting high-disagreement regions. A quantitative bound relating $\gL_{\mathtt{kd}}$ to the aggregation-drift term, and a discussion of why this yields a tighter generalization bound than naive parameter averaging, are provided in Appendix~\ref{app:theory}.
+
+\subsection{Open Theoretical Directions}
+\label{subsec:theory_extensions}
+Two theoretical questions raised by the deployment-oriented protocols remain open and are stated here as planned directions rather than proofs:
+
+\textbf{Asynchronous aggregation drift.} Lemma~\ref{lem:drift-disc} bounds aggregation drift under a synchronized or staggered participation model, where the client set contributing to a given co-training round is well-defined. Under the true asynchronous formulation of Section~\ref{subsec:true_async_formulation}, the participating set $\gS_r$ and task clocks $\pi_k(r)$ vary per round, so the decomposition would need an additional term capturing drift induced by \emph{temporal lag} $\Delta_{ij}(r)$ between simultaneously-aggregated clients. We conjecture that this term is controlled by the same batch-normalization realism signal $\bndist$ already used in the reliability weight: $\bndist$ measures the distance between a synthetic sample's feature statistics and a client's stored batch-normalization moments, and a client that has advanced many tasks beyond its peers is, by definition, generating and reporting statistics drawn from a more recent, more divergent local distribution, which should be reflected as a larger $\bndist$ value under the existing definition without requiring a new signal. This argument is structural rather than proven; we do not claim to have established the bound in this draft.
+
+\textbf{Multi-signal reliability weighting.} The bound treats $w(\hat{x},y)$ as a single disagreement-based scalar. Section~\ref{subsec:reliability_calibration_module} defines a multi-signal weight $\Phi(u_1,\dots,u_m)$; whether an aggregation function $\Phi$ exists that provably tightens Lemma~\ref{lem:drift-disc} beyond the single-signal case, versus only improving empirical calibration, is left as an open question for the experimental protocols to inform (Section~\ref{sec:ablation_diagnostics}).
+
+\TODO{theory}: both directions should be revisited once the corresponding placeholder experiments (Section~\ref{sec:experimental_results}) provide empirical guidance on which terms dominate in practice.

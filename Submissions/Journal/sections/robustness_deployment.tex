@@ -1,0 +1,19 @@
+\section{Robustness and Deployment Analysis}
+\label{sec:robustness_deployment}
+
+This section collects the robustness, privacy-risk, and model-heterogeneity diagnostics used to assess \fedrua under practical deployment conditions. The server-side L2 divergence filter already mitigates corrupted classifier updates in the reported CIFAR-100 analysis (Appendix~\ref{app:robustness-filter}); the planned protocols below broaden that analysis to feature-level corruption, malicious confidence manipulation, client label noise, privacy-risk proxies, and heterogeneous client backbones.
+
+\textbf{Corrupted batch-normalization statistics.} Because $\gL_{\mathtt{bn}}$ and $\bndist$ rely on client-reported feature moments, Protocol P8 injects noise into a fraction of clients' batch-normalization statistics $(\mu_{k,l}, \sigma_{k,l})$ before server aggregation and measures both $A_{avg}$ degradation and feature-matching quality.
+\input{tables/placeholder_corrupted_bn}
+
+\textbf{Malicious high-confidence predictions.} Protocol P9 evaluates clients that report overconfident, incorrect predictions on synthetic samples to manipulate the reliability weight $w$. This directly probes whether reliability-aware distillation downweights synthetic supervision from unreliable client experts.
+\input{tables/placeholder_malicious_confidence}
+
+\textbf{Label noise.} Protocol P10 injects symmetric or asymmetric label noise into a fraction of clients' real training data and measures how that noise propagates into the shared generator and classifier.
+\input{tables/placeholder_label_noise}
+
+\textbf{Privacy-risk proxy.} Protocol P11 computes memorization scores and nearest-neighbor distances between synthetic replay samples and real training samples, per class and per task, to diagnose potential leakage from the shared generator. This proxy is not a certified privacy bound, and \fedrua does not claim formal differential privacy guarantees (Section~\ref{sec:limitations_ethics}).
+\input{tables/placeholder_privacy_risk}
+
+\textbf{Model heterogeneity.} Cross-silo deployments may include clients with different backbones. Because \fedrua's co-training operates on classifier outputs and batch-normalization statistics rather than raw parameter averaging, it is structurally compatible with heterogeneous client backbones; Protocol P12 evaluates whether distillation-based aggregation preserves accuracy and fairness across model types.
+\input{tables/placeholder_model_heterogeneity}

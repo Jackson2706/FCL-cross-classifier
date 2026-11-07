@@ -1,0 +1,28 @@
+
+\section{Related Works}
+\begin{table}[h]
+    \centering
+    \caption{Comparison of representative FCL and federated generative methods.}
+    \label{tab:related_comparison}
+    \resizebox{\textwidth}{!}{%
+        \begin{tabular}{lcccc}
+            \toprule
+            \textbf{Method} & \textbf{Generative} & \textbf{Server Aggregation} & \textbf{Handles Task Heterogeneity} & \textbf{Data Access} \\
+            \midrule
+            FedAvg~\cite{mcmahan2017communication} & \ding{53} & Parameter averaging & \ding{53} & Local data only \\
+            TARGET~\cite{zhang2023target} & \checkmark & Global class statistics & \ding{53} & Local data only \\
+            CAN~\cite{rong2025can} & \checkmark & Clients-as-navigators & \ding{53} & Local data only \\
+            AF-FCL~\cite{wuerkaixi2024accurate} & \ding{53} & Personalization & Partial & Local data only \\
+            FedTA~\cite{yu2025handling} & \ding{53} & Prototype alignment & Partial & Local data only \\
+            \textbf{\textsc{FedRUA} (ours)} & \checkmark & \textbf{Generator-classifier co-training} & \checkmark & Local data only \\
+            \bottomrule
+        \end{tabular}%
+    }
+\end{table}
+% Clear pointer to the appendix
+A detailed discussion of related works is provided in Appendix~\ref{app:detailed_related}. Unlike the existing approaches, \textsc{FedRUA} directly addresses the two core challenges of HFCL, which are \emph{sample reliability} and \emph{boundary preservation}.
+Motivated by the observation that synthetic samples often lie in high-disagreement regions of the client ensemble, we introduce an uncertainty-aware cross-client distillation loss that down-weights unreliable samples and reduces generator drift.
+To close the gap left by methods that only align data distributions without safeguarding decision boundaries, we augment the replay process with adversarial synthetic replay, which explicitly regularizes the classifier against worst-case boundary perturbations.
+Following the same FCL setting, \textsc{FedRUA} consolidates knowledge from spatially and temporally heterogeneous clients via server-side co-training, yet does so while maintaining formal generalization guarantees and without requiring client-side generator maintenance.
+This combination of reliability-aware replay and boundary-preserving fine-tuning yields state-of-the-art accuracy and substantially lower forgetting under heterogeneous conditions.
+% \ks{not recommended. Bring it to the main text.}

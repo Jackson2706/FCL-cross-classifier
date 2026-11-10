@@ -1,0 +1,6 @@
+{
+  "artifact_errors": [],
+  "failure_class": "transient",
+  "reason": "process exited 1",
+  "returncode": 1
+}

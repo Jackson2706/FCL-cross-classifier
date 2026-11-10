@@ -17,7 +17,7 @@ class BNFeatureHook:
         self.hook.remove()
 
 
-def bn_feature_distance(teacher_model, synthetic_images, per_sample=False):
+def bn_feature_distance(teacher_model, synthetic_images, per_sample=False, return_logits=False):
     """Compare synthetic BN features with a teacher's running statistics.
 
     The batch reduction exactly preserves the historical ``get_bn_loss``
@@ -28,7 +28,7 @@ def bn_feature_distance(teacher_model, synthetic_images, per_sample=False):
     layers = [m for m in teacher_model.modules() if isinstance(m, nn.BatchNorm2d)]
     hooks = [BNFeatureHook(layer) for layer in layers]
     try:
-        teacher_model(synthetic_images)
+        logits = teacher_model(synthetic_images)
         if per_sample:
             distance = synthetic_images.new_zeros(synthetic_images.shape[0])
         else:
@@ -54,7 +54,7 @@ def bn_feature_distance(teacher_model, synthetic_images, per_sample=False):
             # comparable across architectures, so its per-sample distance is a
             # mean per BN feature channel.
             distance = distance / sum(layer.num_features for layer in layers)
-        return distance
+        return (distance, logits) if return_logits else distance
     finally:
         for hook in hooks:
             hook.remove()

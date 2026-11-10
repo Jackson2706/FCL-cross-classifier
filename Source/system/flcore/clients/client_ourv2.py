@@ -90,13 +90,20 @@ class clientOursV2(Client):
         
         scaler = GradScaler()
         round_losses = []
+        reduction = str(getattr(self.args, "local_loss_reduction", "concat")).lower()
+        if reduction not in {"concat", "separate"}:
+            raise ValueError("local_loss_reduction must be concat or separate")
+        separate = reduction == "separate"
+        replay_weight = float(getattr(self.args, "local_replay_weight", 1.0))
         
         for epoch in range(self.local_epochs):
             
             # FIX: Added *_ to catch the 3rd variable (index) returned by ReplayDataset,
             # while still working perfectly if the original train_data only returns 2 variables.
-            for x, y, *_ in augmented_loader:
+            for x, y, *rest in augmented_loader:
                 
+                if x.size(0) < 2:
+                    continue  # train-mode BN at 1x1 spatial (ResNet layer4) rejects batch size 1
                 x, y = x.to(self.device, non_blocking=True), y.to(self.device, non_blocking=True)
                 
                 # Reset gradient TRƯỚC khi forward
@@ -104,7 +111,16 @@ class clientOursV2(Client):
                 
                 with autocast():
                     outputs = self.model(x)
-                    loss = self.loss(outputs, y)
+                    if separate and rest:
+                        # Eq. local-loss: mean real CE + lambda_rep * mean replay CE.
+                        synthetic = rest[0].to(self.device) < 0
+                        loss = outputs.new_zeros(())
+                        if (~synthetic).any():
+                            loss = loss + self.loss(outputs[~synthetic], y[~synthetic])
+                        if synthetic.any():
+                            loss = loss + replay_weight * self.loss(outputs[synthetic], y[synthetic])
+                    else:
+                        loss = self.loss(outputs, y)
                 round_losses.append(float(loss.detach()))
                 
                 # Backward & Step với GradScaler
@@ -116,22 +132,31 @@ class clientOursV2(Client):
             if hasattr(self, 'learning_rate_scheduler') and self.learning_rate_scheduler:
                 self.learning_rate_scheduler.step()
         
-        # Giải phóng VRAM
+        # Giải phóng VRAM (grads are re-zeroed before every use, so freeing them is exact).
+        self.optimizer.zero_grad(set_to_none=True)
         torch.cuda.empty_cache()
 
         self.train_time_cost['num_rounds'] += 1
         self.train_time_cost['total_cost'] += time.time() - start_time
         self.last_train_loss = statistics.mean(round_losses) if round_losses else None
 
+    def _loader(self, dataset):
+        # local_num_workers > 0 moves the per-sample PIL transforms to worker
+        # processes (same transforms; augmentation RNG then comes from worker seeds).
+        workers = int(getattr(self.args, "local_num_workers", 0))
+        return DataLoader(dataset, batch_size=self.batch_size, shuffle=True,
+                          num_workers=workers, persistent_workers=workers > 0)
+
     def create_augmented_dataset(self, train_data):
-        if self.generator is None or self.current_task == 0:
-            return DataLoader(train_data, batch_size=self.batch_size, shuffle=True)
+        if (self.generator is None or self.current_task == 0
+                or not getattr(self.args, "local_replay", True)):
+            return self._loader(train_data)
 
         # Replay classes from previous tasks
         print(f"Client {self.id}: Augmenting data with synthetic samples for missing classes.")
         missing_classes = list(set(self.classes_so_far) - self.real_classes)
         if not missing_classes:
-            return DataLoader(train_data, batch_size=self.batch_size, shuffle=True)
+            return self._loader(train_data)
 
         ratio_cfg = getattr(self.args, "replay_real_synth_ratio", None)
         if ratio_cfg is None:
@@ -152,4 +177,4 @@ class clientOursV2(Client):
         syn_imgs = torch.cat(all_syn_imgs, dim=0)
         syn_lbls = torch.cat(all_syn_labels, dim=0)
         
-        return DataLoader(ReplayDataset(train_data, syn_imgs, syn_lbls), batch_size=self.batch_size, shuffle=True)
+        return self._loader(ReplayDataset(train_data, syn_imgs, syn_lbls))

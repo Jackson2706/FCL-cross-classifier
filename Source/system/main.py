@@ -56,6 +56,7 @@ def run(args):
         data_utils.set_cifar_data_mode(
             getattr(args, "cifar_data_mode", "legacy_full_raw"),
             getattr(args, "num_clients", None),
+            getattr(args, "partition_path", None),
         )
 
     time_list = []
@@ -354,7 +355,8 @@ if __name__ == "__main__":
 
     args = Namespace(**cfdct)
 
-    os.environ["CUDA_VISIBLE_DEVICES"] = args.device_id
+    # An explicit CUDA_VISIBLE_DEVICES from the launcher wins over the YAML device_id.
+    os.environ.setdefault("CUDA_VISIBLE_DEVICES", str(args.device_id))
 
     if args.device == "cuda" and not torch.cuda.is_available():
         print("\ncuda is not avaiable.\n")

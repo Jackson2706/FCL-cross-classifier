@@ -1,0 +1,81 @@
+WARNING: dirty tracked experiment files: M scripts/run_rebuttal_experiments.py |  M system/flcore/clients/client_ourv2.py |  M system/flcore/clients/clientbase.py |  M system/flcore/reliability/signals.py |  M system/flcore/servers/server_ourv2.py |  M system/flcore/servers/serverbase.py |  M system/main.py |  M system/utils/data_utils.py
+Planned runs: 14
+COMPLETED core-iid__full-reference__seed_1__98212cb316
+COMPLETED core-iid__uniform-all-reliability__seed_1__c364c5dc60
+COMPLETED core-iid__uniform-multi-only__seed_1__db81c0a2fd
+COMPLETED core-iid__singleton-neutral__seed_1__9c6ea6def3
+COMPLETED core-iid__gate-always-open__seed_1__98eb0950c5
+COMPLETED core-iid__gate-always-closed__seed_1__e88f596d9b
+COMPLETED core-iid__random-predictive-teachers__seed_1__e95d4a45c8
+COMPLETED core-dir01__full-reference__seed_1__d6b148d41e
+COMPLETED core-dir01__uniform-all-reliability__seed_1__3e9aac9f31
+COMPLETED core-dir01__uniform-multi-only__seed_1__5648eddef2
+COMPLETED core-dir01__singleton-neutral__seed_1__e6fd28dd36
+COMPLETED core-dir01__gate-always-open__seed_1__ceb821582c
+COMPLETED core-dir01__gate-always-closed__seed_1__af051876dc
+COMPLETED core-dir01__random-predictive-teachers__seed_1__59567ce00e
+WARNING: dirty tracked experiment files: M scripts/run_rebuttal_experiments.py |  M system/flcore/clients/client_ourv2.py |  M system/flcore/clients/clientbase.py |  M system/flcore/reliability/signals.py |  M system/flcore/servers/server_ourv2.py |  M system/flcore/servers/serverbase.py |  M system/main.py |  M system/utils/data_utils.py
+Planned runs: 14
+COMPLETED core-iid__full-reference__seed_3__5251d372e9
+COMPLETED core-iid__uniform-all-reliability__seed_3__b800e00405
+COMPLETED core-iid__uniform-multi-only__seed_3__1b79c325ce
+COMPLETED core-iid__singleton-neutral__seed_3__362f5de5f3
+COMPLETED core-iid__gate-always-open__seed_3__3bc62e807a
+COMPLETED core-iid__gate-always-closed__seed_3__bd43d206a9
+COMPLETED core-iid__random-predictive-teachers__seed_3__e5aa676eb9
+COMPLETED core-dir01__full-reference__seed_3__89ed1fb6a2
+COMPLETED core-dir01__uniform-all-reliability__seed_3__e9e19a7ad4
+COMPLETED core-dir01__uniform-multi-only__seed_3__aa801c508d
+COMPLETED core-dir01__singleton-neutral__seed_3__dcc798790c
+COMPLETED core-dir01__gate-always-open__seed_3__553e5a75a3
+COMPLETED core-dir01__gate-always-closed__seed_3__1cea82a5c5
+COMPLETED core-dir01__random-predictive-teachers__seed_3__35fe90e1e3
+WARNING: dirty tracked experiment files: M scripts/run_rebuttal_experiments.py |  M system/flcore/clients/client_ourv2.py |  M system/flcore/clients/clientbase.py |  M system/flcore/reliability/signals.py |  M system/flcore/servers/server_ourv2.py |  M system/flcore/servers/serverbase.py |  M system/main.py |  M system/utils/data_utils.py
+Planned runs: 7
+COMPLETED core-dir01__full-reference__seed_4__c73a4c110e
+COMPLETED core-dir01__uniform-all-reliability__seed_4__c444e311e9
+COMPLETED core-dir01__uniform-multi-only__seed_4__422b7812c2
+COMPLETED core-dir01__singleton-neutral__seed_4__05cce5a145
+COMPLETED core-dir01__gate-always-open__seed_4__8ea04370f4
+COMPLETED core-dir01__gate-always-closed__seed_4__793db73651
+COMPLETED core-dir01__random-predictive-teachers__seed_4__a2be012c9c
+WARNING: dirty tracked experiment files: M scripts/run_rebuttal_experiments.py |  M system/flcore/clients/client_ourv2.py |  M system/flcore/clients/clientbase.py |  M system/flcore/reliability/signals.py |  M system/flcore/servers/server_ourv2.py |  M system/flcore/servers/serverbase.py |  M system/main.py |  M system/utils/data_utils.py
+Planned runs: 15
+COMPLETED p3-iid__mean-weight-matched__seed_0__ba44da4d6b
+WARNING: removing stale runner lock for dead PID 1478389: /workspace/FCL-cross-classifier/Source/outputs/iclr2027_runs/w2/.runner.lock
+WARNING: dirty tracked experiment files: M scripts/run_rebuttal_experiments.py |  M system/flcore/clients/client_ourv2.py |  M system/flcore/clients/clientbase.py |  M system/flcore/reliability/signals.py |  M system/flcore/servers/server_ourv2.py |  M system/flcore/servers/serverbase.py |  M system/main.py |  M system/utils/data_utils.py
+Planned runs: 15
+SKIP completed p3-iid__mean-weight-matched__seed_0__ba44da4d6b
+COMPLETED p3-iid__mean-weight-matched__seed_1__aa059c101e
+COMPLETED p3-iid__mean-weight-matched__seed_2__555793cdee
+COMPLETED p3-iid__mean-weight-matched__seed_3__67483cc2d5
+COMPLETED p3-iid__mean-weight-matched__seed_4__3f9f282b32
+WARNING: low free disk space: 14.8 GiB (15 GiB recommended)
+COMPLETED p3-iid__admission-matched-random-gate__seed_0__50b07a6241
+WARNING: low free disk space: 14.8 GiB (15 GiB recommended)
+WARNING: low free disk space: 14.7 GiB (15 GiB recommended)
+COMPLETED p3-iid__admission-matched-random-gate__seed_1__7f9e1652d3
+WARNING: low free disk space: 14.7 GiB (15 GiB recommended)
+WARNING: low free disk space: 14.6 GiB (15 GiB recommended)
+COMPLETED p3-iid__admission-matched-random-gate__seed_2__8ae004478e
+WARNING: low free disk space: 14.6 GiB (15 GiB recommended)
+WARNING: low free disk space: 14.5 GiB (15 GiB recommended)
+COMPLETED p3-iid__admission-matched-random-gate__seed_3__0fd54d1583
+WARNING: low free disk space: 14.5 GiB (15 GiB recommended)
+WARNING: low free disk space: 14.3 GiB (15 GiB recommended)
+COMPLETED p3-iid__admission-matched-random-gate__seed_4__8358f8abf7
+WARNING: low free disk space: 14.3 GiB (15 GiB recommended)
+WARNING: low free disk space: 14.1 GiB (15 GiB recommended)
+COMPLETED p3-iid__gated-extra-clean__seed_0__89eeb77f01
+WARNING: low free disk space: 14.1 GiB (15 GiB recommended)
+WARNING: low free disk space: 14.0 GiB (15 GiB recommended)
+COMPLETED p3-iid__gated-extra-clean__seed_1__49b2227895
+WARNING: low free disk space: 14.0 GiB (15 GiB recommended)
+WARNING: low free disk space: 13.9 GiB (15 GiB recommended)
+COMPLETED p3-iid__gated-extra-clean__seed_2__a2bff35dfe
+WARNING: low free disk space: 13.9 GiB (15 GiB recommended)
+WARNING: low free disk space: 13.8 GiB (15 GiB recommended)
+COMPLETED p3-iid__gated-extra-clean__seed_3__2f4db25414
+WARNING: low free disk space: 13.8 GiB (15 GiB recommended)
+WARNING: low free disk space: 13.1 GiB (15 GiB recommended)
+COMPLETED p3-iid__gated-extra-clean__seed_4__304ae621c8

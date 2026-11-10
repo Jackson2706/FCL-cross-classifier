@@ -1,0 +1,30 @@
+M scripts/run_rebuttal_experiments.py
+ M system/flcore/clients/client_ourv2.py
+ M system/flcore/clients/clientbase.py
+ M system/flcore/reliability/signals.py
+ M system/flcore/servers/server_ourv2.py
+ M system/flcore/servers/serverbase.py
+ M system/main.py
+ M system/utils/data_utils.py
+?? configs/fedrua_corrected_v1.yaml
+?? configs/iclr2027_core.yaml
+?? configs/iclr2027_pilot.yaml
+?? outputs/iclr2027/
+?? outputs/iclr2027_pilot/
+?? outputs/iclr2027_pilot_runs/
+?? outputs/iclr2027_pilot_runs2/
+?? outputs/iclr2027_runs/
+?? scripts/iclr2027_queue.sh
+?? scripts/make_fcl_protocol.py
+?? scripts/prepare_cifar100_classes.py
+?? scripts/profile_components.py
+?? scripts/report_iclr2027.py
+?? system/flcore/servers/fedrua_paper_v1.py
+?? tests/_paper_v1_loop_reference.py
+?? tests/test_classifier_optimizer_binding.py
+?? tests/test_fedrua_paper_v1.py
+?? tests/test_metric_definitions_known_trajectory.py
+?? tests/test_paper_v1_vectorized_equivalence.py
+?? ../Submissions/ICLR'27/Review_ICRL2027.md
+?? ../rebuttal/
+?? ../tools/

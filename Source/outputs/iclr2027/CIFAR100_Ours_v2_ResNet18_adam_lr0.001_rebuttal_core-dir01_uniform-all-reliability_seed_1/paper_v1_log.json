@@ -1,0 +1,655 @@
+[
+  {
+    "batch": 79,
+    "boundary": 0,
+    "eligibility": {
+      "mean_eligible": 2.2658227848101267,
+      "multi": 55,
+      "seen": 79,
+      "singleton": 24,
+      "usable": 79,
+      "zero": 0
+    },
+    "first_step": {
+      "cls": 5.068569660186768,
+      "finite": true,
+      "grad_norm": 177.6243133544922,
+      "kd": 3.7574007511138916,
+      "loss": 67.03594970703125,
+      "stat": 582.0997924804688,
+      "step": 0,
+      "weights": {
+        "multi": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "n": 55,
+          "q10": 1.0,
+          "q50": 1.0,
+          "q90": 1.0
+        },
+        "singleton": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "n": 24,
+          "q10": 1.0,
+          "q50": 1.0,
+          "q90": 1.0
+        }
+      }
+    },
+    "last_step": {
+      "cls": 1.6181086301803589,
+      "finite": true,
+      "grad_norm": 154.19808959960938,
+      "kd": 3.193459987640381,
+      "loss": 21.768409729003906,
+      "stat": 169.5684051513672,
+      "step": 499,
+      "weights": {
+        "multi": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "n": 55,
+          "q10": 1.0,
+          "q50": 1.0,
+          "q90": 1.0
+        },
+        "singleton": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "n": 24,
+          "q10": 1.0,
+          "q50": 1.0,
+          "q90": 1.0
+        }
+      }
+    },
+    "random_teacher_changed_classes": 0,
+    "random_teacher_mean_overlap": null,
+    "resources": {
+      "peak_allocated_mib": 5130.2021484375,
+      "peak_reserved_mib": 5304.0,
+      "seconds": 466.81963633792475
+    },
+    "stage": "generator",
+    "steps": 500
+  },
+  {
+    "batches": 129,
+    "boundary": 0,
+    "classifier_update_l2": 3.3655642130652517,
+    "epochs": 10,
+    "first_epoch": {
+      "epoch": 0,
+      "mean_loss": 3.9906955084135367,
+      "weighted_adv_mass": 32143.276824951172
+    },
+    "gate": {
+      "admission_rate": 0.5793573515092503,
+      "admitted_samples": 9168,
+      "admitted_subbatches": 595,
+      "calibration_batch": 0,
+      "calibration_dbar": [
+        499.1295166015625,
+        392.837646484375,
+        451.89923095703125,
+        574.624267578125,
+        480.78997802734375,
+        418.003173828125,
+        606.4776000976562,
+        452.126953125
+      ],
+      "control": "calibrated",
+      "tau": 518.0032043457031,
+      "total_subbatches": 1027
+    },
+    "last_epoch": {
+      "epoch": 9,
+      "mean_loss": 0.01688426945632858,
+      "weighted_adv_mass": 384.756998996716
+    },
+    "optimizer_steps": 1290,
+    "resources": {
+      "peak_allocated_mib": 7166.80908203125,
+      "peak_reserved_mib": 7564.0,
+      "seconds": 134.39291719696485
+    },
+    "samples": 15800,
+    "skipped_nonfinite": 0,
+    "stage": "classifier",
+    "subbatch_size": 16,
+    "weighted_clean_mass_per_epoch": 15800.0,
+    "weights": {
+      "multi": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "n": 11000,
+        "q10": 1.0,
+        "q50": 1.0,
+        "q90": 1.0
+      },
+      "singleton": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "n": 4800,
+        "q10": 1.0,
+        "q50": 1.0,
+        "q90": 1.0
+      }
+    }
+  },
+  {
+    "batch": 99,
+    "boundary": 1,
+    "eligibility": {
+      "mean_eligible": 3.595959595959596,
+      "multi": 94,
+      "seen": 99,
+      "singleton": 5,
+      "usable": 99,
+      "zero": 0
+    },
+    "first_step": {
+      "cls": 2.023717164993286,
+      "finite": true,
+      "grad_norm": 114.06661224365234,
+      "kd": 2.9142961502075195,
+      "loss": 38.96521759033203,
+      "stat": 340.2720642089844,
+      "step": 0,
+      "weights": {
+        "multi": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "n": 94,
+          "q10": 1.0,
+          "q50": 1.0,
+          "q90": 1.0
+        },
+        "singleton": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "n": 5,
+          "q10": 1.0,
+          "q50": 1.0,
+          "q90": 1.0
+        }
+      }
+    },
+    "last_step": {
+      "cls": 0.7765581011772156,
+      "finite": true,
+      "grad_norm": 35.78361892700195,
+      "kd": 2.4085121154785156,
+      "loss": 21.23410987854004,
+      "stat": 180.4904022216797,
+      "step": 499,
+      "weights": {
+        "multi": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "n": 94,
+          "q10": 1.0,
+          "q50": 1.0,
+          "q90": 1.0
+        },
+        "singleton": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "n": 5,
+          "q10": 1.0,
+          "q50": 1.0,
+          "q90": 1.0
+        }
+      }
+    },
+    "random_teacher_changed_classes": 0,
+    "random_teacher_mean_overlap": null,
+    "resources": {
+      "peak_allocated_mib": 7250.2626953125,
+      "peak_reserved_mib": 7404.0,
+      "seconds": 414.83798113814555
+    },
+    "stage": "generator",
+    "steps": 500
+  },
+  {
+    "batches": 161,
+    "boundary": 1,
+    "classifier_update_l2": 2.6195988358938074,
+    "epochs": 10,
+    "first_epoch": {
+      "epoch": 0,
+      "mean_loss": 1.420964875993151,
+      "weighted_adv_mass": 23042.160039901733
+    },
+    "gate": {
+      "admission_rate": 0.7148407148407149,
+      "admitted_samples": 14160,
+      "admitted_subbatches": 920,
+      "calibration_batch": 0,
+      "calibration_dbar": [
+        640.68896484375,
+        782.3388671875,
+        850.3323364257812,
+        720.4208374023438,
+        1092.0103759765625,
+        568.2835083007812,
+        658.3165893554688,
+        627.4015502929688
+      ],
+      "control": "calibrated",
+      "tau": 799.3372344970703,
+      "total_subbatches": 1287
+    },
+    "last_epoch": {
+      "epoch": 9,
+      "mean_loss": 0.003029219286302278,
+      "weighted_adv_mass": 103.81402876973152
+    },
+    "optimizer_steps": 1610,
+    "resources": {
+      "peak_allocated_mib": 8234.4814453125,
+      "peak_reserved_mib": 8844.0,
+      "seconds": 188.4098774860613
+    },
+    "samples": 19800,
+    "skipped_nonfinite": 0,
+    "stage": "classifier",
+    "subbatch_size": 16,
+    "weighted_clean_mass_per_epoch": 19800.0,
+    "weights": {
+      "multi": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "n": 18800,
+        "q10": 1.0,
+        "q50": 1.0,
+        "q90": 1.0
+      },
+      "singleton": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "n": 1000,
+        "q10": 1.0,
+        "q50": 1.0,
+        "q90": 1.0
+      }
+    }
+  },
+  {
+    "batch": 100,
+    "boundary": 2,
+    "eligibility": {
+      "mean_eligible": 5.34,
+      "multi": 100,
+      "seen": 100,
+      "singleton": 0,
+      "usable": 100,
+      "zero": 0
+    },
+    "first_step": {
+      "cls": 0.794042706489563,
+      "finite": true,
+      "grad_norm": 105.39009857177734,
+      "kd": 1.2355769872665405,
+      "loss": 29.70186996459961,
+      "stat": 276.7225036621094,
+      "step": 0,
+      "weights": {
+        "multi": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "n": 100,
+          "q10": 1.0,
+          "q50": 1.0,
+          "q90": 1.0
+        },
+        "singleton": null
+      }
+    },
+    "last_step": {
+      "cls": 0.29931387305259705,
+      "finite": true,
+      "grad_norm": 46.66279220581055,
+      "kd": 0.9515548348426819,
+      "loss": 15.943460464477539,
+      "stat": 146.92591857910156,
+      "step": 499,
+      "weights": {
+        "multi": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "n": 100,
+          "q10": 1.0,
+          "q50": 1.0,
+          "q90": 1.0
+        },
+        "singleton": null
+      }
+    },
+    "random_teacher_changed_classes": 0,
+    "random_teacher_mean_overlap": null,
+    "resources": {
+      "peak_allocated_mib": 7262.6650390625,
+      "peak_reserved_mib": 7428.0,
+      "seconds": 380.4402018249966
+    },
+    "stage": "generator",
+    "steps": 500
+  },
+  {
+    "batches": 163,
+    "boundary": 2,
+    "classifier_update_l2": 1.6801088141278882,
+    "epochs": 10,
+    "first_epoch": {
+      "epoch": 0,
+      "mean_loss": 0.41520542297169477,
+      "weighted_adv_mass": 9534.635040521622
+    },
+    "gate": {
+      "admission_rate": 0.8669230769230769,
+      "admitted_samples": 17336,
+      "admitted_subbatches": 1127,
+      "calibration_batch": 0,
+      "calibration_dbar": [
+        1411.2607421875,
+        1131.4405517578125,
+        705.781494140625,
+        707.7271118164062,
+        766.1961669921875,
+        1002.8238525390625,
+        997.1273193359375,
+        808.0886840820312
+      ],
+      "control": "calibrated",
+      "tau": 1034.97802734375,
+      "total_subbatches": 1300
+    },
+    "last_epoch": {
+      "epoch": 9,
+      "mean_loss": 0.0026710925397371724,
+      "weighted_adv_mass": 97.74773989617825
+    },
+    "optimizer_steps": 1630,
+    "resources": {
+      "peak_allocated_mib": 8240.7109375,
+      "peak_reserved_mib": 8848.0,
+      "seconds": 213.6785271980334
+    },
+    "samples": 20000,
+    "skipped_nonfinite": 0,
+    "stage": "classifier",
+    "subbatch_size": 16,
+    "weighted_clean_mass_per_epoch": 20000.0,
+    "weights": {
+      "multi": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "n": 20000,
+        "q10": 1.0,
+        "q50": 1.0,
+        "q90": 1.0
+      },
+      "singleton": null
+    }
+  },
+  {
+    "batch": 100,
+    "boundary": 3,
+    "eligibility": {
+      "mean_eligible": 7.03,
+      "multi": 100,
+      "seen": 100,
+      "singleton": 0,
+      "usable": 100,
+      "zero": 0
+    },
+    "first_step": {
+      "cls": 0.23596662282943726,
+      "finite": true,
+      "grad_norm": 105.5958023071289,
+      "kd": 0.5542211532592773,
+      "loss": 33.0965690612793,
+      "stat": 323.0638122558594,
+      "step": 0,
+      "weights": {
+        "multi": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "n": 100,
+          "q10": 1.0,
+          "q50": 1.0,
+          "q90": 1.0
+        },
+        "singleton": null
+      }
+    },
+    "last_step": {
+      "cls": 0.12702487409114838,
+      "finite": true,
+      "grad_norm": 25.68674659729004,
+      "kd": 0.40555286407470703,
+      "loss": 16.042083740234375,
+      "stat": 155.09506225585938,
+      "step": 499,
+      "weights": {
+        "multi": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "n": 100,
+          "q10": 1.0,
+          "q50": 1.0,
+          "q90": 1.0
+        },
+        "singleton": null
+      }
+    },
+    "random_teacher_changed_classes": 0,
+    "random_teacher_mean_overlap": null,
+    "resources": {
+      "peak_allocated_mib": 7262.6650390625,
+      "peak_reserved_mib": 7428.0,
+      "seconds": 360.27449645497836
+    },
+    "stage": "generator",
+    "steps": 500
+  },
+  {
+    "batches": 163,
+    "boundary": 3,
+    "classifier_update_l2": 1.1563916123493905,
+    "epochs": 10,
+    "first_epoch": {
+      "epoch": 0,
+      "mean_loss": 0.1707023745916921,
+      "weighted_adv_mass": 5621.403302192688
+    },
+    "gate": {
+      "admission_rate": 0.9184615384615384,
+      "admitted_samples": 18376,
+      "admitted_subbatches": 1194,
+      "calibration_batch": 0,
+      "calibration_dbar": [
+        1177.1353759765625,
+        1226.904541015625,
+        909.6552734375,
+        850.5667114257812,
+        944.9703979492188,
+        1763.4888916015625,
+        932.955078125,
+        957.9957885742188
+      ],
+      "control": "calibrated",
+      "tau": 1189.5776672363281,
+      "total_subbatches": 1300
+    },
+    "last_epoch": {
+      "epoch": 9,
+      "mean_loss": 0.0021831524737630655,
+      "weighted_adv_mass": 82.01107420027256
+    },
+    "optimizer_steps": 1630,
+    "resources": {
+      "peak_allocated_mib": 8240.72314453125,
+      "peak_reserved_mib": 8888.0,
+      "seconds": 218.02149017807096
+    },
+    "samples": 20000,
+    "skipped_nonfinite": 0,
+    "stage": "classifier",
+    "subbatch_size": 16,
+    "weighted_clean_mass_per_epoch": 20000.0,
+    "weights": {
+      "multi": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "n": 20000,
+        "q10": 1.0,
+        "q50": 1.0,
+        "q90": 1.0
+      },
+      "singleton": null
+    }
+  },
+  {
+    "batch": 100,
+    "boundary": 4,
+    "eligibility": {
+      "mean_eligible": 8.91,
+      "multi": 100,
+      "seen": 100,
+      "singleton": 0,
+      "usable": 100,
+      "zero": 0
+    },
+    "first_step": {
+      "cls": 0.1315605491399765,
+      "finite": true,
+      "grad_norm": 117.3594741821289,
+      "kd": 0.40139326453208923,
+      "loss": 33.412078857421875,
+      "stat": 328.7912292480469,
+      "step": 0,
+      "weights": {
+        "multi": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "n": 100,
+          "q10": 1.0,
+          "q50": 1.0,
+          "q90": 1.0
+        },
+        "singleton": null
+      }
+    },
+    "last_step": {
+      "cls": 0.12965518236160278,
+      "finite": true,
+      "grad_norm": 35.42955780029297,
+      "kd": 0.28808221220970154,
+      "loss": 16.168609619140625,
+      "stat": 157.5087127685547,
+      "step": 499,
+      "weights": {
+        "multi": {
+          "max": 1.0,
+          "mean": 1.0,
+          "min": 1.0,
+          "n": 100,
+          "q10": 1.0,
+          "q50": 1.0,
+          "q90": 1.0
+        },
+        "singleton": null
+      }
+    },
+    "random_teacher_changed_classes": 0,
+    "random_teacher_mean_overlap": null,
+    "resources": {
+      "peak_allocated_mib": 7262.6650390625,
+      "peak_reserved_mib": 7428.0,
+      "seconds": 393.168810444884
+    },
+    "stage": "generator",
+    "steps": 500
+  },
+  {
+    "batches": 163,
+    "boundary": 4,
+    "classifier_update_l2": 0.8509332064983806,
+    "epochs": 10,
+    "first_epoch": {
+      "epoch": 0,
+      "mean_loss": 0.0874521654539176,
+      "weighted_adv_mass": 3298.272213101387
+    },
+    "gate": {
+      "admission_rate": 0.9,
+      "admitted_samples": 18000,
+      "admitted_subbatches": 1170,
+      "calibration_batch": 0,
+      "calibration_dbar": [
+        1708.3309326171875,
+        1199.7830810546875,
+        1189.5830078125,
+        1924.61328125,
+        1196.38818359375,
+        1216.6236572265625,
+        1133.146728515625,
+        1145.049560546875
+      ],
+      "control": "calibrated",
+      "tau": 1339.5504760742188,
+      "total_subbatches": 1300
+    },
+    "last_epoch": {
+      "epoch": 9,
+      "mean_loss": 0.00160427244724363,
+      "weighted_adv_mass": 61.8546239733696
+    },
+    "optimizer_steps": 1630,
+    "resources": {
+      "peak_allocated_mib": 8240.72314453125,
+      "peak_reserved_mib": 8888.0,
+      "seconds": 179.74209508299828
+    },
+    "samples": 20000,
+    "skipped_nonfinite": 0,
+    "stage": "classifier",
+    "subbatch_size": 16,
+    "weighted_clean_mass_per_epoch": 20000.0,
+    "weights": {
+      "multi": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "n": 20000,
+        "q10": 1.0,
+        "q50": 1.0,
+        "q90": 1.0
+      },
+      "singleton": null
+    }
+  }
+]

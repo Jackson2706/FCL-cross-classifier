@@ -1,3 +1,4 @@
+import functools
 import gc
 import os
 import pickle
@@ -16,6 +17,7 @@ DEFAULT_CIFAR100_CLASS_ORDER_PATH = (
 _CIFAR100_CLASS_ORDER_PATH_OVERRIDE = None
 _CIFAR_DATA_MODE = 'legacy_full_raw'
 _CIFAR_NUM_CLIENTS = None
+_CIFAR_TRAIN_ASSIGN = None
 
 
 def set_cifar100_class_order_path(path):
@@ -24,7 +26,7 @@ def set_cifar100_class_order_path(path):
     _CIFAR100_CLASS_ORDER_PATH_OVERRIDE = path
 
 
-def set_cifar_data_mode(mode='legacy_full_raw', num_clients=None):
+def set_cifar_data_mode(mode='legacy_full_raw', num_clients=None, partition_path=None):
     """Select the explicit CIFAR sampling/preprocessing contract.
 
     ``legacy_full_raw`` reproduces the historical loader.  It gives every
@@ -35,13 +37,22 @@ def set_cifar_data_mode(mode='legacy_full_raw', num_clients=None):
     old artifacts.
     """
 
-    global _CIFAR_DATA_MODE, _CIFAR_NUM_CLIENTS
+    global _CIFAR_DATA_MODE, _CIFAR_NUM_CLIENTS, _CIFAR_TRAIN_ASSIGN
     mode = str(mode).lower()
-    if mode not in {'legacy_full_raw', 'disjoint_normalized'}:
+    if mode not in {'legacy_full_raw', 'disjoint_normalized', 'partitioned_normalized'}:
         raise ValueError(
-            'cifar_data_mode must be legacy_full_raw or disjoint_normalized'
+            'cifar_data_mode must be legacy_full_raw, disjoint_normalized or '
+            'partitioned_normalized'
         )
-    if mode == 'disjoint_normalized':
+    # partitioned_normalized: training images come from a saved
+    # train_assign.npy (scripts/make_fcl_protocol.py); test shards and
+    # transforms are those of disjoint_normalized.
+    _CIFAR_TRAIN_ASSIGN = None
+    if mode == 'partitioned_normalized':
+        if not partition_path:
+            raise ValueError('partition_path is required for partitioned_normalized')
+        _CIFAR_TRAIN_ASSIGN = np.load(partition_path)
+    if mode in {'disjoint_normalized', 'partitioned_normalized'}:
         if num_clients is None or int(num_clients) <= 0:
             raise ValueError(
                 'positive num_clients is required for disjoint_normalized mode'
@@ -50,6 +61,14 @@ def set_cifar_data_mode(mode='legacy_full_raw', num_clients=None):
     else:
         _CIFAR_NUM_CLIENTS = None
     _CIFAR_DATA_MODE = mode
+
+
+@functools.lru_cache(maxsize=None)
+def _class_array(path):
+    """Immutable per-class image file, loaded once per process (same bytes as np.load)."""
+    array = np.load(path)
+    array.flags.writeable = False
+    return array
 
 
 def _load_disjoint_class_shards(
@@ -66,14 +85,18 @@ def _load_disjoint_class_shards(
     xs, ys = [], []
     shard_id = int(client_index) % int(num_clients)
     for class_id in classes:
-        data = np.load(os.path.join(datadir, f'{int(class_id)}.npy'))
+        data = _class_array(os.path.join(datadir, f'{int(class_id)}.npy'))
         if train:
             pool = data[:train_images_per_class]
         else:
             start = train_images_per_class
             pool = data[start:start + test_images_per_class]
-        index_shards = np.array_split(np.arange(len(pool)), int(num_clients))
-        indices = index_shards[shard_id]
+        if train and _CIFAR_TRAIN_ASSIGN is not None:
+            indices = np.flatnonzero(_CIFAR_TRAIN_ASSIGN[int(class_id)] == shard_id)
+            if len(indices) == 0:
+                continue  # Dirichlet allocations may give a client no images of a class.
+        else:
+            indices = np.array_split(np.arange(len(pool)), int(num_clients))[shard_id]
         if len(indices) == 0:
             raise ValueError(
                 f'empty class shard for class {class_id}, client {client_index}; '
@@ -81,6 +104,8 @@ def _load_disjoint_class_shards(
             )
         xs.append(pool[indices])
         ys.append(np.full(len(indices), int(class_id), dtype=np.int64))
+    if not xs:
+        return torch.zeros((0, 3, 32, 32)), torch.zeros(0, dtype=torch.long)
     return torch.tensor(np.concatenate(xs)), torch.from_numpy(np.concatenate(ys))
 
 
@@ -187,7 +212,7 @@ def read_client_data_FCL_cifar100(
     target_classes = client_class_order[start_idx:end_idx]
 
     # 4. Load the actual data using the explicitly selected evidence protocol.
-    if _CIFAR_DATA_MODE == 'disjoint_normalized':
+    if _CIFAR_DATA_MODE in {'disjoint_normalized', 'partitioned_normalized'}:
         x, y = _load_disjoint_class_shards(
             datadir,
             target_classes,
@@ -209,7 +234,7 @@ def read_client_data_FCL_cifar100(
     x = x.type(torch.FloatTensor)
     y = torch.Tensor(y.type(torch.long))
     transform = None
-    if _CIFAR_DATA_MODE == 'disjoint_normalized':
+    if _CIFAR_DATA_MODE in {'disjoint_normalized', 'partitioned_normalized'}:
         transform = cifar100_train_transform if train else cifar100_test_transform
     data = Transform_dataset(x, y, transform=transform)
 
@@ -231,7 +256,7 @@ def read_client_data_FCL_cifar10(index, task = 0, classes_per_task = 2, count_la
     class_order = class_order[index]
 
     target_classes = class_order[task*classes_per_task:(task+1)*classes_per_task]
-    if _CIFAR_DATA_MODE == 'disjoint_normalized':
+    if _CIFAR_DATA_MODE in {'disjoint_normalized', 'partitioned_normalized'}:
         x, y = _load_disjoint_class_shards(
             datadir, target_classes, index, _CIFAR_NUM_CLIENTS,
             5000, 1000, train,
@@ -247,7 +272,7 @@ def read_client_data_FCL_cifar10(index, task = 0, classes_per_task = 2, count_la
     # print(x.shape)
     y = torch.Tensor(y.type(torch.long))
     transform = None
-    if _CIFAR_DATA_MODE == 'disjoint_normalized':
+    if _CIFAR_DATA_MODE in {'disjoint_normalized', 'partitioned_normalized'}:
         transform = cifar100_train_transform if train else cifar100_test_transform
     data = Transform_dataset(x, y, transform=transform)
 
@@ -285,7 +310,7 @@ def load_data(datadir, classes=[], train_images_per_class = 600, test_images_per
 
     for _class in classes:
         data_file = datadir + str(_class) + '.npy'
-        data = np.load(data_file)
+        data = _class_array(data_file)
         
         if train:
             x.append(data[:train_images_per_class])

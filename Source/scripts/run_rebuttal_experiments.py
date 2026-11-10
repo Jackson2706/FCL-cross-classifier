@@ -106,6 +106,35 @@ def server_output_path(config):
     return (ROOT / config.get("out_folder", "out") / name).resolve()
 
 
+CODE_ROOT = ROOT
+
+
+def consumed_config_keys():
+    """Names the training code reads from args (attribute, getattr, or *_DEFAULTS keys)."""
+    patterns = (r"args\.(\w+)", r"getattr\(\s*(?:self\.)?args\s*,\s*[\"'](\w+)[\"']",
+                r"cfdct\[[\"'](\w+)[\"']\]", r"cfdct\.setdefault\([\"'](\w+)[\"']")
+    keys = set()
+    for path in (CODE_ROOT / "system").rglob("*.py"):
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for pattern in patterns:
+            keys.update(re.findall(pattern, text))
+        for block in re.findall(r"_DEFAULTS\s*=\s*\{(.*?)\n\}", text, flags=re.S):
+            keys.update(re.findall(r"^\s*[\"'](\w+)[\"']\s*:", block, flags=re.M))
+    return keys
+
+
+def protocol_record(config):
+    """sha256 of every existing file referenced by *_path keys (immutable protocol inputs)."""
+    record = {}
+    for key, value in sorted(config.items()):
+        if key.endswith("_path") and isinstance(value, str) and Path(value).is_file():
+            record[key] = {"path": value, "sha256": hashlib.sha256(Path(value).read_bytes()).hexdigest()}
+            sibling = Path(value).parent / "protocol.json"
+            if sibling.is_file():
+                record[key]["protocol_json_sha256"] = hashlib.sha256(sibling.read_bytes()).hexdigest()
+    return record
+
+
 def load_matrix(path, device="cuda:0", only=None, seeds=None,
                 allow_out_of_order=False):
     matrix_path = Path(path).resolve()
@@ -166,6 +195,12 @@ def load_matrix(path, device="cuda:0", only=None, seeds=None,
                     variant.get("overrides", {}),
                     {"seed": seed}, runtime_device,
                 )
+                # "{seed}" in string values selects per-seed immutable protocol files.
+                effective = {key: value.format(seed=seed) if isinstance(value, str) and "{seed}" in value
+                             else value for key, value in effective.items()}
+                unconsumed = sorted(set(effective) - consumed_config_keys())
+                if unconsumed and raw.get("strict_config_keys", False):
+                    raise MatrixError(f"{family_name}.{variant_name}: config keys read by no code: {unconsumed}")
                 if effective.get("times") != 1:
                     raise MatrixError(
                         f"{family_name}.{variant_name} seed {seed}: times must equal 1")
@@ -190,6 +225,7 @@ def load_matrix(path, device="cuda:0", only=None, seeds=None,
                     "run_id": run_id, "effective_config": effective,
                     "base_config": str(base_path.resolve()),
                     "allow_out_of_order": bool(allow_out_of_order),
+                    "unconsumed_config_keys": unconsumed,
                 })
     identities = [run["run_id"] for run in runs]
     paths = [(run["family_slug"], run["variant_slug"], run["seed"]) for run in runs]
@@ -266,7 +302,12 @@ def write_metadata(run, directory, git_commit, git_status):
         "runner_dir": str(directory), "created_at": dt.datetime.now(
             dt.timezone.utc).isoformat(),
     })
+    manifest["code_root"] = str(CODE_ROOT)
+    manifest["code_tree_sha256"] = code_tree_hash()
+    manifest["protocol_inputs"] = protocol_record(run["effective_config"])
     atomic_json(directory / "manifest.json", manifest)
+    (directory / "dirty.patch").write_text(
+        git_capture("diff", "HEAD", "--", "system", "configs", "scripts", "tests") + "\n", encoding="utf-8")
     (directory / "git_commit.txt").write_text(git_commit + "\n", encoding="utf-8")
     (directory / "git_status.txt").write_text(git_status + ("\n" if git_status else ""),
                                                encoding="utf-8")
@@ -274,6 +315,14 @@ def write_metadata(run, directory, git_commit, git_status):
         [sys.executable, "-m", "pip", "freeze"], cwd=ROOT, text=True,
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT).stdout
     (directory / "environment.txt").write_text(environment, encoding="utf-8")
+
+
+def code_tree_hash():
+    """sha256 over every file of the executed code tree (system/), path-sorted."""
+    digest = hashlib.sha256()
+    for path in sorted((CODE_ROOT / "system").rglob("*.py")):
+        digest.update(str(path.relative_to(CODE_ROOT)).encode() + b"\0" + path.read_bytes())
+    return digest.hexdigest()
 
 
 def link_server_output(directory, target):
@@ -469,7 +518,7 @@ def execute_run(run, max_retries, resume):
     server_dir = server_output_path(run["effective_config"])
     link_server_output(directory, server_dir)
     config_path = directory / "config_resolved.yaml"
-    command = [sys.executable, str(ROOT / "system" / "main.py"),
+    command = [sys.executable, str(CODE_ROOT / "system" / "main.py"),
                "--cfp", str(config_path), "--note",
                run["effective_config"]["note"]]
     for attempt in range(1, max_retries + 2):
@@ -483,14 +532,15 @@ def execute_run(run, max_retries, resume):
         })
         interrupted = False
         try:
-            result = subprocess.run(command, cwd=ROOT, text=True,
-                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-            returncode, stdout, stderr = result.returncode, result.stdout, result.stderr
+            # Stream to files so long runs are observable while they execute.
+            with open(attempt_dir / "stdout.log", "w", encoding="utf-8") as out, \
+                    open(attempt_dir / "stderr.log", "w", encoding="utf-8") as err:
+                returncode = subprocess.run(command, cwd=ROOT, text=True, stdout=out,
+                                            stderr=err, env={**os.environ, "PYTHONUNBUFFERED": "1"}).returncode
         except KeyboardInterrupt:
-            interrupted, returncode, stdout, stderr = True, -signal.SIGINT, "", \
-                "Interrupted by user\n"
-        (attempt_dir / "stdout.log").write_text(stdout, encoding="utf-8")
-        (attempt_dir / "stderr.log").write_text(stderr, encoding="utf-8")
+            interrupted, returncode = True, -signal.SIGINT
+        stdout = (attempt_dir / "stdout.log").read_text(encoding="utf-8", errors="replace")
+        stderr = (attempt_dir / "stderr.log").read_text(encoding="utf-8", errors="replace")
         shutil.copy2(attempt_dir / "stdout.log", directory / "stdout.log")
         shutil.copy2(attempt_dir / "stderr.log", directory / "stderr.log")
         errors = validate_completion(run, directory) if returncode == 0 else []
@@ -536,6 +586,10 @@ def execute_run(run, max_retries, resume):
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--matrix", default="configs/rebuttal_experiments.yaml")
+    parser.add_argument("--output-root", default=None,
+                        help="runner records root (default outputs/rebuttal)")
+    parser.add_argument("--code-root", default=None,
+                        help="immutable Source snapshot whose system/main.py is executed")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--only", action="append", default=[])
     parser.add_argument("--seeds", nargs="+", type=int)
@@ -555,6 +609,11 @@ def parse_args(argv=None):
 
 def main(argv=None):
     args = parse_args(argv)
+    global OUTPUT_ROOT, CODE_ROOT
+    if args.output_root:
+        OUTPUT_ROOT = Path(args.output_root).resolve()
+    if args.code_root:
+        CODE_ROOT = Path(args.code_root).resolve()
     raw, runs = load_matrix(args.matrix, args.device, args.only, args.seeds,
                             args.allow_out_of_order)
     lock = acquire_lock()
@@ -577,7 +636,7 @@ def main(argv=None):
                 seen_families.add(family)
             directory = runner_dir(run)
             server_dir = server_output_path(run["effective_config"])
-            command = [sys.executable, str(ROOT / "system" / "main.py"),
+            command = [sys.executable, str(CODE_ROOT / "system" / "main.py"),
                        "--cfp", str(directory / "config_resolved.yaml"),
                        "--note", run["effective_config"]["note"]]
             if args.dry_run:

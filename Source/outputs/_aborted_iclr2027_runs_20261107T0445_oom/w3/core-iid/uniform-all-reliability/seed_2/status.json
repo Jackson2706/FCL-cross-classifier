@@ -1,0 +1,14 @@
+{
+  "attempt": 1,
+  "command": [
+    "/venv/main/bin/python",
+    "/workspace/snapshots/20261107T044103/Source/system/main.py",
+    "--cfp",
+    "/workspace/FCL-cross-classifier/Source/outputs/iclr2027_runs/w3/core-iid/uniform-all-reliability/seed_2/config_resolved.yaml",
+    "--note",
+    "rebuttal_core-iid_uniform-all-reliability_seed_2"
+  ],
+  "preliminary": true,
+  "started_at": "2026-11-07T04:44:52.257957+00:00",
+  "status": "running"
+}

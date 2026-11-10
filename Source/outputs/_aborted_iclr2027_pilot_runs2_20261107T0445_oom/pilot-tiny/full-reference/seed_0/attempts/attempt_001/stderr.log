@@ -1,0 +1,47 @@
+W1107 04:41:09.413311 142331 warnings.py:112] /venv/main/lib/python3.12/site-packages/timm/models/helpers.py:7: FutureWarning: Importing from timm.models.helpers is deprecated, please import via timm.models
+  warnings.warn(f"Importing from {__name__} is deprecated, please import via timm.models", FutureWarning)
+
+W1107 04:41:09.413918 142331 warnings.py:112] /venv/main/lib/python3.12/site-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers
+  warnings.warn(f"Importing from {__name__} is deprecated, please import via timm.layers", FutureWarning)
+
+[W1107 04:44:50.152269175 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 157286400 bytes (free: 12910592, total: 23068868608).
+[W1107 04:44:50.152718516 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 157286400 bytes (free: 12910592, total: 23068868608).
+[W1107 04:44:50.206789270 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 157286400 bytes (free: 12910592, total: 23068868608).
+[W1107 04:44:50.207177476 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 157286400 bytes (free: 12910592, total: 23068868608).
+[W1107 04:44:51.129525528 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 12910592, total: 23068868608).
+[W1107 04:44:51.129782027 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 20971520 bytes (free: 12910592, total: 23068868608).
+Traceback (most recent call last):
+  File "/workspace/snapshots/20261107T044103/Source/system/main.py", line 365, in <module>
+    run(args)
+  File "/workspace/snapshots/20261107T044103/Source/system/main.py", line 253, in run
+    server.train()
+  File "/workspace/snapshots/20261107T044103/Source/system/flcore/servers/server_ourv2.py", line 726, in train
+    client.train(task=client_state.task_id)
+  File "/workspace/snapshots/20261107T044103/Source/system/flcore/clients/client_ourv2.py", line 128, in train
+    scaler.step(self.optimizer)
+  File "/venv/main/lib/python3.12/site-packages/torch/amp/grad_scaler.py", line 478, in step
+    retval = self._maybe_opt_step(optimizer, optimizer_state, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/venv/main/lib/python3.12/site-packages/torch/amp/grad_scaler.py", line 372, in _maybe_opt_step
+    retval = optimizer.step(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/venv/main/lib/python3.12/site-packages/torch/optim/lr_scheduler.py", line 166, in wrapper
+    return func.__get__(opt, opt.__class__)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/venv/main/lib/python3.12/site-packages/torch/optim/optimizer.py", line 549, in wrapper
+    out = func(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^
+  File "/venv/main/lib/python3.12/site-packages/torch/optim/optimizer.py", line 79, in _use_grad
+    ret = func(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^
+  File "/venv/main/lib/python3.12/site-packages/torch/optim/adam.py", line 248, in step
+    adam(
+  File "/venv/main/lib/python3.12/site-packages/torch/optim/optimizer.py", line 157, in maybe_fallback
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/venv/main/lib/python3.12/site-packages/torch/optim/adam.py", line 970, in adam
+    func(
+  File "/venv/main/lib/python3.12/site-packages/torch/optim/adam.py", line 790, in _multi_tensor_adam
+    exp_avg_sq_sqrt = torch._foreach_sqrt(device_exp_avg_sqs)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 20.00 MiB. GPU 0 has a total capacity of 21.48 GiB of which 12.31 MiB is free. Including non-PyTorch memory, this process has 6.28 GiB memory in use. Process 145931 has 5.32 GiB memory in use. Process 146061 has 5.21 GiB memory in use. Process 146177 has 4.66 GiB memory in use. Of the allocated memory 5.88 GiB is allocated by PyTorch, and 198.18 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)

@@ -1,0 +1,8 @@
+{
+  "backbone": "ResNet18",
+  "init": "scratch",
+  "learning_rate": 0.001,
+  "num_params": 11227812,
+  "num_trainable_params": 11227812,
+  "param_norm": 111.88368225097656
+}

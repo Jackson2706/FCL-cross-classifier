@@ -1,0 +1,102 @@
+# fedrua_corrected_v1 — NEW protocol + implementation version (2026-11-07).
+# Not a reproduction of the submitted Table 1: the historical class-order file,
+# partitions and run records are not in this checkout. Never pool with legacy,
+# v4, or E1 records. Item-by-item reconciliation: rebuttal/iclr2027/CONFIGS.md.
+# Per-seed protocol files come from scripts/make_fcl_protocol.py; matrices
+# substitute {seed} in *_path values.
+algorithm: Ours_v2
+dataset: CIFAR100
+num_classes: 100
+model: ResNet18
+device: cuda
+device_id: "0"
+seed: 0
+log: true
+offlog: true
+wandb: {enabled: false}
+out_folder: outputs/iclr2027
+note: fedrua_corrected_v1
+times: 1
+prev: 0
+
+# Data: fixed 5 task groups x 20 classes, client-specific group permutations,
+# saved allocation of every training image; balanced test shards; normalized once.
+cifar_data_mode: partitioned_normalized
+partition_path: /workspace/fedrua_data/protocols/cifar100_T5_K20_iid_seed{seed}/train_assign.npy
+class_order_path: /workspace/fedrua_data/protocols/cifar100_T5_K20_iid_seed{seed}/class_order.npy
+num_tasks: 5
+cpt: 20
+num_clients: 20
+join_ratio: 1.0
+random_join_ratio: false
+client_drop_rate: 0.0
+time_threthold: 10000
+eval_gap: 1
+
+# Local training (manuscript App. E): Adam 1e-3, batch 64, no WD, no schedule
+# (gamma 1.0 neutralizes the always-constructed ExponentialLR).
+optimizer: adam
+local_learning_rate: 0.001
+batch_size: 64
+learning_rate_decay: false
+learning_rate_decay_gamma: 1.0
+global_rounds: 5
+local_epochs: 5
+replay_real_synth_ratio: "1:1"
+local_loss_reduction: separate
+local_replay_weight: 1.0
+local_replay: true
+local_num_workers: 6
+bn_buffer_policy: fedavg_buffers
+
+# Server: manuscript Sec. 3 objectives (flcore/servers/fedrua_paper_v1.py).
+server_objective: paper_v1
+server_classifier_replay: true
+gen_type: advanced
+generator_optimizer_lr: 0.0002
+generator_grad_clip: 10.0
+# Budgets newly specified for compute (frozen before outcomes; manuscript: "100 epochs", 50 epochs).
+g_steps: 500
+generated_samples_per_class: 200
+classifier_optimizer_policy: rebuild_per_consolidation
+classifier_optimizer: sgd
+classifier_optimizer_lr: 0.001
+classifier_optimizer_momentum: 0.9
+paper_beta: 1.0
+paper_singleton_beta_entropy: 1.0
+paper_singleton_beta_bn: 0.01
+paper_update_alpha: 1.0
+paper_update_tau: 1.5
+paper_lambda_cls: 1.0
+paper_lambda_kd: 1.0
+paper_lambda_stat: 0.1
+paper_generator_batch_size: 128
+paper_lambda_adv: 0.5
+paper_adv_epsilon_pixel: 0.03137254901960784
+paper_gate_percentile: 75.0
+paper_subbatch_size: 16
+paper_classes_per_batch: 8
+paper_classifier_epochs: 10
+paper_reliability_control: none
+paper_gate_control: calibrated
+paper_adv_branch: fgsm
+paper_control_seed: 0
+
+eval_checkpoint: post_consolidation
+generator_broadcast_policy: boundary_versioned
+expert_cache_mode: current_only
+expert_cache_staleness_gamma: 0.0
+use_filter: false
+
+# Legacy server paths and optional diagnostics are inactive in this version.
+reliability_mode: none
+singleton_reliability: {mode: disabled}
+boundary_mode: none
+boundary_diagnostics: false
+boundary_robust_eval: false
+generator_diagnostics: false
+privacy_proxies: false
+record_singleton_accuracy_split: false
+robustness_mode: none
+model_heterogeneity: false
+async_mode: false

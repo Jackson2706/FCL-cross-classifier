@@ -1,0 +1,14 @@
+{
+  "attempt": 1,
+  "command": [
+    "/venv/main/bin/python",
+    "/workspace/snapshots/20261107T044103/Source/system/main.py",
+    "--cfp",
+    "/workspace/FCL-cross-classifier/Source/outputs/iclr2027_pilot_runs2/pilot-tiny/dirichlet-random-teachers/seed_0/config_resolved.yaml",
+    "--note",
+    "rebuttal_pilot-tiny_dirichlet-random-teachers_seed_0"
+  ],
+  "preliminary": true,
+  "started_at": "2026-11-07T04:44:54.165741+00:00",
+  "status": "running"
+}

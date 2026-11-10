@@ -1,0 +1,93 @@
+False
+False
+False
+Namespace(algorithm='Ours_v2', async_mode=False, batch_size=64, bn_buffer_policy='fedavg_buffers', boundary_diagnostics=False, boundary_mode='none', boundary_robust_eval=False, cifar_data_mode='partitioned_normalized', class_order_path='/workspace/fedrua_data/protocols/cifar100_T5_K20_iid_seed0/class_order.npy', classifier_optimizer='sgd', classifier_optimizer_lr=0.001, classifier_optimizer_momentum=0.9, classifier_optimizer_policy='rebuild_per_consolidation', client_drop_rate=0.0, cpt=20, dataset='CIFAR100', device='cuda', device_id='0', eval_checkpoint='post_consolidation', eval_gap=1, expert_cache_mode='current_only', expert_cache_staleness_gamma=0.0, g_steps=500, gen_type='advanced', generated_samples_per_class=200, generator_broadcast_policy='boundary_versioned', generator_diagnostics=False, generator_grad_clip=10.0, generator_optimizer_lr=0.0002, global_rounds=5, join_ratio=1.0, learning_rate_decay=False, learning_rate_decay_gamma=1.0, local_epochs=5, local_learning_rate=0.001, local_loss_reduction='separate', local_num_workers=6, local_replay=True, local_replay_weight=1.0, log=True, model='ResNet18', model_heterogeneity=False, note='rebuttal_core-iid_full-reference_seed_0', num_classes=100, num_clients=20, num_tasks=5, offlog=True, optimizer='adam', out_folder='/workspace/FCL-cross-classifier/Source/outputs/iclr2027', paper_adv_branch='fgsm', paper_adv_epsilon_pixel=0.03137254901960784, paper_beta=1.0, paper_classes_per_batch=8, paper_classifier_epochs=10, paper_control_seed=0, paper_gate_control='calibrated', paper_gate_percentile=75.0, paper_generator_batch_size=128, paper_lambda_adv=0.5, paper_lambda_cls=1.0, paper_lambda_kd=1.0, paper_lambda_stat=0.1, paper_reliability_control='none', paper_singleton_beta_bn=0.01, paper_singleton_beta_entropy=1.0, paper_subbatch_size=16, paper_update_alpha=1.0, paper_update_tau=1.5, partition_path='/workspace/fedrua_data/protocols/cifar100_T5_K20_iid_seed0/train_assign.npy', prev=0, privacy_proxies=False, random_join_ratio=False, record_singleton_accuracy_split=False, reliability_mode='none', replay_real_synth_ratio='1:1', robustness_mode='none', seed=0, server_classifier_replay=True, server_objective='paper_v1', singleton_reliability={'mode': 'disabled'}, time_threthold=10000, times=1, use_filter=False, wandb={'enabled': False}, nt=None, debug=False, seval=False, teval=False, pca_eval=False, simulate_bad_clients=False, filter_threshold=1.5, run_name=None, replay_ratio=1.0, tgm=True, coreset=False)
+
+============= Running time: 0th =============
+Creating server and clients ...
+
+[Server] Initializing generator architecture: ADVANCED
+Creating client 0 ...
+{'labels': array([ 7, 29, 31, 33, 38, 41, 48, 54, 56, 59, 63, 69, 73, 76, 77, 78, 79,
+       88, 89, 95]), 'counts': array([25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25,
+       25, 25, 25])}
+Creating client 1 ...
+{'labels': array([ 7, 29, 31, 33, 38, 41, 48, 54, 56, 59, 63, 69, 73, 76, 77, 78, 79,
+       88, 89, 95]), 'counts': array([25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25,
+       25, 25, 25])}
+Creating client 2 ...
+{'labels': array([ 4, 15, 19, 22, 23, 25, 34, 39, 42, 44, 50, 57, 64, 65, 66, 70, 71,
+       85, 97, 98]), 'counts': array([25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25,
+       25, 25, 25])}
+Creating client 3 ...
+{'labels': array([ 6, 12, 14, 26, 32, 40, 45, 46, 49, 51, 58, 60, 61, 62, 67, 84, 91,
+       92, 96, 99]), 'counts': array([25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25,
+       25, 25, 25])}
+Creating client 4 ...
+{'labels': array([ 7, 29, 31, 33, 38, 41, 48, 54, 56, 59, 63, 69, 73, 76, 77, 78, 79,
+       88, 89, 95]), 'counts': array([25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25,
+       25, 25, 25])}
+Creating client 5 ...
+{'labels': array([ 4, 15, 19, 22, 23, 25, 34, 39, 42, 44, 50, 57, 64, 65, 66, 70, 71,
+       85, 97, 98]), 'counts': array([25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25,
+       25, 25, 25])}
+Creating client 6 ...
+{'labels': array([ 4, 15, 19, 22, 23, 25, 34, 39, 42, 44, 50, 57, 64, 65, 66, 70, 71,
+       85, 97, 98]), 'counts': array([25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25,
+       25, 25, 25])}
+Creating client 7 ...
+{'labels': array([ 6, 12, 14, 26, 32, 40, 45, 46, 49, 51, 58, 60, 61, 62, 67, 84, 91,
+       92, 96, 99]), 'counts': array([25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25,
+       25, 25, 25])}
+Creating client 8 ...
+{'labels': array([ 4, 15, 19, 22, 23, 25, 34, 39, 42, 44, 50, 57, 64, 65, 66, 70, 71,
+       85, 97, 98]), 'counts': array([25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25,
+       25, 25, 25])}
+Creating client 9 ...
+{'labels': array([ 4, 15, 19, 22, 23, 25, 34, 39, 42, 44, 50, 57, 64, 65, 66, 70, 71,
+       85, 97, 98]), 'counts': array([25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25,
+       25, 25, 25])}
+Creating client 10 ...
+{'labels': array([ 5,  8,  9, 10, 11, 13, 16, 20, 27, 36, 37, 52, 72, 75, 81, 82, 83,
+       90, 93, 94]), 'counts': array([25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25,
+       25, 25, 25])}
+Creating client 11 ...
+{'labels': array([ 5,  8,  9, 10, 11, 13, 16, 20, 27, 36, 37, 52, 72, 75, 81, 82, 83,
+       90, 93, 94]), 'counts': array([25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25,
+       25, 25, 25])}
+Creating client 12 ...
+{'labels': array([ 6, 12, 14, 26, 32, 40, 45, 46, 49, 51, 58, 60, 61, 62, 67, 84, 91,
+       92, 96, 99]), 'counts': array([25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25,
+       25, 25, 25])}
+Creating client 13 ...
+{'labels': array([ 0,  1,  2,  3, 17, 18, 21, 24, 28, 30, 35, 43, 47, 53, 55, 68, 74,
+       80, 86, 87]), 'counts': array([25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25,
+       25, 25, 25])}
+Creating client 14 ...
+{'labels': array([ 5,  8,  9, 10, 11, 13, 16, 20, 27, 36, 37, 52, 72, 75, 81, 82, 83,
+       90, 93, 94]), 'counts': array([25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25,
+       25, 25, 25])}
+Creating client 15 ...
+{'labels': array([ 7, 29, 31, 33, 38, 41, 48, 54, 56, 59, 63, 69, 73, 76, 77, 78, 79,
+       88, 89, 95]), 'counts': array([25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25,
+       25, 25, 25])}
+Creating client 16 ...
+{'labels': array([ 6, 12, 14, 26, 32, 40, 45, 46, 49, 51, 58, 60, 61, 62, 67, 84, 91,
+       92, 96, 99]), 'counts': array([25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25,
+       25, 25, 25])}
+Creating client 17 ...
+{'labels': array([ 6, 12, 14, 26, 32, 40, 45, 46, 49, 51, 58, 60, 61, 62, 67, 84, 91,
+       92, 96, 99]), 'counts': array([25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25,
+       25, 25, 25])}
+Creating client 18 ...
+{'labels': array([ 0,  1,  2,  3, 17, 18, 21, 24, 28, 30, 35, 43, 47, 53, 55, 68, 74,
+       80, 86, 87]), 'counts': array([25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25,
+       25, 25, 25])}
+Creating client 19 ...
+{'labels': array([ 5,  8,  9, 10, 11, 13, 16, 20, 27, 36, 37, 52, 72, 75, 81, 82, 83,
+       90, 93, 94]), 'counts': array([25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25,
+       25, 25, 25])}
+
+--- Task 0 ---
+Global Averaged Test Accuracy: 0.019
+Global Averaged Test Loss: 4.627053230149405

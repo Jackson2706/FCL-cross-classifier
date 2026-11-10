@@ -55,6 +55,7 @@ from flcore.robustness.privacy import (
 from flcore.robustness.scenarios import RobustnessScenario
 from flcore.scheduler.consolidation import ConsolidationManager
 from flcore.servers.serverbase import Server
+from flcore.servers import fedrua_paper_v1
 from flcore.scheduler.task_scheduler import TaskScheduler, build_task_scheduler_from_args
 from torch import nn, optim
 from torch.nn.utils import spectral_norm
@@ -447,10 +448,46 @@ class OursV2(Server):
             lr=self.critic_optimizer_lr,
             betas=(0.5, 0.999),
         )
-        self.optimizer_c = optim.Adam(
-            self.global_model.parameters(), lr=self.classifier_optimizer_lr
+        # Server.aggregate_parameters() replaces self.global_model with a deep
+        # copy, so an optimizer bound here steps orphaned Parameters.
+        # legacy_bound_once keeps that historical (no-op replay) behavior for
+        # old configs; rebuild_per_consolidation binds a fresh optimizer to the
+        # current model at every consolidation (no state across boundaries).
+        self.classifier_optimizer_policy = str(
+            getattr(args, "classifier_optimizer_policy", "legacy_bound_once")
+        ).lower()
+        if self.classifier_optimizer_policy not in {
+            "legacy_bound_once", "rebuild_per_consolidation"
+        }:
+            raise ValueError(
+                "classifier_optimizer_policy must be legacy_bound_once or "
+                "rebuild_per_consolidation"
+            )
+        if self.classifier_optimizer_policy == "legacy_bound_once":
+            print(
+                "[Server] WARNING: classifier_optimizer_policy=legacy_bound_once; "
+                "server classifier replay does not update the aggregated model."
+            )
+        self.classifier_optimizer_name = str(
+            getattr(args, "classifier_optimizer", "adam")
+        ).lower()
+        self.classifier_optimizer_momentum = float(
+            getattr(args, "classifier_optimizer_momentum", 0.9)
         )
-        
+        self.classifier_replay_epochs = int(
+            getattr(args, "classifier_replay_epochs", 1)
+        )
+        self.optimizer_c = self._new_classifier_optimizer()
+        self.server_objective = str(getattr(args, "server_objective", "legacy")).lower()
+        if self.server_objective not in {"legacy", "paper_v1"}:
+            raise ValueError("server_objective must be legacy or paper_v1")
+        self.paper_cfg = (
+            fedrua_paper_v1.resolve_config(args)
+            if self.server_objective == "paper_v1" else None
+        )
+        self._paper_records = []
+        self._paper_boundary = None
+
         self.prev_generator = None
         self.set_clients(clientOursV2)
         self.generator_broadcast_policy = str(
@@ -515,6 +552,22 @@ class OursV2(Server):
                 quorum=getattr(args, 'consolidation_quorum', 1.0),
             )
             self._async_last_task_upload = {}
+
+    def _new_classifier_optimizer(self):
+        params = self.global_model.parameters()
+        if self.classifier_optimizer_name == "adam":
+            return optim.Adam(params, lr=self.classifier_optimizer_lr)
+        if self.classifier_optimizer_name == "sgd":
+            return optim.SGD(
+                params,
+                lr=self.classifier_optimizer_lr,
+                momentum=self.classifier_optimizer_momentum,
+            )
+        raise ValueError("classifier_optimizer must be adam or sgd")
+
+    def _bind_classifier_optimizer(self):
+        if getattr(self, "classifier_optimizer_policy", "legacy_bound_once") == "rebuild_per_consolidation":
+            self.optimizer_c = self._new_classifier_optimizer()
 
     @staticmethod
     def _resolve_classifier_kd_config(args, kd_weight):
@@ -1056,6 +1109,17 @@ class OursV2(Server):
             print("No seen classes yet. Skipping generator training.")
             return
         seen_classes_tensor = torch.tensor(seen_classes, dtype=torch.long, device=self.device)
+        if getattr(self, "server_objective", "legacy") == "paper_v1":
+            started = fedrua_paper_v1.phase_start()
+            record, self._paper_boundary = fedrua_paper_v1.train_generator(
+                self, self.paper_cfg, seen_classes,
+                sum(r["stage"] == "generator" for r in self._paper_records),
+                int(getattr(self.args, "g_steps", 200)),
+            )
+            record["resources"] = fedrua_paper_v1.phase_end(started)
+            self._paper_records.append(record)
+            self._write_paper_log()
+            return
 
         # Compatibility contract: this is the exact historical objective and
         # optimizer sequence.  Existing JSON configurations take this branch.
@@ -1626,6 +1690,24 @@ class OursV2(Server):
         return selected_logits, valid, source_ids
 
     def train_global_classifier(self, seen_classes=None, global_round=None):
+        if not getattr(self.args, "server_classifier_replay", True):
+            print("[Server] server_classifier_replay=false; skipping classifier replay.")
+            return
+        if getattr(self, "server_objective", "legacy") == "paper_v1":
+            if self._paper_boundary is None:
+                print("No usable boundary state. Skipping classifier training.")
+                return
+            mean, std = self._norm_stats(next(self.global_model.parameters()))
+            started = fedrua_paper_v1.phase_start()
+            record = fedrua_paper_v1.train_classifier(
+                self, self.paper_cfg, self._paper_boundary,
+                self._paper_records[-1]["boundary"],
+                int(self.generated_samples_per_class), mean, std,
+            )
+            record["resources"] = fedrua_paper_v1.phase_end(started)
+            self._paper_records.append(record)
+            self._write_paper_log()
+            return
         self.global_model.train()
         self.global_generator.eval()
         
@@ -1636,16 +1718,23 @@ class OursV2(Server):
         active_prototypes = self._current_boundary_prototypes
         seen_classes_tensor = torch.tensor(seen_classes, dtype=torch.long)
 
+        self._bind_classifier_optimizer()
         samples_per_class = self.generated_samples_per_class
-        num_seen_classes = len(seen_classes) 
-        batch_size = getattr(self.args, 'batch_size', 64) 
-        
+        num_seen_classes = len(seen_classes)
+        batch_size = getattr(
+            self.args, 'classifier_batch_size',
+            getattr(self.args, 'batch_size', 64),
+        ) or getattr(self.args, 'batch_size', 64)
+
         total_samples = num_seen_classes * samples_per_class
-        all_labels = seen_classes_tensor.repeat_interleave(samples_per_class)
-        
-        shuffle_idx = torch.randperm(total_samples)
-        all_labels = all_labels[shuffle_idx].to(self.device)
-        num_batches = math.ceil(total_samples / batch_size)
+        base_labels = seen_classes_tensor.repeat_interleave(samples_per_class)
+        # One fresh label permutation (and fresh latents) per replay epoch;
+        # epochs=1 reproduces the historical single-pass RNG sequence.
+        label_batches = []
+        for _ in range(max(1, int(getattr(self, "classifier_replay_epochs", 1)))):
+            shuffle_idx = torch.randperm(total_samples)
+            label_batches.extend(base_labels[shuffle_idx].split(batch_size))
+        num_batches = len(label_batches)
         replay_losses = []
         adversarial_losses = []
         classifier_kd_losses = []
@@ -1658,12 +1747,9 @@ class OursV2(Server):
             else self.client_info_dict
         )
         
-        for i in range(num_batches):
-            start_idx = i * batch_size
-            end_idx = min((i + 1) * batch_size, total_samples)
-            
-            batch_labels = all_labels[start_idx:end_idx]
-            current_batch_size = batch_labels.size(0) 
+        for i, batch_labels in enumerate(label_batches):
+            batch_labels = batch_labels.to(self.device)
+            current_batch_size = batch_labels.size(0)
             
             z = torch.randn(current_batch_size, self.nz).to(self.device)
             
@@ -2016,6 +2102,22 @@ class OursV2(Server):
 
     def KD_loss(self, student_logits, labels, T=2.0):
         return F.cross_entropy(student_logits / T, labels)
+
+    def _write_paper_log(self):
+        if self.offlog:
+            atomic_write_json(
+                os.path.join(self.save_folder, "paper_v1_log.json"), self._paper_records
+            )
+
+    def _norm_stats(self, reference):
+        """Loader normalization mean/std shaped (1, C, 1, 1); same values as _input_bounds."""
+
+        if "cifar" in self.dataset.lower():
+            mean, std = [0.5071, 0.4867, 0.4408], [0.2675, 0.2565, 0.2761]
+        else:
+            mean, std = [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]
+        return (reference.new_tensor(mean).view(1, -1, 1, 1),
+                reference.new_tensor(std).view(1, -1, 1, 1))
 
     def _input_bounds(self, reference):
         """Normalized valid image range used by CIFAR/ImageNet data pipelines."""
@@ -2807,6 +2909,7 @@ class OursV2(Server):
         if not self.client_info_dict:
             print("[Distillation] No client teachers; server model unchanged.")
             return
+        self._bind_classifier_optimizer()
         transfer_inputs = self._make_distillation_transfer_set()
         self._distill_transfer_inputs = transfer_inputs
         teachers = [info["model"] for info in self.client_info_dict.values()]
@@ -2883,6 +2986,8 @@ class OursV2(Server):
                     client.classes_so_far,
                     global_round=self._expert_cache_update_counter,
                 )
+            if getattr(self, "server_objective", "legacy") == "paper_v1":
+                self._record_update_deviation()
             super().receive_models()
         else:
             super().receive_models()
@@ -2906,6 +3011,24 @@ class OursV2(Server):
             self.uploaded_models = attacked_models
         model = self.uploaded_models[0] if self.uploaded_models else self.global_model
         self.communication_accountant.record_uplink(model, len(self.uploaded_models))
+
+    def _record_update_deviation(self):
+        """Delta_k = ||theta_k - theta_ref||; theta_ref is the model sent this round."""
+
+        with torch.no_grad():
+            reference = torch.cat([p.detach().view(-1) for p in self.global_model.parameters()])
+            deltas = {
+                client_id: float(torch.norm(torch.cat([
+                    p.detach().view(-1) for p in info["model"].parameters()
+                ]).to(reference.device) - reference))
+                for client_id, info in self.client_info_dict.items()
+            }
+        factors = fedrua_paper_v1.update_deviation_factors(
+            deltas, self.paper_cfg["paper_update_alpha"], self.paper_cfg["paper_update_tau"]
+        )
+        for client_id, factor in factors.items():
+            self.client_info_dict[client_id]["update_deviation"] = deltas[client_id]
+            self.client_info_dict[client_id]["update_factor"] = factor
 
     def send_models(self):
         if self.distillation_enabled:

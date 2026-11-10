@@ -218,6 +218,9 @@ class Client(object):
     def set_parameters(self, model):
         for new_param, old_param in zip(model.parameters(), self.model.parameters()):
             old_param.data = new_param.data.clone()
+        if getattr(self.args, "bn_buffer_policy", "params_only") == "fedavg_buffers":
+            for new_buffer, old_buffer in zip(model.buffers(), self.model.buffers()):
+                old_buffer.data = new_buffer.data.clone()
 
     def set_parameters_(self, model, only_critic, beta=1, mode=None, gr=False, classifier=None):
         '''

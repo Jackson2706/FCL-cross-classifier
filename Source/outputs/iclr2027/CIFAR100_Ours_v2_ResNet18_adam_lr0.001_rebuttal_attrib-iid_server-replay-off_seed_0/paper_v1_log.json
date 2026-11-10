@@ -1,0 +1,317 @@
+[
+  {
+    "batch": 100,
+    "boundary": 0,
+    "eligibility": {
+      "mean_eligible": 4.0,
+      "multi": 100,
+      "seen": 100,
+      "singleton": 0,
+      "usable": 100,
+      "zero": 0
+    },
+    "first_step": {
+      "cls": 3.7278881072998047,
+      "finite": true,
+      "grad_norm": 271.84112548828125,
+      "kd": 1.98581063747406,
+      "loss": 47.737850189208984,
+      "stat": 420.24151611328125,
+      "step": 0,
+      "weights": {
+        "multi": {
+          "max": 0.9180033802986145,
+          "mean": 0.6667900085449219,
+          "min": 0.45902591943740845,
+          "n": 100,
+          "q10": 0.49751970171928406,
+          "q50": 0.6341296434402466,
+          "q90": 0.8571696877479553
+        },
+        "singleton": null
+      }
+    },
+    "last_step": {
+      "cls": 0.33382102847099304,
+      "finite": true,
+      "grad_norm": 11.6317777633667,
+      "kd": 1.9870961904525757,
+      "loss": 11.00763988494873,
+      "stat": 86.86722564697266,
+      "step": 499,
+      "weights": {
+        "multi": {
+          "max": 0.9980430603027344,
+          "mean": 0.8895765542984009,
+          "min": 0.6726515889167786,
+          "n": 100,
+          "q10": 0.8094204068183899,
+          "q50": 0.8940452337265015,
+          "q90": 0.9701961278915405
+        },
+        "singleton": null
+      }
+    },
+    "random_teacher_changed_classes": 0,
+    "random_teacher_mean_overlap": null,
+    "resources": {
+      "peak_allocated_mib": 5461.705078125,
+      "peak_reserved_mib": 5600.0,
+      "seconds": 350.3019822540009
+    },
+    "stage": "generator",
+    "steps": 500
+  },
+  {
+    "batch": 100,
+    "boundary": 1,
+    "eligibility": {
+      "mean_eligible": 8.0,
+      "multi": 100,
+      "seen": 100,
+      "singleton": 0,
+      "usable": 100,
+      "zero": 0
+    },
+    "first_step": {
+      "cls": 0.2772783935070038,
+      "finite": true,
+      "grad_norm": 113.67072296142578,
+      "kd": 0.5066643357276917,
+      "loss": 14.078006744384766,
+      "stat": 132.94064331054688,
+      "step": 0,
+      "weights": {
+        "multi": {
+          "max": 0.9989475011825562,
+          "mean": 0.7461580634117126,
+          "min": 0.34321659803390503,
+          "n": 100,
+          "q10": 0.4979376196861267,
+          "q50": 0.7206368446350098,
+          "q90": 0.9909459948539734
+        },
+        "singleton": null
+      }
+    },
+    "last_step": {
+      "cls": 0.0866583064198494,
+      "finite": true,
+      "grad_norm": 88.54094696044922,
+      "kd": 0.25853392481803894,
+      "loss": 9.708415985107422,
+      "stat": 93.63224029541016,
+      "step": 499,
+      "weights": {
+        "multi": {
+          "max": 0.9992449283599854,
+          "mean": 0.8955614566802979,
+          "min": 0.5231495499610901,
+          "n": 100,
+          "q10": 0.7364552617073059,
+          "q50": 0.9222133159637451,
+          "q90": 0.9940556287765503
+        },
+        "singleton": null
+      }
+    },
+    "random_teacher_changed_classes": 0,
+    "random_teacher_mean_overlap": null,
+    "resources": {
+      "peak_allocated_mib": 7176.998046875,
+      "peak_reserved_mib": 7340.0,
+      "seconds": 305.3380702450013
+    },
+    "stage": "generator",
+    "steps": 500
+  },
+  {
+    "batch": 100,
+    "boundary": 2,
+    "eligibility": {
+      "mean_eligible": 12.0,
+      "multi": 100,
+      "seen": 100,
+      "singleton": 0,
+      "usable": 100,
+      "zero": 0
+    },
+    "first_step": {
+      "cls": 0.08847592771053314,
+      "finite": true,
+      "grad_norm": 47.02952575683594,
+      "kd": 0.32836994528770447,
+      "loss": 12.730364799499512,
+      "stat": 123.13518524169922,
+      "step": 0,
+      "weights": {
+        "multi": {
+          "max": 0.997260570526123,
+          "mean": 0.8738316297531128,
+          "min": 0.5734309554100037,
+          "n": 100,
+          "q10": 0.6921878457069397,
+          "q50": 0.9150820374488831,
+          "q90": 0.9874368906021118
+        },
+        "singleton": null
+      }
+    },
+    "last_step": {
+      "cls": 0.04193081706762314,
+      "finite": true,
+      "grad_norm": 43.60255813598633,
+      "kd": 0.1299508512020111,
+      "loss": 8.45775032043457,
+      "stat": 82.85868835449219,
+      "step": 499,
+      "weights": {
+        "multi": {
+          "max": 0.9924625754356384,
+          "mean": 0.9332577586174011,
+          "min": 0.7861875295639038,
+          "n": 100,
+          "q10": 0.875511646270752,
+          "q50": 0.9470057487487793,
+          "q90": 0.9777663350105286
+        },
+        "singleton": null
+      }
+    },
+    "random_teacher_changed_classes": 0,
+    "random_teacher_mean_overlap": null,
+    "resources": {
+      "peak_allocated_mib": 7176.998046875,
+      "peak_reserved_mib": 7320.0,
+      "seconds": 284.4659844870039
+    },
+    "stage": "generator",
+    "steps": 500
+  },
+  {
+    "batch": 100,
+    "boundary": 3,
+    "eligibility": {
+      "mean_eligible": 16.0,
+      "multi": 100,
+      "seen": 100,
+      "singleton": 0,
+      "usable": 100,
+      "zero": 0
+    },
+    "first_step": {
+      "cls": 0.042383164167404175,
+      "finite": true,
+      "grad_norm": 38.74140167236328,
+      "kd": 0.2267371267080307,
+      "loss": 12.15640640258789,
+      "stat": 118.87285614013672,
+      "step": 0,
+      "weights": {
+        "multi": {
+          "max": 0.9940665364265442,
+          "mean": 0.9296077489852905,
+          "min": 0.6779030561447144,
+          "n": 100,
+          "q10": 0.8018587827682495,
+          "q50": 0.9693816900253296,
+          "q90": 0.9907517433166504
+        },
+        "singleton": null
+      }
+    },
+    "last_step": {
+      "cls": 0.034020405262708664,
+      "finite": true,
+      "grad_norm": 36.25539016723633,
+      "kd": 0.15303553640842438,
+      "loss": 8.309391021728516,
+      "stat": 81.22335052490234,
+      "step": 499,
+      "weights": {
+        "multi": {
+          "max": 0.9937350749969482,
+          "mean": 0.9414544701576233,
+          "min": 0.8219614624977112,
+          "n": 100,
+          "q10": 0.8982141613960266,
+          "q50": 0.9487795233726501,
+          "q90": 0.9768514037132263
+        },
+        "singleton": null
+      }
+    },
+    "random_teacher_changed_classes": 0,
+    "random_teacher_mean_overlap": null,
+    "resources": {
+      "peak_allocated_mib": 7176.998046875,
+      "peak_reserved_mib": 7340.0,
+      "seconds": 285.6489448430002
+    },
+    "stage": "generator",
+    "steps": 500
+  },
+  {
+    "batch": 100,
+    "boundary": 4,
+    "eligibility": {
+      "mean_eligible": 20.0,
+      "multi": 100,
+      "seen": 100,
+      "singleton": 0,
+      "usable": 100,
+      "zero": 0
+    },
+    "first_step": {
+      "cls": 0.019088072702288628,
+      "finite": true,
+      "grad_norm": 49.078548431396484,
+      "kd": 0.13025514781475067,
+      "loss": 13.07696533203125,
+      "stat": 129.27621459960938,
+      "step": 0,
+      "weights": {
+        "multi": {
+          "max": 0.9987062215805054,
+          "mean": 0.964687705039978,
+          "min": 0.7835559248924255,
+          "n": 100,
+          "q10": 0.8901218175888062,
+          "q50": 0.9841487407684326,
+          "q90": 0.994655966758728
+        },
+        "singleton": null
+      }
+    },
+    "last_step": {
+      "cls": 0.04650907590985298,
+      "finite": true,
+      "grad_norm": 31.360841751098633,
+      "kd": 0.2692592740058899,
+      "loss": 9.593718528747559,
+      "stat": 92.77950286865234,
+      "step": 499,
+      "weights": {
+        "multi": {
+          "max": 0.9955708980560303,
+          "mean": 0.9163117408752441,
+          "min": 0.1700439453125,
+          "n": 100,
+          "q10": 0.8596753478050232,
+          "q50": 0.9333347082138062,
+          "q90": 0.9711252450942993
+        },
+        "singleton": null
+      }
+    },
+    "random_teacher_changed_classes": 0,
+    "random_teacher_mean_overlap": null,
+    "resources": {
+      "peak_allocated_mib": 7176.998046875,
+      "peak_reserved_mib": 7340.0,
+      "seconds": 316.4457418079983
+    },
+    "stage": "generator",
+    "steps": 500
+  }
+]

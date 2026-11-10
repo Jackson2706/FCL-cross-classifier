@@ -1,0 +1,32 @@
+{
+ "task_id": "P0-review-002",
+ "shared_root": "/workspace/FCL-cross-classifier/rebuttal/iclr2027",
+ "source_root": "/workspace/snapshots/20261107T044636/Source",
+ "review_path": "/workspace/FCL-cross-classifier/Submissions/ICLR'27/Review_ICRL2027.md",
+ "latex_root": "/workspace/FCL-cross-classifier/Submissions/ICLR'27",
+ "assignee": "codex",
+ "kind": "review",
+ "base_commit": "b9f92e897372e0d27b83ebb24fa8a463abc7cc31",
+ "candidate_source_hash": "snapshot /workspace/snapshots/20261107T044636 (read-only); diff in candidate.patch + new_files.txt",
+ "reviewer_refs": [
+  "jUJM W2",
+  "jUJM Q1",
+  "jUJM Q2",
+  "xHuE W3",
+  "qjzy Q2"
+ ],
+ "question": "Ponytail review of the corrected reference: optimizer rebinding policy, BN buffer averaging/broadcast, partitioned loader, paper_v1 objectives (reliability, generator KL convention, stat term, pixel FGSM, calibrated gate, controls), vectorized equivalence, runner provenance additions. Does any control change more than its named mechanism?",
+ "allowed_write_paths": [
+  "rebuttal/iclr2027/collab/tasks/P0-review-002/result.md"
+ ],
+ "required_checks": [
+  "pytest tests (CPU ok)",
+  "callers of changed functions",
+  "control isolation",
+  "segment-moment equality"
+ ],
+ "gpu_allowed": false,
+ "deadline_utc": "(set when claimed)",
+ "return_path": "rebuttal/iclr2027/collab/tasks/P0-review-002/result.md",
+ "status": "blocked: no runnable peer on this host"
+}

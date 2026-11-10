@@ -1,0 +1,14 @@
+{
+  "attempt": 1,
+  "command": [
+    "/venv/main/bin/python",
+    "/workspace/snapshots/20261107T044636/Source/system/main.py",
+    "--cfp",
+    "/workspace/FCL-cross-classifier/Source/outputs/iclr2027_runs/w2/p3-iid/mean-weight-matched/seed_1/config_resolved.yaml",
+    "--note",
+    "rebuttal_p3-iid_mean-weight-matched_seed_1"
+  ],
+  "preliminary": false,
+  "started_at": "2026-11-09T16:01:18.620887+00:00",
+  "status": "running"
+}

@@ -1,0 +1,14 @@
+{
+  "attempt": 1,
+  "command": [
+    "/venv/main/bin/python",
+    "/workspace/snapshots/20261107T044636/Source/system/main.py",
+    "--cfp",
+    "/workspace/FCL-cross-classifier/Source/outputs/iclr2027_runs/w1/attrib-iid/local-replay-off/seed_1/config_resolved.yaml",
+    "--note",
+    "rebuttal_attrib-iid_local-replay-off_seed_1"
+  ],
+  "preliminary": false,
+  "started_at": "2026-11-09T15:50:18.927010+00:00",
+  "status": "running"
+}

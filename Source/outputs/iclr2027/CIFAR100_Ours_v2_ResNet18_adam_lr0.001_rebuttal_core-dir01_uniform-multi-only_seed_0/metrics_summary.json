@@ -1,0 +1,137 @@
+{
+  "async": {
+    "accuracy_by_client_stage": {},
+    "active_client_count_per_round": [
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20
+    ],
+    "old_task_retention_under_async": {
+      "macro_average": null,
+      "per_client": {},
+      "sample_weighted": null
+    },
+    "per_client_stage_continual_metrics": {
+      "macro_average": {
+        "average_anytime_accuracy": null,
+        "backward_transfer": null,
+        "forgetting": null
+      },
+      "per_client": {},
+      "sample_weighted": {
+        "average_anytime_accuracy": null,
+        "backward_transfer": null,
+        "forgetting": null
+      }
+    },
+    "per_client_task_divergence": {
+      "0": 0.0,
+      "1": 0.0,
+      "2": 0.0,
+      "3": 0.0,
+      "4": 0.0,
+      "5": 0.0,
+      "6": 0.0,
+      "7": 0.0,
+      "8": 0.0,
+      "9": 0.0,
+      "10": 0.0,
+      "11": 0.0,
+      "12": 0.0,
+      "13": 0.0,
+      "14": 0.0,
+      "15": 0.0,
+      "16": 0.0,
+      "17": 0.0,
+      "18": 0.0,
+      "19": 0.0
+    },
+    "per_client_task_id": {
+      "0": 4,
+      "1": 4,
+      "2": 4,
+      "3": 4,
+      "4": 4,
+      "5": 4,
+      "6": 4,
+      "7": 4,
+      "8": 4,
+      "9": 4,
+      "10": 4,
+      "11": 4,
+      "12": 4,
+      "13": 4,
+      "14": 4,
+      "15": 4,
+      "16": 4,
+      "17": 4,
+      "18": 4,
+      "19": 4
+    },
+    "temporal_lag_mean": 0.0,
+    "temporal_lag_std": 0.0
+  },
+  "communication": {
+    "downlink_events": 36,
+    "downlink_mb": 28310.452423095703,
+    "total_mb": 49725.804290771484,
+    "uplink_events": 25,
+    "uplink_mb": 21415.35186767578
+  },
+  "global": {
+    "average_accuracy": 0.1291,
+    "average_anytime_accuracy": 0.08483666666666666,
+    "backward_transfer": 0.04475,
+    "forgetting": -0.017125000000000005
+  },
+  "latest_task_accuracy": {
+    "0": 0.13,
+    "1": 0.1145,
+    "2": 0.131,
+    "3": 0.121,
+    "4": 0.149
+  },
+  "local": {
+    "average_accuracy": null,
+    "average_anytime_accuracy": null,
+    "backward_transfer": null,
+    "forgetting": null
+  },
+  "runtime": {
+    "server_cotrain_seconds": 612.7154855849221,
+    "task_seconds": 1087.423374727834
+  },
+  "server_compute_seconds": {
+    "per_task": {
+      "0": 590.5949403389823,
+      "1": 621.5448600479867,
+      "2": 580.0649571849499,
+      "3": 557.949899045052,
+      "4": 612.7154855849221
+    },
+    "total": 2962.870142201893
+  },
+  "total_communication_mb": 49725.804290771484
+}

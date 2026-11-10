@@ -664,6 +664,13 @@ class Server(object):
             
         for w, client_model in zip(self.uploaded_weights, self.uploaded_models):
             self.add_parameters(w, client_model)
+        # bn_buffer_policy=fedavg_buffers: sample-weighted mean of float buffers
+        # (BN running mean/var); integer counters keep the first upload's value.
+        if getattr(self.args, "bn_buffer_policy", "params_only") == "fedavg_buffers":
+            uploaded = [dict(m.named_buffers()) for m in self.uploaded_models]
+            for name, buffer in self.global_model.named_buffers():
+                if buffer.is_floating_point():
+                    buffer.copy_(sum(w * u[name].to(buffer.device) for w, u in zip(self.uploaded_weights, uploaded)))
 
     def add_parameters(self, w, client_model):
         for server_param, client_param in zip(self.global_model.parameters(), client_model.parameters()):

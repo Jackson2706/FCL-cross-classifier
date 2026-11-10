@@ -1,0 +1,119 @@
+{
+  "async": {
+    "accuracy_by_client_stage": {},
+    "active_client_count_per_round": [
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20
+    ],
+    "old_task_retention_under_async": {
+      "macro_average": null,
+      "per_client": {},
+      "sample_weighted": null
+    },
+    "per_client_stage_continual_metrics": {
+      "macro_average": {
+        "average_anytime_accuracy": null,
+        "backward_transfer": null,
+        "forgetting": null
+      },
+      "per_client": {},
+      "sample_weighted": {
+        "average_anytime_accuracy": null,
+        "backward_transfer": null,
+        "forgetting": null
+      }
+    },
+    "per_client_task_divergence": {
+      "0": 0.0,
+      "1": 0.0,
+      "2": 0.0,
+      "3": 0.0,
+      "4": 0.0,
+      "5": 0.0,
+      "6": 0.0,
+      "7": 0.0,
+      "8": 0.0,
+      "9": 0.0,
+      "10": 0.0,
+      "11": 0.0,
+      "12": 0.0,
+      "13": 0.0,
+      "14": 0.0,
+      "15": 0.0,
+      "16": 0.0,
+      "17": 0.0,
+      "18": 0.0,
+      "19": 0.0
+    },
+    "per_client_task_id": {
+      "0": 1,
+      "1": 1,
+      "2": 1,
+      "3": 1,
+      "4": 1,
+      "5": 1,
+      "6": 1,
+      "7": 1,
+      "8": 1,
+      "9": 1,
+      "10": 1,
+      "11": 1,
+      "12": 1,
+      "13": 1,
+      "14": 1,
+      "15": 1,
+      "16": 1,
+      "17": 1,
+      "18": 1,
+      "19": 1
+    },
+    "temporal_lag_mean": 0.0,
+    "temporal_lag_std": 0.0
+  },
+  "communication": {
+    "downlink_events": 15,
+    "downlink_mb": 11585.383987426758,
+    "total_mb": 20151.52473449707,
+    "uplink_events": 10,
+    "uplink_mb": 8566.140747070312
+  },
+  "global": {
+    "average_accuracy": 0.13775,
+    "average_anytime_accuracy": 0.133625,
+    "backward_transfer": -0.012499999999999997,
+    "forgetting": 0.012499999999999997
+  },
+  "latest_task_accuracy": {
+    "0": 0.117,
+    "1": 0.1585,
+    "2": 0.143,
+    "3": 0.117,
+    "4": 0.135
+  },
+  "local": {
+    "average_accuracy": null,
+    "average_anytime_accuracy": null,
+    "backward_transfer": null,
+    "forgetting": null
+  },
+  "runtime": {
+    "server_cotrain_seconds": 555.7337550199591,
+    "task_seconds": 911.2562425599899
+  },
+  "server_compute_seconds": {
+    "per_task": {
+      "0": 553.337019805098,
+      "1": 555.7337550199591
+    },
+    "total": 1109.070774825057
+  },
+  "total_communication_mb": 20151.52473449707
+}

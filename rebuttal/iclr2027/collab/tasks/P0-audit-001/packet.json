@@ -1,0 +1,18 @@
+{
+  "task_id": "P0-audit-001",
+  "shared_root": "/workspace/FCL-cross-classifier/rebuttal/iclr2027",
+  "source_root": "/workspace/FCL-cross-classifier/Source",
+  "review_path": "/workspace/FCL-cross-classifier/Submissions/ICLR'27/Review_ICRL2027.md",
+  "latex_root": "/workspace/FCL-cross-classifier/Submissions/ICLR'27",
+  "assignee": "codex",
+  "kind": "audit",
+  "base_commit": "b9f92e897372e0d27b83ebb24fa8a463abc7cc31",
+  "candidate_source_hash": "git-ls-files-sha256:709b3901fd9aaaca (Source/system,configs,scripts,tests at HEAD, clean)",
+  "reviewer_refs": ["jUJM W2", "jUJM Q1", "jUJM Q2", "xHuE W3", "qjzy Q6", "qjzy Q7"],
+  "question": "Independent P0 audit of the Ours_v2 (FedRUA) training path: (1) does server classifier replay update the current global model after aggregation; (2) BN buffer download/aggregation semantics; (3) real vs generated image coordinate systems in legacy_full_raw and disjoint_normalized modes; (4) sample allocation/duplication across clients and train/test separation; (5) generator objective gradient flow (teacher freezing, detached KL targets, student logits); (6) gate and FGSM epsilon coordinates; (7) evaluation timing and metric definitions (accuracy/forgetting units); (8) analogous stale-optimizer bugs in serverdgr.py, servertarget.py, serverfedcil.py and other baselines.",
+  "allowed_write_paths": ["(none: read-only sandbox; final message captured to return_path by the CLI)"],
+  "required_checks": ["parameter identity of optimizer_c vs global_model after aggregate_parameters", "whether any code path rebinds optimizer_c", "set_parameters copies buffers?", "NormalizeLayer vs loader transforms per mode", "callers of each finding"],
+  "gpu_allowed": false,
+  "deadline_utc": "2026-11-07T04:45:00Z",
+  "return_path": "/workspace/FCL-cross-classifier/rebuttal/iclr2027/collab/tasks/P0-audit-001/result.md"
+}

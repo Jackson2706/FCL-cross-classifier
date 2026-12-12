@@ -109,7 +109,7 @@ class GenReplayServer(Server):
                 self._start_round_metrics()
                 self.selected_clients = self.select_clients()
                 for client in self.selected_clients:
-                    client.replay_seed = self._replay_seed(client.id, global_round)
+                    self._prepare_client(client, task, r, global_round)
                     client.train(task=task)
                 keep = r == last_round or self.snapshots.wants_round(task, r)
                 self.receive_models(keep_uploads=keep)
@@ -145,6 +145,10 @@ class GenReplayServer(Server):
         if self.tracker is not None:
             self.tracker.log_summary({f"run/{k}": v for k, v in summary.items() if isinstance(v, (int, float))})
         return summary
+
+    def _prepare_client(self, client, task, round_in_task, global_round):
+        """Per-client state set before local training (subclasses add theirs)."""
+        client.replay_seed = self._replay_seed(client.id, global_round)
 
     def _replay_seed(self, client_id, global_round):
         return int(np.random.SeedSequence([int(getattr(self.args, "seed", 0)), 7, int(client_id),

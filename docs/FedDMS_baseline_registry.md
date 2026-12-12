@@ -26,7 +26,7 @@ Paper availability and implementation availability are recorded separately. No m
 | B09 | CAN | data-free | **read (main text)**; appendix not obtained | **none** (README only, no license) | yes | BLOCKED (underspecified until the appendix is read) |
 | B10 | FeDMRA | **real-exemplar** | **read** | none found | **no** | NOT_APPLICABLE to the data-free table; optional real-exemplar reference (researcher decision) |
 | B11 | ReSCENE | **other-memory** (real-initialised surrogates uploaded) | **read** | none found | **no** (unless its noise-initialised DP variant is chosen) | NOT_APPLICABLE to the data-free table; optional reference (researcher decision) |
-| B12 | PRO / PRO-MAX | other-memory (class feature statistics) | **read (main + App. C)**; App. D/E values still to read | none found | closest compatible competitor, but needs a shared SSL warm-up | BLOCKED (warm-up decision + App. D/E) |
+| B12a/b | PRO / PRO-MAX | other-memory (class feature statistics) | **read (main + App. C/D)** | none found | closest compatible competitor, but needs a shared SSL warm-up | IMPLEMENTED_PENDING_VALIDATION (code + unit tests; 4 unspecified keys + warm-up decision; real-data smoke pending) |
 | B13 (candidate) | FedCBDR | **real-exemplar** | **read (main)** | none found (supplement zip not opened) | **no** | NOT_APPLICABLE to the data-free table; candidate real-exemplar reference |
 | A02–A08, Ours | FedDMS controls | data-free | — | — | yes | not implemented (Phase 4/6) |
 
@@ -98,7 +98,17 @@ Paper availability and implementation availability are recorded separately. No m
   - closest exemplar-free competitor;
   - "calibration subset" in PRO-MAX means clients' own samples, not our held-out rows 450–499.
 - **Blockers:** the warm-up decision (warm up all methods, or run "PRO-adapted" without it), plus reading App. D/E (γ, λ_prox, plasticity rounds, adapter size, warm-up length).
-- **Recommendation:** implement **both** PRO and PRO-MAX (B12a/B12b) once these are settled.
+- **Implementation (2026-12-12):**
+  - files: `system/flcore/servers/server_pro.py`, `system/flcore/clients/client_pro.py`, configs `configs/feddms_v1/b12a_pro_dir05.yaml` and `b12b_promax_dir05.yaml`. Built on the clean framework's B01 path (generator off), so it shares the common protocol, its checks and global evaluation.
+  - App. D values used: 2 plastic rounds, λ_prox = 1e-2, λ_aux = 0.05 (NT-Xent, τ = 0.5), γ = 0.10, 20 pseudo-features per old class per epoch, PRO-MAX cache 128 and K = 5. Memory is refreshed at each task end with σ² = max(m − μ², ε).
+  - **Unspecified in the paper; required config keys left `null`:** adapter widths, fit/rehearsal epoch split, aux projection head, PRO-MAX τ_u.
+  - **Implementation choices (to be listed as deviations if kept):**
+    - the second view for NT-Xent is a tensor crop (pad 4) + flip;
+    - fresh optimiser per local phase, using the common protocol's client optimiser (Adam 1e-3) rather than the paper's SGD 0.05;
+    - a frozen base also keeps BN in eval mode;
+    - ε constants: variance floor 1e-8, transport 1e-12.
+  - The shared warm-up is not implemented (`pro_warmup_rounds` must be 0).
+  - **Tests (`tests/test_pro.py`):** Eq. 8 transport known answer; NT-Xent sanity; Eq. 7 memory equals the pooled feature mean; the base (parameters and BN buffers) is untouched after the plastic rounds; PRO and PRO-MAX run end to end with global evaluation.
 
 ### B13 (candidate) FedCBDR: Class-wise Balancing Data Replay for FCIL
 - **Citation:** Qi, Tang, Meng, Yu, Li, Meng. NeurIPS 2025 (DOI 10.52202/085713-4863). Main PDF read.

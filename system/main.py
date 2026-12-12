@@ -12,6 +12,7 @@ import numpy as np
 import torch
 import torchvision
 from flcore.servers.server_genreplay import GenReplayServer
+from flcore.servers.server_pro import PROServer
 from flcore.common import protocol as feddms_protocol
 from flcore.servers.serveraffcl import FedAFFCL
 from flcore.servers.serverala import FedALA
@@ -44,7 +45,7 @@ from flcore.tracking import WandbTracker, normalize_wandb_config
 warnings.simplefilter("ignore")
 
 # Algorithms of the FedDMS framework; their configs go through the protocol checks.
-FEDDMS_ALGORITHMS = {"GenReplay": GenReplayServer}
+FEDDMS_ALGORITHMS = {"GenReplay": GenReplayServer, "PRO": PROServer}
 
 
 def run(args):

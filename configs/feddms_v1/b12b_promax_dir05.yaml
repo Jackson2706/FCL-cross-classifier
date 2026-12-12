@@ -27,9 +27,9 @@ wandb:
   enabled: true
   mode: offline            # falls back to offline without a key
   project: feddms-ijcai2027
-  group: A01/CIFAR100/shared_dir0.5_K20_T5
-  name: A01-shared_dir0.5_K20_T5-s0
-  tags: [stage2, data-free]
+  group: B12b/CIFAR100/shared_dir0.5_K20_T5
+  name: B12b-shared_dir0.5_K20_T5-s0
+  tags: [baselines]
   job_type: train
   privacy_safe_mode: true
 

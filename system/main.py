@@ -14,6 +14,7 @@ import torchvision
 from flcore.common import legacy_protocol
 from flcore.servers.server_genreplay import GenReplayServer
 from flcore.servers.server_can import CANServer
+from flcore.servers.server_lander import LANDERServer
 from flcore.servers.server_exemplar import FedCBDRServer, FeDMRAServer
 from flcore.servers.server_pro import PROServer
 from flcore.servers.server_rescene import ReSCENEServer
@@ -50,7 +51,8 @@ warnings.simplefilter("ignore")
 
 # Algorithms of the FedDMS framework; their configs go through the protocol checks.
 FEDDMS_ALGORITHMS = {"GenReplay": GenReplayServer, "PRO": PROServer, "CAN": CANServer,
-                     "FeDMRA": FeDMRAServer, "FedCBDR": FedCBDRServer, "ReSCENE": ReSCENEServer}
+                     "FeDMRA": FeDMRAServer, "FedCBDR": FedCBDRServer, "ReSCENE": ReSCENEServer,
+                     "LANDER": LANDERServer}
 
 
 def run(args):

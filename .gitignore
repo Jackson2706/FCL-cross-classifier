@@ -38,6 +38,8 @@ Submissions/ICLR'27/Review_ICRL2027.md
 !rebuttal/iclr2027/generated/*.csv
 # FedDMS v1: protocol arrays are committed; credentials never are
 !outputs/feddms_v1_protocols/**/*.npy
+# LANDER label-text embeddings (100x512 float32; provenance in the .json)
+!assets/lander/*.npy
 .netrc
 feddms_patches/
 outputs/feddms_v1/smoke/

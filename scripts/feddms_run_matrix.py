@@ -37,14 +37,14 @@ METHODS = {
     # Phase 6 (FedDMS mechanisms; need the Round-3 design documents):
     "A02": None, "A03": None, "A04": None, "A05": None, "A06": None, "A07": None, "A08": None, "Ours": None,
     # External baselines (docs/FedDMS_baseline_registry.md): a string = the method's own config,
-    # used as the base instead of A01. B07 LANDER is NOT_APPLICABLE (needs a pretrained text encoder).
+    # used as the base instead of A01.
     "B02": "b02_fedlwf_dir05.yaml", "B04": "b04_affcl_dir05.yaml", "B05": "b05_feddgr_dir05.yaml",
-    "B06": "b06_target_dir05.yaml", "B07": None, "B08": "b08_mfcl_dir05.yaml", "B09": "b09_can_dir05.yaml",
+    "B06": "b06_target_dir05.yaml", "B07": "b07_lander_dir05.yaml", "B08": "b08_mfcl_dir05.yaml", "B09": "b09_can_dir05.yaml",
     # reference table (real-exemplar / other-memory)
     "B10": "b10_fedmra_dir05.yaml", "B11": "b11_rescene_dir05.yaml", "B12a": "b12a_pro_dir05.yaml",
     "B12b": "b12b_promax_dir05.yaml", "B13": "b13_fedcbdr_dir05.yaml",
 }
-MAIN_TABLE = ["B01", "B02", "B03", "B04", "B05", "B06", "B08", "B09"]
+MAIN_TABLE = ["B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B09"]
 REFERENCE_TABLE = ["B10", "B11", "B12a", "B12b", "B13"]
 SNAPSHOT_KEYS = ("snapshot_dir", "snapshot_boundaries", "snapshot_rounds")
 

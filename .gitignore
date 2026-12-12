@@ -36,3 +36,7 @@ Submissions/ICLR'27/Review_ICRL2027.md
 !outputs/iclr2027*/**/*.csv
 !outputs/iclr2027_protocols/**/*.npy
 !rebuttal/iclr2027/generated/*.csv
+# FedDMS v1: protocol arrays are committed; credentials never are
+!outputs/feddms_v1_protocols/**/*.npy
+.netrc
+feddms_patches/

@@ -1,8 +1,19 @@
-torch 
-torchvision 
+# Direct dependencies of the FedDMS framework (pins: requirements.lock; torch from the cu124 index).
+torch
+torchvision
+numpy
+scipy
+pandas
+pyyaml
+matplotlib
+scikit-learn
+tqdm
+psutil
+pytest
 wandb
-glog
-UMNN
 gdown
 kornia
 timm
+glog
+UMNN
+wilds

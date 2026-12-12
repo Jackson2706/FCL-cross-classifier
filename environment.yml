@@ -4,6 +4,12 @@
 #           check `nvidia-smi` (top right "CUDA Version"). cu126 wheels need driver >= 560;
 #           if the driver supports CUDA >= 12.8, cu128 is also fine. Edit the index URL if needed.
 #           DEVIATION (12 Dec 2026): driver 550.107 supports CUDA <= 12.4, so cu124 is used.
+#           torch is pinned: with --extra-index-url pip otherwise takes the newer PyPI torch
+#           (built for a newer CUDA). 2.6.0 is the last cu124 release.
+#           Create with conda-forge only (the Anaconda defaults channels need a ToS acceptance):
+#             conda create -n feddms --override-channels -c conda-forge python=3.12 pip git
+#             pip install --index-url https://download.pytorch.org/whl/cu124 torch==2.6.0+cu124 torchvision==0.21.0+cu124
+#             pip install -c <(printf 'torch==2.6.0+cu124\ntorchvision==0.21.0+cu124\n') <the pip list below>
 # After creation, pin exact versions:  see FedDMS_master_local_prompt.md, "Environment".
 name: feddms
 channels:
@@ -15,8 +21,8 @@ dependencies:
   - git
   - pip:
       - --extra-index-url https://download.pytorch.org/whl/cu124
-      - torch
-      - torchvision
+      - torch==2.6.0+cu124
+      - torchvision==0.21.0+cu124
       - numpy
       - scipy
       - pandas

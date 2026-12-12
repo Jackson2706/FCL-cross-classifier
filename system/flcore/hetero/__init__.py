@@ -1,6 +1,5 @@
 """Model-heterogeneity helpers for the journal simulation framework."""
 
-from .aggregator import client_distill, server_distill
 from .metrics import (
     summarize_capacity_gap,
     summarize_distillation_communication,
@@ -14,10 +13,8 @@ from .model_factory import (
 
 __all__ = [
     "HETERO_CONFIG_DEFAULTS",
-    "client_distill",
     "build_client_model",
     "resolve_heterogeneity_config",
-    "server_distill",
     "summarize_capacity_gap",
     "summarize_distillation_communication",
     "summarize_model_type_accuracy",

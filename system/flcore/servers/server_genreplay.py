@@ -9,8 +9,9 @@ the boundary the generator is trained with the standard objective against the
 final uploads, the global classifier is consolidated on a fixed synthetic set,
 and the model (and a new generator version) is broadcast.
 
-``replay_mode: oursv2_compat`` together with ``compat_visualization_draw: true``
-reproduces the historical OursV2 C0 path bit-for-bit (parity test). New runs use
+``replay_mode: legacy_floor`` together with ``compat_visualization_draw: true``
+reproduces the historical C0 control of the pre-FedDMS code (README, History) bit-for-bit
+(recorded parity test). New runs use
 ``replay_mode: matched`` and leave the compat draw off.
 """
 
@@ -70,7 +71,7 @@ class GenReplayServer(Server):
         if self.offlog:
             manifest = {**getattr(args, "run_hashes", {}), "method_id": self.method_id, "seed": int(args.seed),
                         "setting": os.path.basename(os.path.normpath(getattr(args, "protocol_dir", "") or "")),
-                        "wandb_mode": (getattr(args, "wandb", None) or {}).get("mode")
+                        "wandb_mode_requested": (getattr(args, "wandb", None) or {}).get("mode")
                         if isinstance(getattr(args, "wandb", None), dict) else None}
             with open(os.path.join(self.save_folder, "run_manifest.json"), "w") as handle:
                 json.dump(manifest, handle, indent=1)
@@ -131,6 +132,7 @@ class GenReplayServer(Server):
             "peak_gpu_allocated_mib": torch.cuda.max_memory_allocated() / 2 ** 20 if torch.cuda.is_available() else None,
             "communication": self.communication_accountant.as_dict(),
             "generator_versions": self._generator_version,
+            "wandb_mode_effective": getattr(self.tracker, "mode", "disabled") if self.tracker else "disabled",
             "persistent_historical_memory_bytes": sum(p.numel() * p.element_size() for p in
                                                       self.global_generator.parameters()) if self.global_generator else 0,
         }
@@ -158,7 +160,7 @@ class GenReplayServer(Server):
                 record.update(self.consolidate(task))
             record["server_seconds"] = time.perf_counter() - started
         if self.compat_draw and self.generator_replay:
-            # Historical OursV2 drew one latent per seen class here for a debug image grid,
+            # The historical code drew one latent per seen class here for a debug image grid,
             # from the global RNG. Kept only so the parity test can match it.
             seen = sorted({int(c) for client in self.clients for c in client.classes_so_far})
             torch.randn(len(seen), self.nz).to(self.device)

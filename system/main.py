@@ -11,8 +11,6 @@ from types import SimpleNamespace
 import numpy as np
 import torch
 import torchvision
-from flcore.servers.ours import Ours
-from flcore.servers.server_ourv2 import OursV2
 from flcore.servers.server_genreplay import GenReplayServer
 from flcore.common import protocol as feddms_protocol
 from flcore.servers.serveraffcl import FedAFFCL
@@ -59,6 +57,8 @@ def run(args):
     if args.algorithm in FEDDMS_ALGORITHMS:
         feddms_protocol.validate(args, getattr(args, "explicit_keys", ()))
         args.run_hashes = feddms_protocol.run_hashes(args, getattr(args, "config_path", None))
+        for key in ("git_commit", "git_dirty_diff_sha256", "config_sha256", "requirements_lock_sha256"):
+            setattr(args, key, args.run_hashes[key])  # flat scalars so the W&B config carries them
     if "CIFAR100" in args.dataset:
         data_utils.set_cifar100_data_dir(getattr(args, "data_dir", None))
         data_utils.set_cifar100_class_order_path(
@@ -204,16 +204,6 @@ def run(args):
             args.model = BaseHeadSplit(args.model, args.head)
             server = FedL2P(args, i)
         
-        # elif args.algorithm == "Ours":
-        #     args.head = copy.deepcopy(args.model.fc)
-        #     args.model.fc = nn.Identity()
-        #     args.model = BaseHeadSplit(args.model, args.head)
-        #     server = Ours(args, i)
-        elif args.algorithm == "Ours_v2":
-            args.head = copy.deepcopy(args.model.fc)
-            args.model.fc = nn.Identity()
-            args.model = BaseHeadSplit(args.model, args.head)
-            server = OursV2(args, i)
         elif args.algorithm in FEDDMS_ALGORITHMS:
             args.head = copy.deepcopy(args.model.fc)
             args.model.fc = nn.Identity()
@@ -260,8 +250,6 @@ def run(args):
         if tracker_config["enabled"] and tracker_config["name"] is None:
             if getattr(args, "run_name", None) is not None:
                 tracker_config["name"] = args.run_name
-            elif args.algorithm == "Ours_v2":
-                tracker_config["name"] = f"{args.num_clients}_{args.gen_type}_{args.generated_samples_per_class}samples-per-class_{args.dataset}_{model_str}_{args.algorithm}_{args.optimizer}_lr{args.local_learning_rate}_{args.note}" if args.note else f"{args.gen_type}_{args.dataset}_{model_str}_{args.algorithm}_{args.optimizer}_lr{args.local_learning_rate}"
             else:
                 tracker_config["name"] = f"{args.dataset}_{model_str}_{args.algorithm}_{args.optimizer}_lr{args.local_learning_rate}_{args.note}" if args.note else f"{args.dataset}_{model_str}_{args.algorithm}_{args.optimizer}_lr{args.local_learning_rate}"
         tracker = WandbTracker(tracker_config, vars(args), server.save_folder)
@@ -293,14 +281,10 @@ if __name__ == "__main__":
     parser.add_argument('--seval', action='store_true', help='Log Spatio Gradient')
     parser.add_argument('--teval', action='store_true', help='Log Temporal Gradient')
     parser.add_argument('--pca_eval', action='store_true', help='Log PCA Gradient')
-    parser.add_argument('--generated_samples_per_class', type=int, default=100, help='Number of generated samples per class for training the global classifier (only for Ours_v2)')
+    parser.add_argument('--generated_samples_per_class', type=int, default=100, help='Synthetic samples per class for server-side consolidation (GenReplay/FedDMS)')
     parser.add_argument('--gen_type', type=str, default='advanced', choices=['mlp', 'light_cnn', 'advanced', 'resnet'], help='Select generator complexity for ablation')
     parser.add_argument('--num_clients', type=int, default=None, help='Number of clients (overrides config file)')
-    parser.add_argument('--simulate_bad_clients', type=bool, default=False, help='Whether to simulate bad clients by randomly flipping labels in their local datasets (only for Ours_v2)')
-    parser.add_argument('--use_filter', type=bool, default=False, help='Whether to use the filtering mechanism to exclude low-quality generated samples (only for Ours_v2)')
-    parser.add_argument('--filter_threshold', type=float, default=1.5, help='Confidence threshold for filtering generated samples (only for Ours_v2 with --use_filter)')
     parser.add_argument('--run_name', type=str, default=None, help='Custom name for the run (overrides default naming scheme)')
-    parser.add_argument('--replay_ratio', type=float, default=1.0, help='Ratio of replayed samples to generated samples in the augmented dataset (only for Ours_v2)')
     args = parser.parse_args()
 
     _is_yaml = str(args.cfp).lower().endswith(('.yaml', '.yml'))
@@ -321,8 +305,7 @@ if __name__ == "__main__":
     # clobbered by the argparse default.
     _cli_mirror_keys = ['wandb', 'offlog', 'log', 'debug', 'seval', 'teval',
                         'pca_eval', 'generated_samples_per_class', 'gen_type',
-                        'simulate_bad_clients', 'use_filter', 'filter_threshold',
-                        'run_name', 'replay_ratio']
+                        'run_name']
     if _is_yaml:
         # Limitation: a CLI value equal to its argparse default is indistinguishable
         # from omission (and type=bool cannot reliably express false). Set those
@@ -354,11 +337,7 @@ if __name__ == "__main__":
         cfdct['generated_samples_per_class'] = args.generated_samples_per_class
         cfdct['gen_type'] = args.gen_type
         # cfdct['num_clients'] = args.num_clients
-        cfdct['simulate_bad_clients'] = args.simulate_bad_clients
-        cfdct['use_filter'] = args.use_filter
-        cfdct['filter_threshold'] = args.filter_threshold
         cfdct['run_name'] = args.run_name
-        cfdct['replay_ratio'] = args.replay_ratio
     print(args.seval)
     print(args.teval)
     print(args.pca_eval)

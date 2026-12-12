@@ -1,6 +1,6 @@
 """Client for FedAvg with optional generative replay (methods B01 / A01 / B03).
 
-Local training is the historical OursV2 client step (Adam, AMP, real CE +
+Local training is the historical client step (Adam, AMP, real CE +
 lambda_rep * replay CE) without the robustness-scenario hook. The synthetic part of
 each local round follows ``replay_mode`` (see flcore/common/replay.py).
 """

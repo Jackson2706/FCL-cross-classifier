@@ -2,7 +2,7 @@
 
 Each baseline runs through the real ``main.run`` on the tiny synthetic world
 (8 classes, K = 2, T = 4, 1 round per task, 1 local epoch, CPU), using its historical
-hparams (tests/fixtures/baseline_hparams, from tag fedrua-final-d852c18) with tiny
+hparams (tests/fixtures/baseline_hparams, from the History tag, see README) with tiny
 overrides. The digest of the final global model and the RNG states is compared
 with tests/fixtures/baseline_pins.json. ``FEDDMS_RECORD_PINS=1`` (re)records.
 Baselines that cannot run on this world are pinned as their error type, so a

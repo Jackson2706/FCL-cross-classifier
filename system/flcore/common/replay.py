@@ -1,6 +1,6 @@
 """Client-side replay budgets.
 
-``oursv2_compat`` keeps the historical floor rule (and its set iteration order)
+``legacy_floor`` keeps the historical floor rule (and its set iteration order)
 only so the parity test can compare against the old code. ``matched`` is the rule
 every new run uses: the total synthetic budget is split over the missing classes
 in sorted id order by largest remainder, optionally in proportion to weights
@@ -10,7 +10,7 @@ in sorted id order by largest remainder, optionally in proportion to weights
 import numpy as np
 import torch
 
-REPLAY_MODES = {"oursv2_compat", "matched"}
+REPLAY_MODES = {"legacy_floor", "matched"}
 
 
 def parse_ratio(value):
@@ -42,7 +42,7 @@ def replay_plan(mode, n_real, ratio, classes_so_far, real_classes, weights=None)
     if mode not in REPLAY_MODES:
         raise ValueError(f"replay_mode must be one of {sorted(REPLAY_MODES)}")
     real, synth = parse_ratio(ratio)
-    if mode == "oursv2_compat":
+    if mode == "legacy_floor":
         missing = list(set(classes_so_far) - set(real_classes))  # historical order
         if not missing:
             return []

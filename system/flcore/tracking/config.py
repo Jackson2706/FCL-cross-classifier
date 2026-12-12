@@ -6,7 +6,7 @@ from collections.abc import Mapping
 WANDB_DEFAULTS = {
     "enabled": False,
     "mode": "online",
-    "project": "FEDRUA-Journal",
+    "project": "feddms-ijcai2027",
     "entity": None,
     "group": None,
     "job_type": "train",

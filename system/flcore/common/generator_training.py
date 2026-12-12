@@ -3,8 +3,8 @@
     L = lambda_cls * CE + lambda_kd * KL(p_teacher || p_global) + lambda_bn * BN-stat
 
 with uniform weights over the eligible teachers of each label (teacher k is
-eligible for y iff y is in k's classes_so_far). This is the historical paper_v1
-path with reliability weighting, gating, FGSM and singleton branches removed; the
+eligible for y iff y is in k's classes_so_far). This is the historical generator
+path of the pre-FedDMS code (README, History) with reliability weighting, gating, FGSM and singleton branches removed; the
 tensor operations are kept in the same order so results are bit-identical to that
 path under its uniform_all / always_closed controls.
 """

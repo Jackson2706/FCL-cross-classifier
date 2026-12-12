@@ -6,7 +6,7 @@ chunks per batch in a seeded order), BN layers in eval mode, a fresh optimizer p
 boundary, optional C1 transfer term ``lambda_kd * KL(q_y || p_g)`` at T = 1.
 
 The batch construction and tensor operations are those of the historical
-paper_v1 classifier path under its uniform / always_closed controls, so the
+historical classifier path under its uniform / always_closed controls, so the
 lambda_kd = 0 case is bit-identical to it.
 """
 

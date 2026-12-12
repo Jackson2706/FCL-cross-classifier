@@ -1,21 +1,21 @@
-"""Parity: A01 in oursv2_compat mode == historical OursV2 under C0, bit for bit.
+"""Parity: A01 with the legacy switches reproduces the recorded C0 trajectory bit for bit.
 
-Both servers run the same tiny synthetic protocol on CPU. After every ordinary
-round (Server.eval) and every boundary (Server.eval_task, after the call) we record
-digests of the global model, every client model and Adam state, the generator and
-its Adam state, the Python/NumPy/Torch RNG states and the accuracy matrix.
-A01 additionally runs its RNG-isolated global evaluation and snapshot dumps, so
-the test also shows those leave training untouched.
-
-This test is the licence to delete FedRUA; after the deletion it is replaced by the
-recorded-digest fixture (tests/fixtures/parity_c0_digests.json).
+Before the historical method was removed (CHECKPOINT 1a), A01 with
+``replay_mode: legacy_floor`` and ``compat_visualization_draw: true`` was compared
+live with it on this synthetic protocol. That reference trajectory is recorded in
+tests/fixtures/parity_c0_digests.json: after every ordinary round (Server.eval) and
+every boundary (Server.eval_task), digests of the global model, every client model
+and Adam state, the generator and its Adam state, the Python/NumPy/Torch RNG states
+and the accuracy matrix. A01 runs with RNG-isolated global evaluation and snapshot
+dumps on, so the test also shows those leave training untouched.
+The digests depend on CPU numerics: they are tied to the feddms env (torch 2.6.0).
 """
 
 import json
 import os
 
 import pytest
-from feddms_fixtures import build_server, c0_args, genreplay_args, make_world, state_digest
+from feddms_fixtures import build_server, genreplay_args, make_world, state_digest
 from flcore.servers import serverbase
 from flcore.servers.server_genreplay import GenReplayServer
 
@@ -55,7 +55,7 @@ def world(tmp_path_factory):
     return make_world(str(tmp_path_factory.mktemp("world")))
 
 
-def a01_records(world, tmp_path, monkeypatch):
+def test_a01_legacy_matches_recorded_c0_trajectory(world, tmp_path, monkeypatch):
     data_dir, proto_dir, _ = world
     monkeypatch.chdir(tmp_path)
     args = genreplay_args(data_dir, proto_dir, str(tmp_path / "out"), offlog=True,
@@ -63,27 +63,18 @@ def a01_records(world, tmp_path, monkeypatch):
                           snapshot_rounds=[[1, 0], [1, 1], [3, 0]])
     records = run_recorded(build_server(GenReplayServer, args), monkeypatch)
     assert len(os.listdir(tmp_path / "snap")) == 8 + 3 + 1  # boundaries pre/post + rounds + MANIFEST
-    return records
-
-
-def test_a01_compat_matches_oursv2_c0(world, tmp_path, monkeypatch):
-    server_ourv2 = pytest.importorskip("flcore.servers.server_ourv2")
-    data_dir, proto_dir, _ = world
-    monkeypatch.chdir(tmp_path)
-    reference = run_recorded(build_server(server_ourv2.OursV2, c0_args(data_dir, proto_dir, str(tmp_path / "ref"))),
-                             monkeypatch)
-    ours = a01_records(world, tmp_path, monkeypatch)
-    compare(reference, ours)
-    assert len(ours) == 4 * 2 + 4
-    # Record the reference so the comparison survives the removal of OursV2.
-    os.makedirs(os.path.dirname(FIXTURE), exist_ok=True)
-    with open(FIXTURE, "w") as handle:
-        json.dump([list(r) for r in reference], handle, indent=0, sort_keys=True)
-
-
-def test_a01_compat_matches_recorded_c0_digests(world, tmp_path, monkeypatch):
-    if not os.path.exists(FIXTURE):
-        pytest.skip("recorded digests not yet generated")
     with open(FIXTURE) as handle:
         recorded = [tuple(r) for r in json.load(handle)]
-    compare(recorded, a01_records(world, tmp_path, monkeypatch))
+    assert len(recorded) == 4 * 2 + 4
+    compare(recorded, records)
+
+
+def test_legacy_switches_are_needed(world, tmp_path, monkeypatch):
+    """The recorded comparison can fail: dropping the historical draw diverges at boundary 0."""
+    data_dir, proto_dir, _ = world
+    monkeypatch.chdir(tmp_path)
+    args = genreplay_args(data_dir, proto_dir, str(tmp_path / "out"), compat_visualization_draw=False)
+    with open(FIXTURE) as handle:
+        recorded = [tuple(r) for r in json.load(handle)]
+    with pytest.raises(AssertionError, match="boundary task=0"):
+        compare(recorded, run_recorded(build_server(GenReplayServer, args), monkeypatch))

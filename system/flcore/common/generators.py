@@ -1,6 +1,6 @@
 """Conditional generators used by data-free generative replay.
 
-Copied verbatim from the historical server_ourv2.py (tag fedrua-final-d852c18) so
+Copied verbatim from the pre-FedDMS code (README, History) so
 parameter initialisation, and therefore RNG consumption, is unchanged.
 """
 

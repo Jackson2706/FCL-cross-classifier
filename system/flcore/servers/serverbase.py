@@ -22,10 +22,6 @@ from flcore.metrics.average_forgetting import metric_average_forgetting
 from flcore.metrics.backward_transfer import metric_backward_transfer
 from flcore.scheduler.task_scheduler import ASYNC_CONFIG_DEFAULTS
 from flcore.scheduler.consolidation import CONSOLIDATION_CONFIG_DEFAULTS
-from flcore.reliability.scorer import RELIABILITY_CONFIG_DEFAULTS
-from flcore.reliability.singleton import SINGLETON_RELIABILITY_MODES, singleton_owners
-from flcore.boundary.attacks import BOUNDARY_CONFIG_DEFAULTS
-from flcore.robustness.scenarios import ROBUSTNESS_CONFIG_DEFAULTS
 from flcore.hetero.metrics import (
     summarize_distillation_communication,
     summarize_model_type_accuracy,
@@ -121,29 +117,6 @@ class Server(object):
                 **CONSOLIDATION_CONFIG_DEFAULTS,
             }.items()
         }
-        self.reliability_config = {
-            key: getattr(args, key, default)
-            for key, default in RELIABILITY_CONFIG_DEFAULTS.items()
-        }
-        singleton_cfg = getattr(args, "singleton_reliability", {}) or {}
-        if not isinstance(singleton_cfg, dict):
-            raise ValueError("singleton_reliability must be a mapping")
-        singleton_mode = str(singleton_cfg.get("mode", "disabled")).lower()
-        if singleton_mode not in SINGLETON_RELIABILITY_MODES:
-            raise ValueError(
-                "singleton_reliability.mode must be one of: "
-                + ", ".join(sorted(SINGLETON_RELIABILITY_MODES))
-            )
-        self.singleton_reliability_config = {"mode": singleton_mode}
-        self.boundary_config = {
-            key: getattr(args, key, default)
-            for key, default in BOUNDARY_CONFIG_DEFAULTS.items()
-        }
-        self.robustness_config = {
-            key: getattr(args, key, default)
-            for key, default in ROBUSTNESS_CONFIG_DEFAULTS.items()
-        }
-
         self.num_tasks = self._resolve_num_tasks(args)
         # Compatibility alias for servers not yet migrated to the canonical name.
         self.N_TASKS = self.num_tasks
@@ -217,12 +190,6 @@ class Server(object):
 
             # Old JSON configs omit these fields; persist their effective defaults.
             resolved.update(self.async_config)
-            resolved.update(self.reliability_config)
-            resolved["singleton_reliability"] = dict(
-                self.singleton_reliability_config
-            )
-            resolved.update(self.boundary_config)
-            resolved.update(self.robustness_config)
             if self.heterogeneity_config.enabled:
                 resolved.update({
                     "model_heterogeneity": True,
@@ -313,52 +280,6 @@ class Server(object):
                 summary["consolidation"] = consolidation.summary()
                 consolidation.save_log(
                     os.path.join(self.save_folder, "consolidation_log.json")
-                )
-            reliability = getattr(self, "reliability_logger", None)
-            if (
-                reliability is not None
-                and str(self.reliability_config.get("reliability_mode", "none")).lower()
-                != "none"
-            ):
-                latest = reliability.records[-1] if reliability.records else None
-                calibration = (
-                    reliability.calibration_records[-1]
-                    if reliability.calibration_records else None
-                )
-                if latest is not None or calibration is not None:
-                    summary["reliability"] = dict(latest or {})
-                    summary["reliability"].update({
-                        "ece": calibration.get("ece") if calibration else None,
-                        "latest_calibration": calibration,
-                    })
-            singleton_history = getattr(
-                self, "singleton_reliability_history", None
-            )
-            if singleton_history is not None:
-                summary["singleton_reliability"] = {
-                    "mode": self.singleton_reliability_config["mode"],
-                    "latest_snapshot": (
-                        singleton_history[-1] if singleton_history else None
-                    ),
-                    "boundary_history": list(singleton_history),
-                    "unavailable_samples": int(getattr(
-                        self, "singleton_unavailable_count", 0
-                    )),
-                }
-            boundary = getattr(self, "boundary_metrics", None)
-            if boundary:
-                boundary_summary = dict(boundary)
-                if boundary.get("diagnostics"):
-                    boundary_summary["latest_diagnostic"] = boundary["diagnostics"][-1]
-                if boundary.get("robust_accuracy"):
-                    boundary_summary["latest_robust_accuracy"] = boundary["robust_accuracy"][-1]
-                summary.setdefault("robustness", {})["boundary"] = boundary_summary
-            scenario = getattr(self, "robustness_scenario", None)
-            if scenario is not None and scenario.enabled:
-                summary.setdefault("robustness", {})["attacks"] = scenario.summary(
-                    getattr(self, "last_client_trust_all", {})
-                    or getattr(self, "client_trust", {}),
-                    getattr(self, "client_info_dict", {}).keys(),
                 )
             if self.heterogeneity_config.enabled:
                 summary["heterogeneity"] = self.heterogeneity_metrics or {
@@ -676,54 +597,6 @@ class Server(object):
         for server_param, client_param in zip(self.global_model.parameters(), client_model.parameters()):
             server_param.data += client_param.data.clone() * w
 
-    def _singleton_accuracy_split(self, task, glob_iter):
-        per_class = {}
-        for test_task in range(self.num_tasks):
-            for client in self.clients:
-                for class_id, (correct, total) in client.test_metrics_by_class(
-                    task=test_task
-                ).items():
-                    entry = per_class.setdefault(int(class_id), [0, 0])
-                    entry[0] += int(correct)
-                    entry[1] += int(total)
-
-        singleton_class_ids = sorted(singleton_owners(self.clients))
-        singleton_classes = set(singleton_class_ids)
-
-        def macro_accuracy(class_ids):
-            accuracies = [
-                per_class[class_id][0] / per_class[class_id][1]
-                for class_id in class_ids
-                if per_class[class_id][1] > 0
-            ]
-            return sum(accuracies) / len(accuracies) if accuracies else None
-
-        observed_class_ids = {
-            class_id for class_id, (_, total) in per_class.items() if total > 0
-        }
-        observed_singletons = observed_class_ids & singleton_classes
-        observed_non_singletons = observed_class_ids - singleton_classes
-        record = {
-            "glob_iter": int(glob_iter),
-            "task": int(task),
-            "singleton_accuracy": macro_accuracy(observed_singletons),
-            "non_singleton_accuracy": macro_accuracy(observed_non_singletons),
-            "singleton_class_count": len(observed_singletons),
-            "non_singleton_class_count": len(observed_non_singletons),
-            "singleton_class_ids": singleton_class_ids,
-        }
-
-        path = os.path.join(
-            self.save_folder, "Global", "singleton_accuracy_split.json"
-        )
-        records = []
-        if os.path.isfile(path):
-            with open(path, "r") as handle:
-                records = json.load(handle)
-        records.append(record)
-        atomic_write_json(path, records, "singleton_accuracy_split.json")
-        return record
-
     def test_metrics(self, task, glob_iter, flag):
         
         num_samples = []
@@ -920,12 +793,6 @@ class Server(object):
             accuracy_matrix = self.local_accuracy_matrix
             subdir = os.path.join(self.save_folder, "Local")
             log_key = "Local/Averaged Forgetting"
-
-        if (
-            flag == "global"
-            and getattr(self.args, "record_singleton_accuracy_split", False)
-        ):
-            self._singleton_accuracy_split(task, glob_iter)
 
         forgetting = metric_average_forgetting(int(task % self.num_tasks), accuracy_matrix)
 

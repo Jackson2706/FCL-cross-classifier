@@ -73,43 +73,27 @@ class TinyBase(nn.Module):
         return torch.relu(self.bn2(self.conv2(x))).mean(dim=(2, 3))
 
 
-def c0_args(data_dir, proto_dir, out_dir, **overrides):
-    """The historical C0 control (fedrua_corrected_v1 + uniform_all / always_closed) at tiny budgets."""
+def genreplay_args(data_dir, proto_dir, out_dir, **overrides):
+    """A01 at tiny budgets with the legacy switches that reproduce the recorded C0 trajectory."""
     cfg = dict(
-        algorithm="Ours_v2", dataset="CIFAR100", num_classes=NUM_CLASSES, model_str="Tiny", device="cpu",
-        seed=0, log=False, offlog=False, wandb={"enabled": False}, out_folder=out_dir, note=None, times=1, prev=0,
-        cifar_data_mode="partitioned_normalized", partition_path=os.path.join(proto_dir, "train_assign.npy"),
+        algorithm="GenReplay", method_id="A01", generator_replay=True, replay_mode="legacy_floor",
+        consolidation_kd_weight=0.0, compat_visualization_draw=True, dataset="CIFAR100", num_classes=NUM_CLASSES,
+        model_str="Tiny", device="cpu", seed=0, log=False, offlog=False, wandb={"enabled": False},
+        out_folder=out_dir, note=None, times=1, prev=0, cifar_data_mode="partitioned_normalized",
+        partition_path=os.path.join(proto_dir, "train_assign.npy"),
         class_order_path=os.path.join(proto_dir, "class_order.npy"), num_tasks=T, cpt=CPT, num_clients=K,
         join_ratio=1.0, random_join_ratio=False, client_drop_rate=0.0, time_threthold=10000, eval_gap=1,
         optimizer="adam", local_learning_rate=1e-3, batch_size=8, learning_rate_decay=False,
         learning_rate_decay_gamma=1.0, global_rounds=2, local_epochs=1, replay_real_synth_ratio="1:1",
         local_loss_reduction="separate", local_replay_weight=1.0, local_replay=True, local_num_workers=0,
-        bn_buffer_policy="fedavg_buffers", server_objective="paper_v1", server_classifier_replay=True,
-        gen_type="advanced", generator_optimizer_lr=2e-4, generator_grad_clip=10.0, g_steps=2,
-        generated_samples_per_class=20, classifier_optimizer_policy="rebuild_per_consolidation",
-        classifier_optimizer="sgd", classifier_optimizer_lr=1e-3, classifier_optimizer_momentum=0.9,
-        paper_lambda_cls=1.0, paper_lambda_kd=1.0, paper_lambda_stat=0.1, paper_generator_batch_size=128,
-        paper_subbatch_size=16, paper_classes_per_batch=8, paper_classifier_epochs=2,
-        paper_reliability_control="uniform_all", paper_gate_control="always_closed", paper_adv_branch="fgsm",
-        paper_control_seed=0, eval_checkpoint="post_consolidation", generator_broadcast_policy="boundary_versioned",
-        expert_cache_mode="current_only", expert_cache_staleness_gamma=0.0, use_filter=False,
-        reliability_mode="none", singleton_reliability={"mode": "disabled"}, boundary_mode="none",
-        boundary_diagnostics=False, boundary_robust_eval=False, generator_diagnostics=False, privacy_proxies=False,
-        record_singleton_accuracy_split=False, robustness_mode="none", model_heterogeneity=False, async_mode=False,
-        tgm=True, coreset=False, simulate_bad_clients=False, data_dir=data_dir,
+        bn_buffer_policy="fedavg_buffers", gen_type="advanced", generator_optimizer_lr=2e-4,
+        generator_grad_clip=10.0, g_steps=2, generated_samples_per_class=20, classifier_optimizer_lr=1e-3,
+        classifier_optimizer_momentum=0.9, classifier_epochs=2, generator_batch_size=128,
+        generator_lambda_cls=1.0, generator_lambda_kd=1.0, generator_lambda_bn=0.1,
+        test_images_per_class=ROWS - 500, global_eval=True, tgm=True, coreset=False, data_dir=data_dir,
     )
     cfg.update(overrides)
     return SimpleNamespace(**cfg)
-
-
-def genreplay_args(data_dir, proto_dir, out_dir, **overrides):
-    """A01 with the compat switches that should reproduce C0 exactly."""
-    base = dict(algorithm="GenReplay", method_id="A01", generator_replay=True, replay_mode="oursv2_compat",
-                consolidation_kd_weight=0.0, compat_visualization_draw=True, classifier_epochs=2,
-                generator_batch_size=128, generator_lambda_cls=1.0, generator_lambda_kd=1.0,
-                generator_lambda_bn=0.1, test_images_per_class=ROWS - 500, global_eval=True)
-    base.update(overrides)
-    return c0_args(data_dir, proto_dir, out_dir, **base)
 
 
 def build_server(server_cls, args):

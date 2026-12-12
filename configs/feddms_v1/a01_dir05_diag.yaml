@@ -1,5 +1,5 @@
 # Stage 2: instrumented uniform-generative-replay baseline (A01 = "B1"), seed 0, shared Dir 0.5.
-# Budgets are fedrua_corrected_v1's (see FEDDMS_STAGE2_REPORT.md for the item-by-item diff).
+# Budgets are the historical corrected_v1 budgets (see FEDDMS_STAGE2_REPORT.md for the item-by-item diff).
 # Results are NOT comparable with any earlier run (new baseline, n_train 450 calibration split).
 algorithm: GenReplay
 method_id: A01

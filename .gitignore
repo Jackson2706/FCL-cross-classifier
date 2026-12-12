@@ -40,3 +40,4 @@ Submissions/ICLR'27/Review_ICRL2027.md
 !outputs/feddms_v1_protocols/**/*.npy
 .netrc
 feddms_patches/
+outputs/feddms_v1/smoke/

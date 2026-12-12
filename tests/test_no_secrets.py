@@ -12,7 +12,7 @@ def test_no_wandb_keys_in_tracked_files():
     files = subprocess.run(["git", "-C", REPO, "ls-files"], capture_output=True, text=True, check=True).stdout.split()
     hits = []
     for name in files:
-        if name.endswith((".npy", ".pt", ".png", ".pdf")) or name == "tests/test_no_secrets.py":
+        if name.endswith((".npy", ".pt", ".png", ".pdf")) or name in ("tests/test_no_secrets.py", "scripts/check_no_secrets.sh"):  # the scanners hold the patterns
             continue
         try:
             text = open(f"{REPO}/{name}", encoding="utf-8").read()

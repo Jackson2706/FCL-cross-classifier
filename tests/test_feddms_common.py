@@ -34,7 +34,7 @@ def test_matched_plan_uses_whole_budget_in_sorted_order():
 def test_matched_plan_weights_and_compat_floor():
     plan = replay_plan("matched", 10, "1:2", [0, 1, 2, 3], [0], weights={1: 1.0, 2: 3.0, 3: 0.0})
     assert plan == [(1, 5), (2, 15)]
-    compat = replay_plan("oursv2_compat", 100, "1:1", [5, 6, 7, 0], [0])
+    compat = replay_plan("legacy_floor", 100, "1:1", [5, 6, 7, 0], [0])
     assert sorted(compat) == [(5, 33), (6, 33), (7, 33)]  # historical floor drops 1 image
     assert replay_plan("matched", 10, "1:1", [1, 2], [1, 2]) == []
 

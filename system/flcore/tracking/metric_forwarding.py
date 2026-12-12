@@ -66,29 +66,9 @@ def build_boundary_metrics(summary, task_id=None, glob_iter=None):
     _put(result, "classifier/loss_replay", classifier.get("loss_replay"))
     _put(result, "classifier/loss_adv", classifier.get("loss_adv"))
 
-    reliability = summary.get("reliability", {}) or {}
-    for source, target in (("mean_weight", "mean"), ("std_weight", "std"),
-                           ("min_weight", "min"), ("max_weight", "max"),
-                           ("accepted_ratio", "accepted_ratio")):
-        _put(result, f"reliability/{target}", reliability.get(source))
-
-    boundary = (summary.get("robustness", {}) or {}).get("boundary", {}) or {}
-    diagnostic = boundary.get("latest_diagnostic", {}) or {}
-    margin = diagnostic.get("real_test", {}).get("true_class_margin", {}) or {}
-    _put(result, "boundary/margin_mean", margin.get("mean"))
-    _put(result, "boundary/margin_std", margin.get("std"))
-    robust = boundary.get("latest_robust_accuracy", {}) or {}
-    _put(result, "boundary/robust_acc_fgsm", (robust.get("fgsm", {}) or {}).get("average_accuracy"))
-    _put(result, "boundary/robust_acc_pgd_light", (robust.get("pgd_light", {}) or {}).get("average_accuracy"))
-
     runtime = summary.get("runtime", {}) or {}
     _put(result, "runtime/task_seconds", runtime.get("task_seconds"))
     _put(result, "runtime/server_cotrain_seconds", runtime.get("server_cotrain_seconds"))
-
-    attacks = (summary.get("robustness", {}) or {}).get("attacks", {}) or {}
-    for source in ("corrupted_client_fraction", "detected_corrupted_clients",
-                   "filter_drop_rate", "label_noise_rate", "bn_noise_std"):
-        _put(result, f"robustness/{source}", attacks.get(source))
 
     hetero = summary.get("heterogeneity", {}) or {}
     for model_type, values in (hetero.get("per_model_type", {}) or {}).items():

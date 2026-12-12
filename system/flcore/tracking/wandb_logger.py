@@ -15,8 +15,12 @@ _CONFIG_ALLOWLIST = {
     "num_tasks", "cpt", "g_lr", "g_steps", "replay_weight", "nz",
     "latent_dim", "num_clients", "generated_samples_per_class", "gen_type",
     "generator_distillation", "kd", "kd_weight", "generator_grad_clip",
-    "oh", "bn", "adv", "async_mode", "reliability_mode", "boundary_mode",
-    "robustness_mode", "model_heterogeneity", "aggregation_mode",
+    "oh", "bn", "adv", "async_mode", "model_heterogeneity", "aggregation_mode",
+    "method_id", "generator_replay", "replay_mode", "consolidation_kd_weight", "classifier_epochs",
+    "generator_lambda_cls", "generator_lambda_kd", "generator_lambda_bn", "replay_real_synth_ratio",
+    "feddms_assignment", "feddms_projection", "feddms_personalized_sync", "feddms_replay", "feddms_transfer",
+    "protocol_sha256_class_order", "protocol_sha256_train_assign", "required_n_train",
+    "git_commit", "git_dirty_diff_sha256", "config_sha256", "requirements_lock_sha256",
 }
 _SECRET_PARTS = {"api_key", "apikey", "secret", "password", "token", "credential"}
 _PATH_PARTS = {"path", "folder", "directory", "dir", "root", "device_id", "host", "user"}

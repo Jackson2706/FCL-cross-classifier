@@ -7,9 +7,9 @@ base-space memory at the end of each task (Eq. 7), and for PRO-MAX aligns old
 memories by confidence-weighted transport after each round (Eq. 9). It runs no
 gradient-based optimisation.
 
-The shared self-supervised warm-up (App. C.1/D.7) is not implemented. Its objective is
-unspecified for images, and whether to apply it to every method is a researcher
-decision, so ``pro_warmup_rounds`` must be 0.
+The shared self-supervised warm-up (App. C.1/D.7) is the framework-wide protocol switch
+``ssl_warmup_rounds`` (flcore/common/ssl.py): off in the main table, on for the
+sensitivity row, and applied identically to every clean-framework method.
 """
 
 import torch
@@ -31,8 +31,6 @@ class PROServer(GenReplayServer):
     def __init__(self, args, times):
         if bool(getattr(args, "generator_replay", False)) or float(getattr(args, "consolidation_kd_weight", 0)) != 0:
             raise ValueError("PRO runs without generator replay and without consolidation KD")
-        if int(getattr(args, "pro_warmup_rounds", 0)) != 0:
-            raise NotImplementedError("PRO shared warm-up is not implemented (researcher decision pending)")
         feature_dim = args.model.head.in_features if isinstance(args.model.head, torch.nn.Linear) else None
         if feature_dim is None:
             raise ValueError("PRO expects BaseHeadSplit with a linear head to replace")

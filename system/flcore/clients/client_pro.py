@@ -13,15 +13,16 @@ Per local round (Alg. 1/2):
    u = mu + gamma * sigma * eps inserted before the adapter, class-balanced sampler,
    CE on adapter + classifier only, no proximal term.
 
-Values the paper does not give are required config keys without defaults (see
-docs/FedDMS_baseline_registry.md, B12): adapter widths, fit/rehearsal epoch split, aux
-projection head, PRO-MAX bandwidth tau_u.
+Values the paper does not give are required config keys without code defaults; the B12
+configs set them to the documented choices (docs/FedDMS_baseline_registry.md, B12):
+adapter widths, fit/rehearsal epoch split, aux projection head, PRO-MAX bandwidth tau_u.
 """
 
 import torch
 import torch.nn.functional as F
 from flcore.clients.client_genreplay import clientGenReplay
 from flcore.common.diagnostics import MEAN, STD
+from flcore.common.ssl import mlp, nt_xent, tensor_view
 from torch.utils.data import DataLoader, TensorDataset, WeightedRandomSampler
 
 EPS = 1e-12  # shortcut: numerical guard for the transport ratio (paper's epsilon is unstated)
@@ -38,33 +39,14 @@ def normalise(x_raw):
     return (x_raw.float().mul(255).to(torch.uint8).float().div(255) - MEAN) / STD
 
 
-def nt_xent(v1, v2, tau):
-    """Symmetric contrastive consistency loss of App. C.3 (sim = dot product of l2-normalised vectors)."""
-    v1, v2 = F.normalize(v1, dim=1), F.normalize(v2, dim=1)
-    logits = v1 @ v2.T / tau
-    target = torch.arange(len(v1), device=v1.device)
-    return 0.5 * (F.cross_entropy(logits, target) + F.cross_entropy(logits.T, target))
-
-
 def transport(u_before, drift, mu, k, tau_u):
     """Eq. 8: (Delta, q) from the k cached samples nearest to mu before the local update."""
     d = ((u_before - mu) ** 2).sum(1)
     nn_idx = torch.topk(d, min(k, len(d)), largest=False).indices
-    alpha = torch.exp(-d[nn_idx] / (2 * tau_u ** 2))
+    # "median" (our choice; the paper gives no tau_u): 2 tau_u^2 = 2 * median neighbour distance
+    tau_sq = d[nn_idx].median().clamp_min(EPS) if tau_u == "median" else float(tau_u) ** 2
+    alpha = torch.exp(-d[nn_idx] / (2 * tau_sq))
     return (alpha.unsqueeze(1) * drift[nn_idx]).sum(0) / (alpha.sum() + EPS), float(alpha.sum())
-
-
-def tensor_view(x, generator):
-    """Second stochastic view: random crop (pad 4) + horizontal flip on the normalised batch."""
-    n = x.size(0)
-    padded = F.pad(x, (4, 4, 4, 4), mode="reflect")
-    i = torch.randint(0, 9, (n,), generator=generator)
-    j = torch.randint(0, 9, (n,), generator=generator)
-    flip = torch.rand(n, generator=generator) < 0.5
-    h, w = x.shape[-2:]
-    out = torch.stack([padded[k, :, i[k]:i[k] + h, j[k]:j[k] + w] for k in range(n)])
-    out[flip] = out[flip].flip(-1)
-    return out
 
 
 class clientPRO(clientGenReplay):
@@ -123,12 +105,7 @@ class clientPRO(clientGenReplay):
         anchor = [p.detach().clone() for p in trainable]
         aux_head = None
         if lam_aux > 0:
-            dims = list(required(self.args, "pro_aux_head"))
-            layers, d_in = [], self._feature_dim()
-            for d in dims[:-1]:
-                layers += [torch.nn.Linear(d_in, d), torch.nn.ReLU()]
-                d_in = d
-            aux_head = torch.nn.Sequential(*layers, torch.nn.Linear(d_in, dims[-1])).to(self.device)
+            aux_head = mlp(self._feature_dim(), list(required(self.args, "pro_aux_head"))).to(self.device)
             trainable_opt = trainable + list(aux_head.parameters())
         else:
             trainable_opt = trainable
@@ -161,7 +138,7 @@ class clientPRO(clientGenReplay):
             u_after = self.base_features(data.X[calib_idx])
             drift = u_after - u_before
             k = int(required(self.args, "pro_max_neighbors"))
-            tau_u = float(required(self.args, "pro_max_tau_u"))
+            tau_u = required(self.args, "pro_max_tau_u")
             for c, mu in centres.items():
                 delta, q = transport(u_before.cpu(), drift.cpu(), mu, k, tau_u)
                 self.transport[c] = (delta, q)

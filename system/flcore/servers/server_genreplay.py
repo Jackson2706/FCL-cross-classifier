@@ -28,6 +28,7 @@ from flcore.common.generators import build_generator
 from flcore.common.global_eval import GlobalEvaluator
 from flcore.common.rng import isolated_rng
 from flcore.common.snapshots import SnapshotDumper, cpu_state
+from flcore.common.ssl import ssl_warmup
 from flcore.servers.serverbase import Server
 from torch import optim
 from utils.data_utils import read_client_data_FCL_cifar10, read_client_data_FCL_cifar100
@@ -99,6 +100,11 @@ class GenReplayServer(Server):
     # ------------------------------------------------------------- training
     def train(self):
         last_round = self.global_rounds - 1
+        warm = int(getattr(self.args, "ssl_warmup_rounds", 0))
+        if warm > 0:  # protocol switch, off in the main table (see flcore/common/ssl.py)
+            ssl_warmup(self, warm, int(getattr(self.args, "ssl_warmup_local_epochs", 1)),
+                       float(getattr(self.args, "ssl_warmup_tau", 0.5)),
+                       list(getattr(self.args, "ssl_warmup_head", [512, 128])), self.args.seed)
         for task in range(self.num_tasks):
             self._task_start_time = time.perf_counter()
             print(f"\n--- Task {task} ---")
@@ -162,8 +168,7 @@ class GenReplayServer(Server):
         global_pre = copy.deepcopy(self.global_model) if self.recovery_diagnostics else None
         with self.server_compute_timer.measure(task):
             started = time.perf_counter()
-            if self.generator_replay:
-                record.update(self.consolidate(task))
+            record.update(self.server_boundary_step(task))
             record["server_seconds"] = time.perf_counter() - started
         if self.compat_draw and self.generator_replay:
             # The historical code drew one latent per seen class here for a debug image grid,
@@ -196,6 +201,10 @@ class GenReplayServer(Server):
         os.makedirs(self.save_folder, exist_ok=True)
         with open(os.path.join(self.save_folder, "diagnostics.jsonl"), "a") as handle:
             handle.write(json.dumps(rep, default=float) + "\n")
+
+    def server_boundary_step(self, task):
+        """Server-side work at a task boundary (A01/B03: generator training + consolidation)."""
+        return self.consolidate(task) if self.generator_replay else {}
 
     def teachers(self):
         """{client id: (frozen final upload, classes_so_far)} for this boundary."""

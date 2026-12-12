@@ -3,7 +3,8 @@
 import pytest
 import torch
 from feddms_fixtures import build_server, genreplay_args, make_world
-from flcore.clients.client_pro import nt_xent, transport
+from flcore.clients.client_pro import transport
+from flcore.common.ssl import average_states, nt_xent
 from flcore.servers.server_pro import PROServer
 
 PRO_KEYS = dict(algorithm="PRO", method_id="B12a", generator_replay=False, consolidation_kd_weight=0.0,
@@ -27,6 +28,23 @@ def test_transport_known_answer():
     assert abs(q - (w0 + w1)) < 1e-6
 
 
+def test_transport_median_bandwidth():
+    u_before = torch.tensor([[0.0, 0.0], [2.0, 0.0]])
+    drift = torch.tensor([[1.0, 0.0], [3.0, 0.0]])
+    delta, q = transport(u_before, drift, torch.zeros(2), k=2, tau_u="median")
+    d = torch.tensor([0.0, 4.0])  # torch.median takes the lower middle value -> 0 -> clamped to eps
+    tau_sq = d.median().clamp_min(1e-12)
+    w = torch.exp(-d / (2 * tau_sq))
+    assert torch.allclose(delta, (w[:, None] * drift).sum(0) / w.sum(), atol=1e-6)
+
+
+def test_average_states_weighted():
+    a = {"w": torch.tensor([0.0]), "n": torch.tensor(3)}
+    b = {"w": torch.tensor([3.0]), "n": torch.tensor(7)}
+    out = average_states([a, b], [1, 2])
+    assert torch.allclose(out["w"], torch.tensor([2.0])) and int(out["n"]) == 3
+
+
 def test_nt_xent_prefers_aligned_views():
     v = torch.eye(4)
     assert nt_xent(v, v, 0.5) < nt_xent(v, v.roll(1, 0), 0.5)
@@ -36,7 +54,8 @@ def test_nt_xent_prefers_aligned_views():
 def test_pro_end_to_end(world, tmp_path, monkeypatch, pro_max):
     data_dir, proto_dir, _ = world
     monkeypatch.chdir(tmp_path)
-    extra = dict(pro_max=True, pro_max_calib_size=8, pro_max_neighbors=3, pro_max_tau_u=1.0) if pro_max else {}
+    extra = dict(pro_max=True, pro_max_calib_size=8, pro_max_neighbors=3, pro_max_tau_u="median",
+                 ssl_warmup_rounds=1, ssl_warmup_head=[8, 4]) if pro_max else {}
     args = genreplay_args(data_dir, proto_dir, str(tmp_path / "o"), **{**PRO_KEYS, **extra})
     server = build_server(PROServer, args)
     assert server.global_generator is None

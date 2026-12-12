@@ -36,10 +36,16 @@ METHODS = {
     "B03": {"method_id": "B03", "consolidation_kd_weight": 1.0},
     # Phase 6 (FedDMS mechanisms; need the Round-3 design documents):
     "A02": None, "A03": None, "A04": None, "A05": None, "A06": None, "A07": None, "A08": None, "Ours": None,
-    # External baselines: see docs/FedDMS_baseline_registry.md
-    "B02": None, "B04": None, "B05": None, "B06": None, "B07": None, "B08": None,
-    "B09": None, "B10": None, "B11": None, "B12": None,
+    # External baselines (docs/FedDMS_baseline_registry.md): a string = the method's own config,
+    # used as the base instead of A01. B07 LANDER is NOT_APPLICABLE (needs a pretrained text encoder).
+    "B02": "b02_fedlwf_dir05.yaml", "B04": "b04_affcl_dir05.yaml", "B05": "b05_feddgr_dir05.yaml",
+    "B06": "b06_target_dir05.yaml", "B07": None, "B08": "b08_mfcl_dir05.yaml", "B09": "b09_can_dir05.yaml",
+    # reference table (real-exemplar / other-memory)
+    "B10": "b10_fedmra_dir05.yaml", "B11": "b11_rescene_dir05.yaml", "B12a": "b12a_pro_dir05.yaml",
+    "B12b": "b12b_promax_dir05.yaml", "B13": "b13_fedcbdr_dir05.yaml",
 }
+MAIN_TABLE = ["B01", "B02", "B03", "B04", "B05", "B06", "B08", "B09"]
+REFERENCE_TABLE = ["B10", "B11", "B12a", "B12b", "B13"]
 SNAPSHOT_KEYS = ("snapshot_dir", "snapshot_boundaries", "snapshot_rounds")
 
 SETTINGS = {
@@ -54,6 +60,10 @@ MATRICES = {
     "exploratory_3seed": dict(methods=None, settings=["shared_dir0.5"], seeds=[0, 1, 2], confirmatory=False),
     "factorial_3seed": dict(methods=["B03", "A08", "A06", "Ours"], settings=["shared_dir0.5"], seeds=[0, 1, 2],
                             confirmatory=False),
+    "baselines_seed0": dict(methods=MAIN_TABLE, settings=["shared_dir0.5"], seeds=[0], confirmatory=False),
+    "reference_seed0": dict(methods=REFERENCE_TABLE, settings=["shared_dir0.5"], seeds=[0], confirmatory=False),
+    "baselines_3seed": dict(methods=MAIN_TABLE + REFERENCE_TABLE, settings=["shared_dir0.5"], seeds=[0, 1, 2],
+                            confirmatory=False),
     "confirmatory": dict(methods=None, settings=list(SETTINGS), seeds=list(range(10)), confirmatory=True),
 }
 
@@ -67,11 +77,14 @@ def protocol_hashes(proto_dir):
 def run_config(method, setting, seed):
     if METHODS.get(method) is None:
         raise SystemExit(f"method {method} is not implemented yet (see the baseline registry)")
-    with open(BASE) as handle:
+    spec = METHODS[method]
+    own = isinstance(spec, str)
+    with open(os.path.join(os.path.dirname(BASE), spec) if own else BASE) as handle:
         cfg = yaml.safe_load(handle)
     for key in SNAPSHOT_KEYS:  # snapshots only in the Stage 2 diagnostic run
         cfg.pop(key, None)
-    cfg.update(copy.deepcopy(METHODS[method]))
+    if not own:
+        cfg.update(copy.deepcopy(spec))
     proto = f"{PROTO_ROOT}/{SETTINGS[setting].format(seed=seed)}"
     cfg["protocol_dir"] = proto
     cfg["protocol_sha256_class_order"], cfg["protocol_sha256_train_assign"] = protocol_hashes(proto)

@@ -5,7 +5,8 @@ import subprocess
 
 from feddms_fixtures import REPO
 
-KEY = re.compile(r"(wandb_v1_[A-Za-z0-9_]{10,}|WANDB_API_KEY=\S+|\b[0-9a-f]{40}\b(?=.*wandb))")
+# a key-shaped value, not the bare pattern quoted in the preserved prompt
+KEY = re.compile(r"""(wandb_v1_[A-Za-z0-9_]{10,}|WANDB_API_KEY=["']?[A-Za-z0-9_]{20,}|\b[0-9a-f]{40}\b(?=.*wandb))""")
 
 
 def test_no_wandb_keys_in_tracked_files():

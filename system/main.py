@@ -11,8 +11,12 @@ from types import SimpleNamespace
 import numpy as np
 import torch
 import torchvision
+from flcore.common import legacy_protocol
 from flcore.servers.server_genreplay import GenReplayServer
+from flcore.servers.server_can import CANServer
+from flcore.servers.server_exemplar import FedCBDRServer, FeDMRAServer
 from flcore.servers.server_pro import PROServer
+from flcore.servers.server_rescene import ReSCENEServer
 from flcore.common import protocol as feddms_protocol
 from flcore.servers.serveraffcl import FedAFFCL
 from flcore.servers.serverala import FedALA
@@ -45,7 +49,8 @@ from flcore.tracking import WandbTracker, normalize_wandb_config
 warnings.simplefilter("ignore")
 
 # Algorithms of the FedDMS framework; their configs go through the protocol checks.
-FEDDMS_ALGORITHMS = {"GenReplay": GenReplayServer, "PRO": PROServer}
+FEDDMS_ALGORITHMS = {"GenReplay": GenReplayServer, "PRO": PROServer, "CAN": CANServer,
+                     "FeDMRA": FeDMRAServer, "FedCBDR": FedCBDRServer, "ReSCENE": ReSCENEServer}
 
 
 def run(args):
@@ -55,8 +60,9 @@ def run(args):
     if getattr(args, "protocol_dir", None):
         paths = feddms_protocol.protocol_paths(args.protocol_dir)
         args.class_order_path, args.partition_path = paths["class_order"], paths["train_assign"]
-    if args.algorithm in FEDDMS_ALGORITHMS:
-        feddms_protocol.validate(args, getattr(args, "explicit_keys", ()))
+    if args.algorithm in FEDDMS_ALGORITHMS or getattr(args, "common_protocol", False):
+        feddms_protocol.validate(args, getattr(args, "explicit_keys", ()),
+                                 legacy=args.algorithm not in FEDDMS_ALGORITHMS)
         args.run_hashes = feddms_protocol.run_hashes(args, getattr(args, "config_path", None))
         for key in ("git_commit", "git_dirty_diff_sha256", "config_sha256", "requirements_lock_sha256"):
             setattr(args, key, args.run_hashes[key])  # flat scalars so the W&B config carries them
@@ -255,6 +261,8 @@ def run(args):
                 tracker_config["name"] = f"{args.dataset}_{model_str}_{args.algorithm}_{args.optimizer}_lr{args.local_learning_rate}_{args.note}" if args.note else f"{args.dataset}_{model_str}_{args.algorithm}_{args.optimizer}_lr{args.local_learning_rate}"
         tracker = WandbTracker(tracker_config, vars(args), server.save_folder)
         server.tracker = tracker
+        if getattr(args, "common_protocol", False) and args.algorithm not in FEDDMS_ALGORITHMS:
+            legacy_protocol.attach(server)  # same global evaluation as the clean methods
         try:
             server.train()
         finally:

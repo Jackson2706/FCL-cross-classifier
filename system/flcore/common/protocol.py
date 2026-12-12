@@ -33,13 +33,16 @@ def _require(cond, message):
         raise ProtocolError(message)
 
 
-def validate(args, explicit_keys, extra_switches=()):
-    """``explicit_keys``: keys literally present in the config file."""
+def validate(args, explicit_keys, extra_switches=(), legacy=False):
+    """``explicit_keys``: keys literally present in the config file. ``legacy``: an existing
+    repo baseline run under the common protocol; it keeps its own aggregation, so the BN
+    buffer policy is not imposed."""
     missing = [k for k in (*COMMON_SWITCHES, *extra_switches) if k not in explicit_keys]
     _require(not missing, f"method switches must be explicit in the config: missing {missing}")
     _require(getattr(args, "cifar_data_mode", None) == "partitioned_normalized",
              "cifar_data_mode must be partitioned_normalized")
-    _require(getattr(args, "bn_buffer_policy", None) == "fedavg_buffers", "bn_buffer_policy must be fedavg_buffers")
+    _require(legacy or getattr(args, "bn_buffer_policy", None) == "fedavg_buffers",
+             "bn_buffer_policy must be fedavg_buffers")
     _require(float(args.join_ratio) == 1.0 and not args.random_join_ratio and float(args.client_drop_rate) == 0.0,
              "synchronous full participation required (join_ratio 1, no random join, no drops)")
     _require(not getattr(args, "async_mode", False), "async_mode is not supported")

@@ -28,7 +28,7 @@
 | Online path imports no cvxpy / clarabel / osqp (`tests/test_feddms_online_imports.py`, new) | pass |
 | Full suite | 53 passed (the full run reported 52 + 1 failure; the failure, below, was re-run alone after the fix and passes) |
 
-The one failure was in `test_no_secrets`, and it was a false positive. Its `WANDB_API_KEY=\S+` pattern matched the grep pattern inside `scripts/check_no_secrets.sh`. The test now exempts both scanner files, as it already exempted itself. No key is present anywhere.
+The one failure was in `test_no_secrets`, and it was a false positive. Its pattern for an API-key environment assignment matched the grep pattern inside `scripts/check_no_secrets.sh`. The test now exempts both scanner files, as it already exempted itself. No key is present anywhere.
 
 ## Kept on purpose
 The scheduler, async, heterogeneity (`hetero/model_factory.py`, `hetero/metrics.py`) and metrics code is generic and used by retained baselines; none of it matches the FedRUA patterns.

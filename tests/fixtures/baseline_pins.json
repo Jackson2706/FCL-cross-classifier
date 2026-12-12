@@ -1,0 +1,65 @@
+{
+ "AFFCL": {
+  "error": "RuntimeError"
+ },
+ "Coplay": {
+  "error": "AttributeError"
+ },
+ "FedALA": {
+  "global_model": "9decb2a032d4d9808c38ed60d39df7f3a9ee308899afd484f1043acbc8370f73",
+  "rng": "53cdc4b14b3bc132fd6b8f88d24762c202de1ab80d4d64ce2b69fc84274452cd"
+ },
+ "FedAS": {
+  "global_model": "b8ff06a3ad0a61c59d421cbebf24ac92e9388fdda07304f41d2e5101aeb28aa4",
+  "rng": "39fb1a87e3d349c0e940552926ee455d9b6f62c8322326539fe231b05654ec88"
+ },
+ "FedAvg": {
+  "global_model": "aae2b519bf89d300fa80ae57c039c11164be3d12b96b030b41cc91b5ee8f2ab1",
+  "rng": "6a4677ac01f7fee7faf1f10f517001240428002cb05f21ab35f31be1cbb4b35e"
+ },
+ "FedCIL": {
+  "error": "RuntimeError"
+ },
+ "FedDBE": {
+  "global_model": "99384319fac3008675374c8a07d07e01de3cb0b9b6480493c78ad1c7f8176323",
+  "rng": "3ee19f73e6eeddb0afde4514fc06dab4d5523c9baed132605b2978f5264c8dea"
+ },
+ "FedDGR": {
+  "global_model": "2c530d515ebe8e5ff6f2b886e8bec2bc65478c31dfbf303dba43828f35c27ae3",
+  "rng": "b513dd559125a12e99f2c78f4ef3fde0e795f1cf07c68949dcf97b564b474d0f"
+ },
+ "FedL2P": {
+  "global_model": "7fbd695effcb9cb366b20082fce315c81867522cbdf76abb42bc219855730c72",
+  "rng": "d2ad4a35309d79653c81fffb76a1356becac4e51a340281888f8960fe4190eba"
+ },
+ "FedLwF": {
+  "global_model": "fa5cd5d8955cce35b3d02745389a6fd86d0a35aeb3fe57332027a5a5973ea0b3",
+  "rng": "ef1bcffda5a625ea8740d44c34c6618ee1df0b55f5a3a3063abfb8bc680dd342"
+ },
+ "FedNova": {
+  "global_model": "2251f1de0f9f8209f14d752b781c14f8cecc0c4e7fc71e41483fe7921ff47986",
+  "rng": "419ffe8c7cd8c171ccabde963086c337e6cdee298f868037a76878993b455929"
+ },
+ "FedProx": {
+  "global_model": "6d2b80eb4bee726e03c0d3942e92b59f6a22b3890041fd650963da65d0de7fe6",
+  "rng": "419ffe8c7cd8c171ccabde963086c337e6cdee298f868037a76878993b455929"
+ },
+ "FedSTGM": {
+  "global_model": "d92a1f8f1f68cfaf22eba39157dc1ad1c6740fabe3b20dc09179c951a493f1b1",
+  "rng": "85eb82a6b4a8c3e5270fa07428217c44477e0a400097b4a7eff13377b195d883"
+ },
+ "FedTARGET": {
+  "global_model": "3ac304f2ba6f0921ae97980626029d0deb57a2b5a8ecbf0d7824d609ddd226ba",
+  "rng": "1087c6a571744b3e40fb4fa540750c81b7a90a35b6fab662fa4cbc3352a3390a"
+ },
+ "FedWeIT": {
+  "error": "UnboundLocalError"
+ },
+ "GLFC": {
+  "global_model": "54fe7eac741f9ea92ede787f53d3158e83a9cd6d348873f0b76cd8494e95c70b",
+  "rng": "c03bee8699c15e1f78962b2de646427c2f3f95c8c9d80c3ceeac86304622c989"
+ },
+ "MFCL": {
+  "error": "TypeError"
+ }
+}

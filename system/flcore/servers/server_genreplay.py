@@ -23,7 +23,7 @@ import time
 import numpy as np
 import torch
 from flcore.clients.client_genreplay import clientGenReplay
-from flcore.common import consolidation, generator_training
+from flcore.common import consolidation, diagnostics, generator_training
 from flcore.common.generators import build_generator
 from flcore.common.global_eval import GlobalEvaluator
 from flcore.common.rng import isolated_rng
@@ -59,6 +59,7 @@ class GenReplayServer(Server):
         self._client_generator_version = {int(c.id): -1 for c in self.clients}
         self.client_info_dict = {}
         self.boundary_log = []
+        self.recovery_diagnostics = bool(getattr(args, "recovery_diagnostics", False))
         out_dir = self.save_folder if self.offlog else None
         self.global_eval = None
         if bool(getattr(args, "global_eval", True)):
@@ -154,6 +155,7 @@ class GenReplayServer(Server):
         self._global_eval("pre", task, global_round)
         if self.snapshots.wants_boundary(task):
             self._dump(f"b{task}_pre", task, global_round, uploads=True, generator=True)
+        global_pre = copy.deepcopy(self.global_model) if self.recovery_diagnostics else None
         with self.server_compute_timer.measure(task):
             started = time.perf_counter()
             if self.generator_replay:
@@ -166,6 +168,8 @@ class GenReplayServer(Server):
             torch.randn(len(seen), self.nz).to(self.device)
         self.send_models()
         self._global_eval("post", task, global_round)
+        if self.recovery_diagnostics:
+            self._recovery_diagnostics(task, global_pre)
         if self.snapshots.wants_boundary(task):
             self._dump(f"b{task}_post", task, global_round, generator=True)
         self.eval_task(task=task, glob_iter=task, flag="global")
@@ -173,6 +177,21 @@ class GenReplayServer(Server):
         if self.offlog:
             with open(os.path.join(self.save_folder, "boundary_log.json"), "w") as handle:
                 json.dump(self.boundary_log, handle, indent=1, default=float)
+
+    def _recovery_diagnostics(self, task, global_pre):
+        """Evaluation-only diagnostics (flcore/common/diagnostics.py); training is untouched."""
+        order = np.load(self.args.class_order_path, allow_pickle=False)
+        order = order[0] if order.ndim == 2 else order  # shared order required
+        started = time.perf_counter()
+        rep = diagnostics.boundary_diagnostics(
+            task, global_pre, self.global_model, self.teachers() if self.generator_replay else None,
+            self.global_generator, self.nz, self.args.data_dir, order, self.args.cpt, self.device,
+            n_syn_per_class=int(getattr(self.args, "recovery_diagnostics_syn_per_class", 50)),
+            seed=int(getattr(self.args, "seed", 0)))
+        rep["seconds"] = time.perf_counter() - started
+        os.makedirs(self.save_folder, exist_ok=True)
+        with open(os.path.join(self.save_folder, "diagnostics.jsonl"), "a") as handle:
+            handle.write(json.dumps(rep, default=float) + "\n")
 
     def teachers(self):
         """{client id: (frozen final upload, classes_so_far)} for this boundary."""

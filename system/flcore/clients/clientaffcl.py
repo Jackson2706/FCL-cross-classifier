@@ -37,10 +37,12 @@ class ClientAFFCL(Client):
         correct = 0
         sample_num = 0
         cls_meter = Meter()
+        # historical code: one batch per "local epoch"; affcl_full_epochs = full passes (common protocol)
+        max_batches = None if getattr(self.args, "affcl_full_epochs", False) else 1
         for iteration in range(self.local_epochs):
             counter = 0
             for i, (x, y) in enumerate(trainloader):
-                if counter >= 1:
+                if max_batches is not None and counter >= max_batches:
                     break
                 if type(x) == type([]):
                     x[0] = x[0].to(self.device)
@@ -200,3 +202,7 @@ class ClientAFFCL(Client):
                 else:
                     old_param.data = beta * new_param.data.clone() + (1 - beta)  * old_param.data.clone()
                     local_param.data = beta * new_param.data.clone() + (1-beta) * local_param.data.clone()
+        if getattr(self.args, "bn_buffer_policy", "params_only") == "fedavg_buffers" and \
+                self.classifier_global_mode == "all":  # BN statistics follow the global model (as Client.set_parameters)
+            for new_buffer, old_buffer in zip(model.buffers(), self.model.buffers()):
+                old_buffer.data = new_buffer.data.clone()

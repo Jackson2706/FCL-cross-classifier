@@ -26,6 +26,7 @@ class MFCLServer(Server):
         
         # To store old model for clients
         self.old_model = None
+        self.label_map = torch.zeros(0, dtype=torch.long)
 
     def train_df_generator(self, num_discovered_classes):
         """
@@ -54,7 +55,8 @@ class MFCLServer(Server):
             # Labels: argmax of first q dimensions of z [cite: 598]
             # Ensure q <= z_dim
             q = min(num_discovered_classes, self.z_dim)
-            targets = torch.argmax(z[:, :q], dim=1)
+            # z-dimension j stands for the j-th discovered class (was class id j, wrong under any class order)
+            targets = self.label_map[:q].to(self.device)[torch.argmax(z[:, :q], dim=1)]
             
             output_syn = self.global_model(x_syn)
             loss_ce = F.cross_entropy(output_syn, targets)
@@ -143,6 +145,7 @@ class MFCLServer(Server):
                 client.generator = copy.deepcopy(self.generator) # Send G 
                 client.old_model = copy.deepcopy(self.old_model) # Send F_t-1
                 client.current_task = task
+                client.label_map = self.label_map.clone()  # classes discovered before this task
 
             # 3. Federated Training Rounds
             for round in range(self.global_rounds):
@@ -166,6 +169,11 @@ class MFCLServer(Server):
             for param in self.old_model.parameters():
                 param.requires_grad = False
                 
+            for client in self.clients:  # classes of this task, in discovery order
+                for c in torch.unique(torch.as_tensor(client.load_train_data(task=task).dataset.Y).long()).tolist():
+                    if c not in self.label_map.tolist():
+                        self.label_map = torch.cat([self.label_map, torch.tensor([c])])
+
             # b. Train Data-Free Generator (G)
             # "At the end of each task... server trains a generative model" [cite: 493]
             self.train_df_generator(num_discovered_classes=current_classes_count)

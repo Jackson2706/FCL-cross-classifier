@@ -170,6 +170,15 @@ class FedAFFCL(Server):
             else:
                 param.data = param_dict[name]/param_weight_sum[name]
 
+        # BN running statistics: parameters-only averaging left them at their initial values,
+        # so the global model predicted near-uniformly in eval mode (same rule as Server.aggregate_parameters)
+        if getattr(self.args, "bn_buffer_policy", "params_only") == "fedavg_buffers":
+            uploaded = [dict(c.model.named_buffers()) for c in self.selected_clients]
+            w = [len(c.train_data) / total_train for c in self.selected_clients]
+            for name, buffer in self.global_model.named_buffers():
+                if buffer.is_floating_point():
+                    buffer.copy_(sum(wi * u[name].to(buffer.device) for wi, u in zip(w, uploaded)))
+
     def add_parameters(self, client, ratio, partial=False):
         if partial:
             for server_param, client_param in zip(self.global_model.get_shared_parameters(), client.model.get_shared_parameters()):

@@ -252,7 +252,8 @@ class serverDGR(Server):
                 # round; treat it as a no-op rather than asserting in receive_models.
                 if not self.selected_clients:
                     continue
-                # self.send_models()
+                if getattr(self.args, "dgr_round_sync", False):  # FedAvg broadcast each round (historically commented out)
+                    self.send_models()
                 self.eval(task=task, glob_iter=glob_iter, flag="global")
 
                 for client in self.selected_clients:
@@ -274,7 +275,7 @@ class serverDGR(Server):
             print(f"\n>>> [Eval] Detailed Evaluation for Task {task} (Real vs Synthetic)")
 
             # 1. Visualization & Structured Dataset Generation
-            debug_dir = os.path.join("output_feddgr", self.args.dataset, f"task_{task}")
+            debug_dir = os.path.join(self.save_folder, "output_feddgr", self.args.dataset, f"task_{task}")  # was repo-relative
             os.makedirs(debug_dir, exist_ok=True)
 
             self.global_generator.eval()

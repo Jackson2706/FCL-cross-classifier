@@ -35,7 +35,9 @@ from utils.model_utils import ParamDict
 class FedTARGET(Server):
     def __init__(self, args, times):
         super().__init__(args, times)
-        self.synthtic_save_dir = "dataset/synthetic_data"
+        # per run (was the shared repo-relative "dataset/synthetic_data", deleted at every start)
+        self.synthtic_save_dir = os.path.join(self.save_folder, "synthetic_data")
+        args.target_syn_dir = self.synthtic_save_dir
         if os.path.exists(self.synthtic_save_dir):
             shutil.rmtree(self.synthtic_save_dir)
         self.nums = 8000

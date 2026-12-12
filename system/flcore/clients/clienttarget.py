@@ -15,7 +15,7 @@ class clientTARGET(Client):
         self.old_network = None
         self.it = None
         self.kd_alpha = 25
-        self.synthtic_save_dir = "dataset/synthetic_data"
+        self.synthtic_save_dir = getattr(args, "target_syn_dir", "dataset/synthetic_data")
         
     def train(self, task=None):
         trainloader = self.load_train_data(task=task)

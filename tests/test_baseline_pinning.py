@@ -30,7 +30,10 @@ def world(tmp_path_factory):
     return make_world(str(tmp_path_factory.mktemp("world")))
 
 
-def run_baseline(name, world, tmp_path, monkeypatch):
+LAST = {}  # the last server built, for tests that inspect it
+
+
+def run_baseline(name, world, tmp_path, monkeypatch, **overrides):
     import main
     from flcore.servers import serverbase
     data_dir, proto_dir, _ = world
@@ -46,6 +49,7 @@ def run_baseline(name, world, tmp_path, monkeypatch):
         tgm=cfg.get("tgm", True), coreset=cfg.get("coreset", False), nt=None, seval=False, teval=False,
         pca_eval=False, debug=False, generated_samples_per_class=4, gen_type="advanced",
         simulate_bad_clients=False, use_filter=False, filter_threshold=1.5, run_name=None, replay_ratio=1.0)
+    cfg.update(overrides)
     for key in ("g_steps", "gen_steps", "kd_steps", "server_epochs", "syn_steps", "warmup"):
         if isinstance(cfg.get(key), int) and cfg[key] > 2:
             cfg[key] = 2
@@ -65,6 +69,7 @@ def run_baseline(name, world, tmp_path, monkeypatch):
     finally:
         monkeypatch.undo()
     server = servers[0]
+    LAST["server"] = server
     model = getattr(server, "global_model", None)
     return {
         "global_model": digest(model.state_dict()) if model is not None else None,

@@ -128,7 +128,7 @@ class Generator_CIFAR(nn.Module):
         self.nz = z_size
 
         # first linear layer
-        self.fc1 = nn.Linear(100, 384)
+        self.fc1 = nn.Linear(z_size, 384)  # was 100: crashed for CIFAR-100 (nz = 110)
         # Transposed Convolution 2
         self.tconv2 = nn.Sequential(
             nn.ConvTranspose2d(384, 192, 4, 1, 0, bias=False),

@@ -18,7 +18,8 @@
   "rng": "6a4677ac01f7fee7faf1f10f517001240428002cb05f21ab35f31be1cbb4b35e"
  },
  "FedCIL": {
-  "error": "RuntimeError"
+  "global_model": "fe2295926aee0c0f47b7d9f34e40f1983ff2ba809fbb29e5443e0e29327ce43b",
+  "rng": "43227b76f7eff24d16aca459dc2993c69aa5c5049c5fe8e01d2103a3bd0273b7"
  },
  "FedDBE": {
   "global_model": "99384319fac3008675374c8a07d07e01de3cb0b9b6480493c78ad1c7f8176323",
@@ -60,6 +61,7 @@
   "rng": "c03bee8699c15e1f78962b2de646427c2f3f95c8c9d80c3ceeac86304622c989"
  },
  "MFCL": {
-  "error": "TypeError"
+  "global_model": "7a429551ca22577244ff6f5cbd09464c4d5a1bc205000552be7e53f987260026",
+  "rng": "937763a80d27209bef35f8e6e21aa70497f1a3320cb52b4ff8fd98a5d347e079"
  }
 }

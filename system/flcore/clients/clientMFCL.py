@@ -71,8 +71,9 @@ class MFCLClient(Client):
                         
                         # Tạo nhãn giả từ z (theo logic paper hoặc server training)
                         # Giả định server train với q class đầu tiên
-                        q_prev = self.args.num_classes // self.args.nt * self.current_task 
-                        y_syn = torch.argmax(z[:, :q_prev], dim=1)
+                        # was num_classes // args.nt (nt is None in config runs) and raw ids 0..q-1
+                        q_prev = min(len(self.label_map), self.z_dim)
+                        y_syn = self.label_map[:q_prev].to(self.device)[torch.argmax(z[:, :q_prev], dim=1)]
                     
                     # --- 2. Previous Task Loss (L_FT) ---
                     # Forward synthetic data

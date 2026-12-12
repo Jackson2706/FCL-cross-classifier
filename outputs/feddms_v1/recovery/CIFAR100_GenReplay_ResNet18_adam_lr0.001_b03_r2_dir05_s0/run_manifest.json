@@ -1,0 +1,13 @@
+{
+ "git_commit": "1d17b6214c078c63356428c5f80aff2aeb1544b8",
+ "git_dirty_diff_sha256": null,
+ "config_sha256": "8136eefa4d91c1b328d125b25bc4e69536bfa02c4d0c925248d22a2543347722",
+ "requirements_lock_sha256": "5b0392746d2907403576e662921d408c1eb7897aabe0c61cf9a87152fc93ca68",
+ "protocol_sha256_class_order": "7c388d2be5e1ad3fc6b0a549acf508f138adfccac968a5e705bb810e83b29775",
+ "protocol_sha256_train_assign": "b54647a89afdc99b2bd521e156fd709e23216600d723ab31d9a13980e7067ed3",
+ "seed": 0,
+ "method_id": "B03",
+ "conda_env": "feddms",
+ "setting": "cifar100_T5_K20_shared_dir0.5_n450_seed0",
+ "wandb_mode_requested": "offline"
+}

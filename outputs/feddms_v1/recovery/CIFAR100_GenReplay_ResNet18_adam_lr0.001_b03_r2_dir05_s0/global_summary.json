@@ -1,0 +1,86 @@
+{
+ "boundaries": [
+  {
+   "boundary": 0,
+   "chance": 0.05,
+   "pre": {
+    "old": null,
+    "new": 0.427,
+    "avg_seen": 0.427,
+    "forgetting": null
+   },
+   "post": {
+    "old": null,
+    "new": 0.4575,
+    "avg_seen": 0.4575,
+    "forgetting": null
+   }
+  },
+  {
+   "boundary": 1,
+   "chance": 0.025,
+   "pre": {
+    "old": 0.007,
+    "new": 0.448,
+    "avg_seen": 0.2275,
+    "forgetting": 0.42
+   },
+   "post": {
+    "old": 0.0015,
+    "new": 0.4505,
+    "avg_seen": 0.226,
+    "forgetting": 0.456
+   }
+  },
+  {
+   "boundary": 2,
+   "chance": 0.016666666666666666,
+   "pre": {
+    "old": 0.00775,
+    "new": 0.567,
+    "avg_seen": 0.19416666666666663,
+    "forgetting": 0.42974999999999997
+   },
+   "post": {
+    "old": 0.00075,
+    "new": 0.5905,
+    "avg_seen": 0.19733333333333333,
+    "forgetting": 0.45325000000000004
+   }
+  },
+  {
+   "boundary": 3,
+   "chance": 0.0125,
+   "pre": {
+    "old": 0.02016666666666667,
+    "new": 0.53,
+    "avg_seen": 0.147625,
+    "forgetting": 0.46049999999999996
+   },
+   "post": {
+    "old": 0.008166666666666668,
+    "new": 0.521,
+    "avg_seen": 0.136375,
+    "forgetting": 0.4913333333333334
+   }
+  },
+  {
+   "boundary": 4,
+   "chance": 0.01,
+   "pre": {
+    "old": 0.021875,
+    "new": 0.559,
+    "avg_seen": 0.12930000000000003,
+    "forgetting": 0.471125
+   },
+   "post": {
+    "old": 0.010375,
+    "new": 0.589,
+    "avg_seen": 0.1261,
+    "forgetting": 0.49450000000000005
+   }
+  }
+ ],
+ "final_average_accuracy": 0.1261,
+ "final_forgetting": 0.49450000000000005
+}

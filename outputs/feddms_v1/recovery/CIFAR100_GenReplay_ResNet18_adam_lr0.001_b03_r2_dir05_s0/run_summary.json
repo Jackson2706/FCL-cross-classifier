@@ -1,0 +1,24 @@
+{
+ "wall_seconds": 5566.205290968006,
+ "server_seconds_per_boundary": [
+  706.9350754600018,
+  733.9508727940265,
+  750.1597628149902,
+  790.7447520580026,
+  1147.4378465710324
+ ],
+ "peak_cpu_rss_mib": 4316.78515625,
+ "peak_gpu_allocated_mib": 6166.56787109375,
+ "communication": {
+  "uplink_mb": 21415.35186767578,
+  "downlink_mb": 28310.452423095703,
+  "total_mb": 49725.804290771484,
+  "uplink_events": 25,
+  "downlink_events": 36
+ },
+ "generator_versions": 5,
+ "wandb_mode_effective": "offline",
+ "persistent_historical_memory_bytes": 22824268,
+ "final_average_accuracy": 0.1261,
+ "final_forgetting": 0.49450000000000005
+}

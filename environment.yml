@@ -1,0 +1,38 @@
+# FedDMS research environment (fresh, separate conda env; do not modify existing envs).
+# Create:   conda env create -f environment.yml
+# GPU:      RTX 3090 (sm_86). The PyTorch wheel index below must match the driver:
+#           check `nvidia-smi` (top right "CUDA Version"). cu126 wheels need driver >= 560;
+#           if the driver supports CUDA >= 12.8, cu128 is also fine. Edit the index URL if needed.
+# After creation, pin exact versions:  see FedDMS_master_local_prompt.md, "Environment".
+name: feddms
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.12
+  - pip
+  - git
+  - pip:
+      - --extra-index-url https://download.pytorch.org/whl/cu126
+      - torch
+      - torchvision
+      - numpy
+      - scipy
+      - pandas
+      - pyyaml
+      - matplotlib
+      - scikit-learn
+      - tqdm
+      - psutil
+      - pytest
+      - wandb
+      - gdown
+      - kornia
+      - timm
+      - glog
+      - UMNN
+      - wilds          # imported at module level by the legacy data_utils; drop once the loader import is lazy
+      # requirements-diagnostic (offline Stage 3 only; never imported by the online path):
+      - cvxpy
+      - clarabel
+      - osqp

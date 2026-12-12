@@ -33,6 +33,6 @@ Submissions/ICLR'27/Review_ICLR2027.md
 *.pt
 tools/agent_skills/
 Submissions/ICLR'27/Review_ICRL2027.md
-!Source/outputs/iclr2027*/**/*.csv
-!Source/outputs/iclr2027_protocols/**/*.npy
+!outputs/iclr2027*/**/*.csv
+!outputs/iclr2027_protocols/**/*.npy
 !rebuttal/iclr2027/generated/*.csv

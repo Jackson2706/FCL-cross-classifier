@@ -9,7 +9,6 @@ import numpy as np
 import torch
 import torch.utils.data as data
 import torchvision.transforms as transforms
-from wilds import get_dataset
 
 DEFAULT_CIFAR100_CLASS_ORDER_PATH = (
     '/media/jackson/Data/FedGCC/dataset/class_order/class_order_cifar100.npy'
@@ -18,6 +17,14 @@ _CIFAR100_CLASS_ORDER_PATH_OVERRIDE = None
 _CIFAR_DATA_MODE = 'legacy_full_raw'
 _CIFAR_NUM_CLIENTS = None
 _CIFAR_TRAIN_ASSIGN = None
+DEFAULT_CIFAR100_DATA_DIR = '/media/jackson/Data/FedGCC/dataset/cifar100-classes/'
+_CIFAR100_DATA_DIR = DEFAULT_CIFAR100_DATA_DIR
+
+
+def set_cifar100_data_dir(path):
+    """Directory holding <class>.npy files (None = historical default)."""
+    global _CIFAR100_DATA_DIR
+    _CIFAR100_DATA_DIR = path or DEFAULT_CIFAR100_DATA_DIR
 
 
 def set_cifar100_class_order_path(path):
@@ -178,7 +185,7 @@ def read_client_data_FCL_cifar100(
     classes_per_task=2, 
     count_labels=False, 
     train=True,
-    datadir='/media/jackson/Data/FedGCC/dataset/cifar100-classes/',
+    datadir=None,
     class_order_path=None,
     train_images_per_class=500,
     test_images_per_class=100
@@ -187,6 +194,7 @@ def read_client_data_FCL_cifar100(
     Reads client data for Federated Continual Learning.
     Flexible for any number of clients, tasks, and classes per task.
     """
+    datadir = datadir or _CIFAR100_DATA_DIR
     if class_order_path is None:
         class_order_path = (
             _CIFAR100_CLASS_ORDER_PATH_OVERRIDE
@@ -496,6 +504,7 @@ def read_client_data_FCL_wilds(index, num_clients, task=0, dataset_name="camelyo
     datadir = '/media/jackson/Data/FedGCC/dataset/wilds/' 
     
     # 1. Initialize dataset
+    from wilds import get_dataset  # lazy: only WILDS needs it
     dataset = get_dataset(dataset=dataset_name, download=False, root_dir=datadir)
     
     # 2. Get the correct split
@@ -563,6 +572,7 @@ def download_wilds_dataset(dataset_name="camelyon17", datadir='/media/jackson/Da
     os.makedirs(datadir, exist_ok=True)
     
     # The download=True flag handles downloading and extracting
+    from wilds import get_dataset
     dataset = get_dataset(dataset=dataset_name, download=True, root_dir=datadir)
     
     print(f"\nSuccess! {dataset_name} is ready.")

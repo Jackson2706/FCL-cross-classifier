@@ -13,6 +13,8 @@ import torch
 import torchvision
 from flcore.servers.ours import Ours
 from flcore.servers.server_ourv2 import OursV2
+from flcore.servers.server_genreplay import GenReplayServer
+from flcore.common import protocol as feddms_protocol
 from flcore.servers.serveraffcl import FedAFFCL
 from flcore.servers.serverala import FedALA
 from flcore.servers.serveras import FedAS
@@ -43,12 +45,22 @@ from flcore.tracking import WandbTracker, normalize_wandb_config
 
 warnings.simplefilter("ignore")
 
+# Algorithms of the FedDMS framework; their configs go through the protocol checks.
+FEDDMS_ALGORITHMS = {"GenReplay": GenReplayServer}
+
 
 def run(args):
     # Previously only Torch was seeded, leaving NumPy-driven client selection
     # nondeterministic. Seed all training RNGs before any model/server is built.
     args.seed = seed_everything(getattr(args, "seed", 0))
+    if getattr(args, "protocol_dir", None):
+        paths = feddms_protocol.protocol_paths(args.protocol_dir)
+        args.class_order_path, args.partition_path = paths["class_order"], paths["train_assign"]
+    if args.algorithm in FEDDMS_ALGORITHMS:
+        feddms_protocol.validate(args, getattr(args, "explicit_keys", ()))
+        args.run_hashes = feddms_protocol.run_hashes(args, getattr(args, "config_path", None))
     if "CIFAR100" in args.dataset:
+        data_utils.set_cifar100_data_dir(getattr(args, "data_dir", None))
         data_utils.set_cifar100_class_order_path(
             getattr(args, "class_order_path", None)
         )
@@ -202,6 +214,11 @@ def run(args):
             args.model.fc = nn.Identity()
             args.model = BaseHeadSplit(args.model, args.head)
             server = OursV2(args, i)
+        elif args.algorithm in FEDDMS_ALGORITHMS:
+            args.head = copy.deepcopy(args.model.fc)
+            args.model.fc = nn.Identity()
+            args.model = BaseHeadSplit(args.model, args.head)
+            server = FEDDMS_ALGORITHMS[args.algorithm](args, i)
         elif args.algorithm == "Coplay":
             args.head = copy.deepcopy(args.model.fc)
             args.model.fc = nn.Identity()
@@ -293,6 +310,8 @@ if __name__ == "__main__":
             cfdct = yaml.safe_load(f)
         else:
             cfdct = json.load(f)
+    cfdct['explicit_keys'] = sorted(cfdct)  # keys written in the file, before CLI defaults
+    cfdct['config_path'] = os.path.abspath(args.cfp)
 
     # CLI flags that mirror config keys. For legacy JSON configs these overrides are
     # applied UNCONDITIONALLY (unchanged historical behavior). For YAML configs the

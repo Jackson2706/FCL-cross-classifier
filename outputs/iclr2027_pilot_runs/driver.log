@@ -1,4 +1,0 @@
-WARNING: dirty tracked experiment files: M scripts/run_rebuttal_experiments.py |  M system/flcore/clients/client_ourv2.py |  M system/flcore/clients/clientbase.py |  M system/flcore/reliability/signals.py |  M system/flcore/servers/server_ourv2.py |  M system/flcore/servers/serverbase.py |  M system/main.py |  M system/utils/data_utils.py
-Planned runs: 2
-COMPLETED pilot-tiny__full-reference__seed_0__202534750d
-COMPLETED pilot-tiny__dirichlet-random-teachers__seed_0__f26ddafec4

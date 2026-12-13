@@ -15,6 +15,7 @@ from utils.data_utils import (cifar100_train_transform,
                               read_client_data_FCL_cifar10,
                               read_client_data_FCL_cifar100,
                               read_client_data_FCL_imagenet1k)
+from utils.data_utils import PROTOCOL_DATASETS, read_client_data
 
 
 # ==========================================
@@ -214,6 +215,11 @@ class serverDGR(Server):
                 self.current_task = task
                 torch.cuda.empty_cache()
                 for i in range(len(self.clients)):
+                    if self.args.dataset in PROTOCOL_DATASETS:  # CIFAR-10/100, ImageNet-100: the protocol reader
+                        train_data, label_info = read_client_data(self.args.dataset, i, task=task,
+                                                                  classes_per_task=self.args.cpt, count_labels=True)
+                        self.clients[i].next_task(train_data, label_info)
+                        continue
                     if self.args.dataset == 'IMAGENET1k':
                         read_func = read_client_data_FCL_imagenet1k
                     elif 'cifar100' in self.args.dataset.lower():

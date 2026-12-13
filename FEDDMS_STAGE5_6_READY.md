@@ -83,4 +83,13 @@ until then. FedDMS adds about 2–9 min of server time per boundary at the curre
   - Free disk: 58 GB.
 - **FedDMS tests:** projection, stewardship, variants, offline, methods (all-off = A01) and the online import guard: **42 passed in 222 s**.
 - **Full suite (`FEDDMS_SLOW=1`):** last complete pass 79/79 at Checkpoint B (`5c353ea`). The re-run after the FedDMS commits was stopped at Jackson's request after 16 passed with no failures. Re-run it before the benchmark: `FEDDMS_SLOW=1 python -B -m pytest -q tests` (about 4.5 h).
-- **GPU smoke on real data:** FedDMS (Ours) and A03 finished. A04 was stopped, as above. A02 and A05–A08 have run end to end only in the CPU tests.
+- **GPU smoke on real data:** every variant except A04 finishes, all with return code 0.
+  - Ours (alone 1,534 s; in a group of 3, 1,615 s), A02 504 s, A03 626 s, A05 537 s, A06 1,634 s, A07 482 s, A08 1,573 s (A02 and A05 ran 2 at a time; A06, A08 and Ours ran 3 at a time).
+  - A07: all 240 personalized (M) solves were FEASIBLE.
+  - A04 was stopped, as above.
+- **Several runs on the GPU at once (`--jobs`):**
+  - Each run keeps 20 client ResNet-18s plus optimizer state on the GPU, about 4 GB, and peaks at about 7.7 GB while synthesizing replay (`replay.synthesize`).
+  - On the 24 GB RTX 3090, 3 concurrent runs fit (total peak 23.96 GB). With 4 or 6 runs, some or all crashed with CUDA out-of-memory.
+  - Ours run 3 at a time gave **bit-identical** per-task accuracies to Ours run alone, so concurrency does not change results.
+  - Recommended: `--jobs 3`.
+  - Replay synthesis is not chunked to save memory: the generator's batch normalization would make smaller batches give different images.

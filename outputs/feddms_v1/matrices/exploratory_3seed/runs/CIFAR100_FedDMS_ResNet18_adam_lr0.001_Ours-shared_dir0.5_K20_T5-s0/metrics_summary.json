@@ -1,0 +1,51 @@
+{
+  "communication": {
+    "downlink_events": 45,
+    "downlink_mb": 22798.051681518555,
+    "total_mb": 39930.33317565918,
+    "uplink_events": 20,
+    "uplink_mb": 17132.281494140625
+  },
+  "generator": {
+    "bn": 105.50101470947266,
+    "cls": 0.37292495369911194,
+    "finite": true,
+    "grad_norm": 28.860708236694336,
+    "kd": 0.4953726828098297,
+    "loss": 11.4183988571167,
+    "step": 499
+  },
+  "global": {
+    "average_accuracy": 0.138625,
+    "average_anytime_accuracy": 0.2541979166666667,
+    "backward_transfer": -0.48383333333333334,
+    "forgetting": 0.48383333333333334
+  },
+  "latest_task_accuracy": {
+    "0": 0.0,
+    "1": 0.0,
+    "2": 0.026,
+    "3": 0.5285,
+    "4": 0.0
+  },
+  "local": {
+    "average_accuracy": null,
+    "average_anytime_accuracy": null,
+    "backward_transfer": null,
+    "forgetting": null
+  },
+  "runtime": {
+    "server_cotrain_seconds": 601.644533935003,
+    "task_seconds": 998.3278364459984
+  },
+  "server_compute_seconds": {
+    "per_task": {
+      "0": 1546.644842787995,
+      "1": 354.50333404901903,
+      "2": 413.85370755998883,
+      "3": 601.644533935003
+    },
+    "total": 2916.646418332006
+  },
+  "total_communication_mb": 39930.33317565918
+}

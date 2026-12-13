@@ -1,0 +1,430 @@
+[
+ {
+  "boundary": 0,
+  "global_round": 4,
+  "generator": {
+   "steps": 500,
+   "batch": 20,
+   "use_labels": 20,
+   "first": {
+    "step": 0,
+    "loss": 46.845149993896484,
+    "cls": 5.849931716918945,
+    "kd": 1.1138477325439453,
+    "bn": 398.8136901855469,
+    "grad_norm": 60.86683654785156,
+    "finite": true
+   },
+   "last": {
+    "step": 499,
+    "loss": 10.25776195526123,
+    "cls": 0.6831405162811279,
+    "kd": 0.5093573927879333,
+    "bn": 90.65263366699219,
+    "grad_norm": 33.28110885620117,
+    "finite": true
+   }
+  },
+  "classifier": {
+   "epochs": 10,
+   "batches": 33,
+   "epoch_loss": [
+    0.32302345290328516,
+    0.263730064034462,
+    0.25482023620244226,
+    0.2516476353912642,
+    0.2502989023923874,
+    0.24915153781572977,
+    0.2484456810987357,
+    0.2481604227513978,
+    0.24751642572157312,
+    0.24687253525762848
+   ],
+   "skipped_nonfinite": 0,
+   "kd_fallback_samples": 0,
+   "update_l2": 0.27492807262753394,
+   "probe_rows": 200
+  },
+  "generator_version": 1,
+  "probes": {
+   "task": 0,
+   "probes": 200,
+   "covered": 200,
+   "uncovered": 0,
+   "valid_pairs": 2952,
+   "eligible_pairs": 3510,
+   "holders_per_probe": {
+    "11": 3,
+    "12": 18,
+    "13": 34,
+    "14": 40,
+    "15": 39,
+    "16": 26,
+    "17": 20,
+    "18": 20
+   },
+   "images_sha256": "4f0d9b9e8806005aca6bb142ffde07eb59ba59e61125e28221753a9b2ced44d6",
+   "targets_sha256": "acbae795cfbbdf365dd180b977916a6f86df18f456452c7cfad5444339773a89",
+   "generator_version": 1
+  },
+  "transfer": {
+   "source": "probe",
+   "probe_rows_with_target": 200
+  },
+  "assignment": {
+   "probes": 200,
+   "coverable": 200,
+   "unprotected": 0,
+   "single_holder": 0,
+   "eligible_clients": 20,
+   "loads": [
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10
+   ],
+   "load_mean": 10.0,
+   "load_objective": 0.0,
+   "mode": "none"
+  },
+  "server_seconds": 244.97236303595128
+ },
+ {
+  "boundary": 1,
+  "global_round": 9,
+  "generator": {
+   "steps": 500,
+   "batch": 40,
+   "use_labels": 40,
+   "first": {
+    "step": 0,
+    "loss": 20.327974319458008,
+    "cls": 2.636896848678589,
+    "kd": 0.7406744956970215,
+    "bn": 169.5040283203125,
+    "grad_norm": 98.40780639648438,
+    "finite": true
+   },
+   "last": {
+    "step": 499,
+    "loss": 8.841890335083008,
+    "cls": 0.3053160607814789,
+    "kd": 0.25794219970703125,
+    "bn": 82.78631591796875,
+    "grad_norm": 82.04857635498047,
+    "finite": true
+   }
+  },
+  "classifier": {
+   "epochs": 10,
+   "batches": 65,
+   "epoch_loss": [
+    0.2014876767849693,
+    0.1730034731113567,
+    0.1603689126061419,
+    0.15523391453764188,
+    0.1520236169704451,
+    0.14999142931057857,
+    0.14832671012442847,
+    0.14743225510733632,
+    0.14666381903852407,
+    0.14605976095996223
+   ],
+   "skipped_nonfinite": 0,
+   "kd_fallback_samples": 0,
+   "update_l2": 0.4125752518841787,
+   "probe_rows": 400
+  },
+  "generator_version": 2,
+  "probes": {
+   "task": 1,
+   "probes": 200,
+   "covered": 200,
+   "uncovered": 0,
+   "valid_pairs": 2957,
+   "eligible_pairs": 3550,
+   "holders_per_probe": {
+    "8": 9,
+    "9": 1,
+    "11": 4,
+    "12": 16,
+    "13": 4,
+    "14": 24,
+    "15": 60,
+    "16": 42,
+    "17": 40
+   },
+   "images_sha256": "e8fa5aea21e8f34e869e2cb2671ffaf012b194d361ef7e841a1b1a398ed4fae0",
+   "targets_sha256": "f8f9341e9f26ad6e8ee983a93998b1ecd34cb16fd2721278afa2534761c8a3a1",
+   "generator_version": 2
+  },
+  "transfer": {
+   "source": "probe",
+   "probe_rows_with_target": 400
+  },
+  "assignment": {
+   "probes": 400,
+   "coverable": 400,
+   "unprotected": 0,
+   "single_holder": 0,
+   "eligible_clients": 20,
+   "loads": [
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20
+   ],
+   "load_mean": 20.0,
+   "load_objective": 0.0,
+   "mode": "none"
+  },
+  "server_seconds": 265.63805598800536
+ },
+ {
+  "boundary": 2,
+  "global_round": 14,
+  "generator": {
+   "steps": 500,
+   "batch": 60,
+   "use_labels": 60,
+   "first": {
+    "step": 0,
+    "loss": 24.339027404785156,
+    "cls": 2.551650047302246,
+    "kd": 0.612874448299408,
+    "bn": 211.74502563476562,
+    "grad_norm": 97.7472152709961,
+    "finite": true
+   },
+   "last": {
+    "step": 499,
+    "loss": 10.526617050170898,
+    "cls": 0.20786848664283752,
+    "kd": 0.26326942443847656,
+    "bn": 100.5547866821289,
+    "grad_norm": 28.480073928833008,
+    "finite": true
+   }
+  },
+  "classifier": {
+   "epochs": 10,
+   "batches": 98,
+   "epoch_loss": [
+    0.1579164293385586,
+    0.12800012930885565,
+    0.11999116075814378,
+    0.11650368329897827,
+    0.11392626836325745,
+    0.11110785486632768,
+    0.10919239622901897,
+    0.10804863602911331,
+    0.10667207954945612,
+    0.1058332350162067
+   ],
+   "skipped_nonfinite": 0,
+   "kd_fallback_samples": 0,
+   "update_l2": 0.5187687432326211,
+   "probe_rows": 600
+  },
+  "generator_version": 3,
+  "probes": {
+   "task": 2,
+   "probes": 200,
+   "covered": 200,
+   "uncovered": 0,
+   "valid_pairs": 2949,
+   "eligible_pairs": 3520,
+   "holders_per_probe": {
+    "10": 2,
+    "11": 8,
+    "12": 13,
+    "13": 7,
+    "14": 57,
+    "15": 54,
+    "16": 28,
+    "17": 20,
+    "18": 11
+   },
+   "images_sha256": "76c2f6ad98eed203018aec025f3df25197f1d9d17003a8854257dfb2c9e1ab34",
+   "targets_sha256": "2ea2c935098915034125ed32f4baa11168b1b161e081ef829301ef4551b512d8",
+   "generator_version": 3
+  },
+  "transfer": {
+   "source": "probe",
+   "probe_rows_with_target": 600
+  },
+  "assignment": {
+   "probes": 600,
+   "coverable": 600,
+   "unprotected": 0,
+   "single_holder": 0,
+   "eligible_clients": 20,
+   "loads": [
+    30,
+    30,
+    30,
+    30,
+    30,
+    30,
+    30,
+    30,
+    30,
+    30,
+    30,
+    30,
+    30,
+    30,
+    30,
+    30,
+    30,
+    30,
+    30,
+    30
+   ],
+   "load_mean": 30.0,
+   "load_objective": 0.0,
+   "mode": "none"
+  },
+  "server_seconds": 285.20336459903046
+ },
+ {
+  "boundary": 3,
+  "global_round": 19,
+  "generator": {
+   "steps": 500,
+   "batch": 80,
+   "use_labels": 80,
+   "first": {
+    "step": 0,
+    "loss": 23.863235473632812,
+    "cls": 1.8650658130645752,
+    "kd": 0.389565110206604,
+    "bn": 216.08604431152344,
+    "grad_norm": 96.22792053222656,
+    "finite": true
+   },
+   "last": {
+    "step": 499,
+    "loss": 9.204812049865723,
+    "cls": 0.14744532108306885,
+    "kd": 0.19900836050510406,
+    "bn": 88.58358001708984,
+    "grad_norm": 38.6130485534668,
+    "finite": true
+   }
+  },
+  "classifier": {
+   "epochs": 10,
+   "batches": 130,
+   "epoch_loss": [
+    0.13133826768742157,
+    0.10674260225720131,
+    0.09913330062364156,
+    0.09539168669054142,
+    0.09291019309312105,
+    0.09132698594520872,
+    0.0900879902478594,
+    0.08904618988386713,
+    0.08823211751878261,
+    0.08750232199493509
+   ],
+   "skipped_nonfinite": 0,
+   "kd_fallback_samples": 0,
+   "update_l2": 0.5200861493334571,
+   "probe_rows": 800
+  },
+  "generator_version": 4,
+  "probes": {
+   "task": 3,
+   "probes": 200,
+   "covered": 200,
+   "uncovered": 0,
+   "valid_pairs": 3119,
+   "eligible_pairs": 3620,
+   "holders_per_probe": {
+    "9": 5,
+    "10": 5,
+    "12": 1,
+    "13": 23,
+    "14": 22,
+    "15": 20,
+    "16": 46,
+    "17": 49,
+    "18": 15,
+    "19": 14
+   },
+   "images_sha256": "bcbdcd691ac6b1ef6217e4ed567310a6d44a66dc22229ae5e6a93165f29811c3",
+   "targets_sha256": "a80491e421476062032805e2f64cc98d966ba18e8c77860f789000307d170d60",
+   "generator_version": 4
+  },
+  "transfer": {
+   "source": "probe",
+   "probe_rows_with_target": 800
+  },
+  "assignment": {
+   "probes": 800,
+   "coverable": 800,
+   "unprotected": 0,
+   "single_holder": 0,
+   "eligible_clients": 20,
+   "loads": [
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40
+   ],
+   "load_mean": 40.0,
+   "load_objective": 0.0,
+   "mode": "none"
+  },
+  "server_seconds": 283.63992636604235
+ }
+]

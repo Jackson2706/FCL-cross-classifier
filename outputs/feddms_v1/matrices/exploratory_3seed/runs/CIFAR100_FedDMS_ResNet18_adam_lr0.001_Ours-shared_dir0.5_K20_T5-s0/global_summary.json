@@ -1,0 +1,68 @@
+{
+ "boundaries": [
+  {
+   "boundary": 0,
+   "chance": 0.05,
+   "pre": {
+    "old": null,
+    "new": 0.427,
+    "avg_seen": 0.427,
+    "forgetting": null
+   },
+   "post": {
+    "old": null,
+    "new": 0.463,
+    "avg_seen": 0.463,
+    "forgetting": null
+   }
+  },
+  {
+   "boundary": 1,
+   "chance": 0.025,
+   "pre": {
+    "old": 0.0005,
+    "new": 0.4405,
+    "avg_seen": 0.2205,
+    "forgetting": 0.4265
+   },
+   "post": {
+    "old": 0.001,
+    "new": 0.441,
+    "avg_seen": 0.221,
+    "forgetting": 0.462
+   }
+  },
+  {
+   "boundary": 2,
+   "chance": 0.016666666666666666,
+   "pre": {
+    "old": 0.00425,
+    "new": 0.5595,
+    "avg_seen": 0.18933333333333333,
+    "forgetting": 0.4295
+   },
+   "post": {
+    "old": 0.0045,
+    "new": 0.574,
+    "avg_seen": 0.19433333333333333,
+    "forgetting": 0.4475
+   }
+  },
+  {
+   "boundary": 3,
+   "chance": 0.0125,
+   "pre": {
+    "old": 0.008833333333333334,
+    "new": 0.524,
+    "avg_seen": 0.137625,
+    "forgetting": 0.4668333333333334
+   },
+   "post": {
+    "old": 0.008833333333333334,
+    "new": 0.529,
+    "avg_seen": 0.138875,
+    "forgetting": 0.48383333333333334
+   }
+  }
+ ]
+}

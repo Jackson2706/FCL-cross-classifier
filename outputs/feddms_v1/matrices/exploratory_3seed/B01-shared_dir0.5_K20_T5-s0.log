@@ -1,0 +1,191 @@
+W1213 13:54:48.118531 682476 warnings.py:112] /home/jackson/miniconda3/envs/feddms/lib/python3.12/site-packages/timm/models/helpers.py:7: FutureWarning: Importing from timm.models.helpers is deprecated, please import via timm.models
+  warnings.warn(f"Importing from {__name__} is deprecated, please import via timm.models", FutureWarning)
+
+W1213 13:54:48.119131 682476 warnings.py:112] /home/jackson/miniconda3/envs/feddms/lib/python3.12/site-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers
+  warnings.warn(f"Importing from {__name__} is deprecated, please import via timm.layers", FutureWarning)
+
+wandb: Tracking run with wandb version 0.31.3
+wandb: W&B syncing is set to `offline` in this directory. Run `wandb online` or set WANDB_MODE=online to enable cloud syncing.
+wandb: Run data is saved locally in /home/jackson/FCL-cross-classifier/wandb/offline-run-20261213_135502-dbt9yf93
+wandb: View this run in the terminal with `wandb leet`
+wandb: WARNING URL not available in offline run
+False
+False
+False
+Namespace(algorithm='GenReplay', method_id='B01', generator_replay=False, replay_mode='matched', consolidation_kd_weight=0.0, compat_visualization_draw=False, dataset='CIFAR100', num_classes=100, model='ResNet18', device='cuda', device_id='0', seed=0, log=True, offlog=True, out_folder='outputs/feddms_v1/matrices/exploratory_3seed/runs', note='B01-shared_dir0.5_K20_T5-s0', times=1, prev=0, wandb={'enabled': True, 'mode': 'online', 'project': 'feddms-ijcai2027', 'group': 'B01/CIFAR100/shared_dir0.5_K20_T5', 'name': 'B01-shared_dir0.5_K20_T5-s0', 'tags': ['stage2', 'data-free'], 'job_type': 'train', 'privacy_safe_mode': True}, data_dir='/home/jackson/data/cifar100-classes', protocol_dir='outputs/feddms_v1_protocols/cifar100_T5_K20_shared_dir0.5_n450_seed0', protocol_sha256_class_order='7c388d2be5e1ad3fc6b0a549acf508f138adfccac968a5e705bb810e83b29775', protocol_sha256_train_assign='b54647a89afdc99b2bd521e156fd709e23216600d723ab31d9a13980e7067ed3', required_n_train=450, cifar_data_mode='partitioned_normalized', num_tasks=5, cpt=20, num_clients=20, join_ratio=1.0, random_join_ratio=False, client_drop_rate=0.0, time_threthold=10000, eval_gap=1, test_images_per_class=100, optimizer='adam', local_learning_rate=0.001, batch_size=64, learning_rate_decay=False, learning_rate_decay_gamma=1.0, global_rounds=5, local_epochs=5, replay_real_synth_ratio='1:1', local_loss_reduction='separate', local_replay_weight=1.0, local_replay=True, local_num_workers=4, bn_buffer_policy='fedavg_buffers', gen_type='advanced', g_steps=500, generator_optimizer_lr=0.0002, generator_grad_clip=10.0, generator_batch_size=128, generator_lambda_cls=1.0, generator_lambda_kd=1.0, generator_lambda_bn=0.1, generated_samples_per_class=200, classifier_optimizer_lr=0.001, classifier_optimizer_momentum=0.9, classifier_epochs=10, global_eval=True, explicit_keys=['algorithm', 'batch_size', 'bn_buffer_policy', 'cifar_data_mode', 'classifier_epochs', 'classifier_optimizer_lr', 'classifier_optimizer_momentum', 'client_drop_rate', 'compat_visualization_draw', 'consolidation_kd_weight', 'cpt', 'data_dir', 'dataset', 'device', 'device_id', 'eval_gap', 'g_steps', 'gen_type', 'generated_samples_per_class', 'generator_batch_size', 'generator_grad_clip', 'generator_lambda_bn', 'generator_lambda_cls', 'generator_lambda_kd', 'generator_optimizer_lr', 'generator_replay', 'global_eval', 'global_rounds', 'join_ratio', 'learning_rate_decay', 'learning_rate_decay_gamma', 'local_epochs', 'local_learning_rate', 'local_loss_reduction', 'local_num_workers', 'local_replay', 'local_replay_weight', 'log', 'method_id', 'model', 'note', 'num_classes', 'num_clients', 'num_tasks', 'offlog', 'optimizer', 'out_folder', 'prev', 'protocol_dir', 'protocol_sha256_class_order', 'protocol_sha256_train_assign', 'random_join_ratio', 'replay_mode', 'replay_real_synth_ratio', 'required_n_train', 'seed', 'test_images_per_class', 'time_threthold', 'times', 'wandb'], config_path='/home/jackson/FCL-cross-classifier/outputs/feddms_v1/matrices/exploratory_3seed/configs/B01-shared_dir0.5_K20_T5-s0.yaml', nt=None, debug=False, seval=False, teval=False, pca_eval=False, run_name=None, tgm=True, coreset=False)
+
+============= Running time: 0th =============
+Creating server and clients ...
+Creating client 0 ...
+{'labels': array([ 5,  8,  9, 10, 11, 13, 16, 20, 27, 36, 37, 52, 72, 75, 81, 82, 83,
+       90, 93, 94]), 'counts': array([29,  1, 48, 51, 15, 68, 98, 26, 52,  1, 36, 20,  5, 31, 26,  2, 35,
+        8, 72,  4])}
+Creating client 1 ...
+{'labels': array([ 5,  8,  9, 10, 11, 16, 20, 36, 37, 52, 75, 81, 83, 90, 93, 94]), 'counts': array([ 3, 24,  8,  2,  6, 41, 29,  4, 28, 66, 34,  2,  2,  2,  3,  1])}
+Creating client 2 ...
+{'labels': array([ 8,  9, 10, 13, 16, 20, 27, 36, 52, 72, 75, 81, 82, 83, 90, 93, 94]), 'counts': array([59, 11,  6, 52,  7,  8, 87, 19,  5, 17, 37, 19, 33, 42, 31, 78, 13])}
+Creating client 3 ...
+{'labels': array([ 9, 10, 13, 16, 20, 27, 37, 52, 75, 81, 82, 90, 93, 94]), 'counts': array([128,   9,   8,  20,   3, 115,  53,   2,   9,   2,  90,  71,   5,
+         1])}
+Creating client 4 ...
+{'labels': array([ 5,  8,  9, 10, 11, 13, 16, 27, 36, 37, 52, 72, 75, 81, 82, 83, 90,
+       93, 94]), 'counts': array([10,  7, 28, 37, 71, 34,  5, 13, 12,  2,  1, 23,  3, 31,  9, 22, 18,
+       35,  1])}
+Creating client 5 ...
+{'labels': array([ 5,  8, 11, 13, 16, 20, 27, 36, 52, 72, 75, 81, 82, 90, 94]), 'counts': array([50, 73,  3, 16,  5,  2,  1, 16, 66, 82, 14,  1,  1,  1, 10])}
+Creating client 6 ...
+{'labels': array([ 8,  9, 10, 11, 13, 16, 20, 36, 37, 52, 75, 81, 82, 90, 93, 94]), 'counts': array([ 3, 22,  7, 11, 20, 23, 47, 36, 25,  1,  3, 11,  1,  2, 38, 34])}
+Creating client 7 ...
+{'labels': array([ 5,  8,  9, 10, 11, 13, 16, 20, 36, 52, 72, 75, 81, 82, 83, 90, 93]), 'counts': array([10,  8, 21, 23, 49, 16, 21, 42,  5, 62,  4, 35, 17,  9,  2, 10, 14])}
+Creating client 8 ...
+{'labels': array([ 5,  8,  9, 10, 11, 13, 16, 20, 27, 36, 37, 52, 72, 75, 81, 82, 90,
+       93, 94]), 'counts': array([13, 12,  7, 76,  1,  3, 13, 11, 23, 65, 45, 30, 29,  1,  4, 29, 95,
+        2,  1])}
+Creating client 9 ...
+{'labels': array([ 5,  8,  9, 10, 13, 20, 27, 36, 37, 52, 72, 75, 82, 83, 90, 93, 94]), 'counts': array([ 12,  87, 102,   1, 124,  20,  22,  43,   6,   7,  83,   4,  33,
+        21,  11,   1,  76])}
+Creating client 10 ...
+{'labels': array([ 5,  8,  9, 10, 11, 13, 16, 20, 36, 37, 72, 81, 82, 83, 90, 93, 94]), 'counts': array([  4,  55,   1,   2,  73,   5,  54,  10,  10,  17,  33, 104,  15,
+         2,  15,   4,   7])}
+Creating client 11 ...
+{'labels': array([ 5,  8,  9, 10, 11, 13, 20, 27, 36, 37, 52, 72, 75, 81, 82, 83, 90,
+       93, 94]), 'counts': array([ 32,  13,   1,  32,  15,   5,  22,   1,   9,  32,   1,  33,  18,
+         4,  13,   1,   3, 110, 228])}
+Creating client 12 ...
+{'labels': array([ 5,  9, 10, 11, 13, 16, 20, 27, 36, 37, 72, 81, 82, 83, 90, 93, 94]), 'counts': array([40,  8, 36,  5,  3,  1, 70, 12,  4, 12, 56, 37, 27, 65, 53,  6,  2])}
+Creating client 13 ...
+{'labels': array([ 5,  8, 10, 11, 13, 16, 20, 27, 36, 37, 52, 72, 75, 81, 82, 83, 90,
+       93, 94]), 'counts': array([ 51,   9,  75,  80,   3,  18,  17,  16,  11,  16,  71,   1, 112,
+         1,   1,  96,  33,   1,   2])}
+Creating client 14 ...
+{'labels': array([ 5,  8,  9, 10, 11, 13, 16, 20, 27, 36, 37, 52, 72, 75, 81, 82, 83,
+       90]), 'counts': array([ 36,   1,  29,   4,   4,   3,   3,  25,   5,  16,   5,  43,  28,
+        22,  37, 123,   2,  23])}
+Creating client 15 ...
+{'labels': array([ 5,  8,  9, 10, 11, 13, 16, 20, 36, 52, 72, 75, 81, 82, 83, 90, 93,
+       94]), 'counts': array([ 34,  14,   1,  11, 104,   8,  12,   4,   6,  52,   3,  75,   1,
+         3,   8,   7,   9,   3])}
+Creating client 16 ...
+{'labels': array([ 5,  8,  9, 10, 11, 13, 16, 20, 27, 36, 37, 52, 72, 75, 81, 82, 83,
+       90, 93, 94]), 'counts': array([15, 53,  1,  6,  7, 21, 50, 27, 26,  2,  3,  8, 23,  9, 37, 21,  9,
+        7, 21, 10])}
+Creating client 17 ...
+{'labels': array([ 5,  8,  9, 10, 11, 13, 16, 27, 36, 37, 52, 72, 75, 81, 82, 83, 90,
+       94]), 'counts': array([ 1, 20,  1, 36,  1,  7, 22,  1,  5, 62,  5, 29, 24, 22,  3, 34, 12,
+        3])}
+Creating client 18 ...
+{'labels': array([ 5,  8,  9, 10, 13, 16, 20, 27, 36, 37, 52, 72, 75, 81, 82, 83, 90,
+       93, 94]), 'counts': array([110,  11,  31,   3,  16,  44,  33,  34,  36,  43,  10,   1,   9,
+        83,   7, 100,   5,  28,  19])}
+Creating client 19 ...
+{'labels': array([ 9, 10, 11, 13, 16, 20, 27, 36, 37, 75, 81, 82, 83, 90, 93, 94]), 'counts': array([  2,  33,   5,  38,  13,  54,  42, 150,  65,  10,  11,  30,   9,
+        43,  23,  35])}
+[W&B] Warning: online init failed; using offline mode: No API key configured. Use `wandb login` to log in.
+
+--- Task 0 ---
+Global Averaged Test Accuracy: 0.0885
+Global Averaged Test Loss: 3.0765158341481134
+Global Averaged Test Accuracy: 0.1735
+Global Averaged Test Loss: 2.712168919123136
+Global Averaged Test Accuracy: 0.3115
+Global Averaged Test Loss: 2.3931215744752152
+Global Averaged Test Accuracy: 0.418
+Global Averaged Test Loss: 2.0776498281038727
+wandb: WARNING Tried to log to step 0 that is less than the current step 4. Steps must be monotonically increasing, so this data will be ignored. See https://wandb.me/define-metric to log data out of order.
+wandb: WARNING Tried to log to step 0 that is less than the current step 4. Steps must be monotonically increasing, so this data will be ignored. See https://wandb.me/define-metric to log data out of order.
+Global Averaged Test Accuracy: 0.427
+Global Averaged Test Loss: 1.940097360427563
+Global/Averaged Forgetting: 0.0000
+
+--- Task 1 ---
+Global Averaged Test Accuracy: 0.2245
+Global Averaged Test Loss: 2.588168479502201
+Global Averaged Test Accuracy: 0.344
+Global Averaged Test Loss: 2.151397606357932
+Global Averaged Test Accuracy: 0.392
+Global Averaged Test Loss: 2.008687473833561
+Global Averaged Test Accuracy: 0.418
+Global Averaged Test Loss: 1.8839825699105859
+wandb: WARNING Tried to log to step 1 that is less than the current step 9. Steps must be monotonically increasing, so this data will be ignored. See https://wandb.me/define-metric to log data out of order.
+wandb: WARNING Tried to log to step 1 that is less than the current step 9. Steps must be monotonically increasing, so this data will be ignored. See https://wandb.me/define-metric to log data out of order.
+Global Averaged Test Accuracy: 0.446
+Global Averaged Test Loss: 1.810642033815384
+Global/Averaged Forgetting: 0.4270
+
+--- Task 2 ---
+Global Averaged Test Accuracy: 0.288
+Global Averaged Test Loss: 2.427029789838576
+Global Averaged Test Accuracy: 0.484
+Global Averaged Test Loss: 1.7433900223638779
+Global Averaged Test Accuracy: 0.4705
+Global Averaged Test Loss: 1.7977927564678335
+Global Averaged Test Accuracy: 0.5425
+Global Averaged Test Loss: 1.5534900731610177
+wandb: WARNING Tried to log to step 2 that is less than the current step 14. Steps must be monotonically increasing, so this data will be ignored. See https://wandb.me/define-metric to log data out of order.
+wandb: WARNING Tried to log to step 2 that is less than the current step 14. Steps must be monotonically increasing, so this data will be ignored. See https://wandb.me/define-metric to log data out of order.
+Global Averaged Test Accuracy: 0.5265
+Global Averaged Test Loss: 1.6789769247958535
+Global/Averaged Forgetting: 0.4365
+
+--- Task 3 ---
+Global Averaged Test Accuracy: 0.3505
+Global Averaged Test Loss: 2.217026972770691
+Global Averaged Test Accuracy: 0.4395
+Global Averaged Test Loss: 1.7712541882808392
+Global Averaged Test Accuracy: 0.4815
+Global Averaged Test Loss: 1.60795730810899
+Global Averaged Test Accuracy: 0.508
+Global Averaged Test Loss: 1.5311248348309443
+wandb: WARNING Tried to log to step 3 that is less than the current step 19. Steps must be monotonically increasing, so this data will be ignored. See https://wandb.me/define-metric to log data out of order.
+wandb: WARNING Tried to log to step 3 that is less than the current step 19. Steps must be monotonically increasing, so this data will be ignored. See https://wandb.me/define-metric to log data out of order.
+Global Averaged Test Accuracy: 0.5195
+Global Averaged Test Loss: 1.4825894268659445
+Global/Averaged Forgetting: 0.4665
+
+--- Task 4 ---
+Global Averaged Test Accuracy: 0.337
+Global Averaged Test Loss: 2.2282499432563783
+Global Averaged Test Accuracy: 0.476
+Global Averaged Test Loss: 1.7365678411263685
+Global Averaged Test Accuracy: 0.5015
+Global Averaged Test Loss: 1.6130267179929294
+Global Averaged Test Accuracy: 0.535
+Global Averaged Test Loss: 1.500777270243718
+wandb: WARNING Tried to log to step 4 that is less than the current step 24. Steps must be monotonically increasing, so this data will be ignored. See https://wandb.me/define-metric to log data out of order.
+wandb: WARNING Tried to log to step 4 that is less than the current step 24. Steps must be monotonically increasing, so this data will be ignored. See https://wandb.me/define-metric to log data out of order.
+wandb: 
+wandb: Run history:
+wandb:             Global/Averaged Angle ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+wandb:          Global/Averaged Distance ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+wandb:          Global/Averaged GradNorm ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+wandb:       Global/Averaged Grads Angle ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+wandb:     Global/Averaged Test Accuracy ▁▂▄▆▆▃▅▆▆▇▄▇▇██▅▆▇▇█▅▇▇██
+wandb:        Global/Averaged Train Loss █▆▅▄▃▆▄▃▃▂▅▂▂▁▂▄▂▂▁▁▄▂▂▁▁
+wandb:       Global/Timestep Angle After ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+wandb:    communication/client_upload_gb ▁▁▂▂▂▂▃▃▃▄▄▄▅▅▅▅▆▆▆▇▇▇▇██
+wandb:            communication/round_gb ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+wandb: communication/server_broadcast_gb ▁▁▂▂▂▂▃▃▃▃▄▄▄▅▅▅▆▆▆▆▇▇▇██
+wandb:                               +26 ...
+wandb: 
+wandb: Run summary:
+wandb:             Global/Averaged Angle 0
+wandb:          Global/Averaged Distance 0
+wandb:          Global/Averaged GradNorm 0
+wandb:       Global/Averaged Grads Angle 0
+wandb:     Global/Averaged Test Accuracy 0.5405
+wandb:        Global/Averaged Train Loss 1.47512
+wandb:       Global/Timestep Angle After 0
+wandb:    communication/client_upload_gb 20.91343
+wandb:            communication/round_gb 1.67307
+wandb: communication/server_broadcast_gb 24.25958
+wandb:                               +45 ...
+wandb: 
+wandb: You can sync this run to the cloud by running:
+wandb: wandb sync /home/jackson/FCL-cross-classifier/wandb/offline-run-20261213_135502-dbt9yf93
+wandb: Find logs at: ./wandb/offline-run-20261213_135502-dbt9yf93/logs
+Global Averaged Test Accuracy: 0.5405
+Global Averaged Test Loss: 1.4751220730634835
+Global/Averaged Forgetting: 0.4798
+
+Average time cost: 1091.89s.
+All done!

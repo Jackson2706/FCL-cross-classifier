@@ -1,0 +1,82 @@
+algorithm: FedDMS
+method_id: Ours
+generator_replay: true
+replay_mode: matched
+consolidation_kd_weight: 1.0
+compat_visualization_draw: false
+dataset: CIFAR100
+num_classes: 100
+model: ResNet18
+device: cuda
+device_id: '0'
+seed: 0
+log: true
+offlog: true
+out_folder: outputs/feddms_v1/matrices/screening_seed0/runs
+note: Ours-shared_dir0.5_K20_T5-s0
+times: 1
+prev: 0
+wandb:
+  enabled: true
+  mode: online
+  project: feddms-ijcai2027
+  group: Ours/CIFAR100/shared_dir0.5_K20_T5
+  name: Ours-shared_dir0.5_K20_T5-s0
+  tags:
+  - stage2
+  - data-free
+  job_type: train
+  privacy_safe_mode: true
+data_dir: /home/jackson/data/cifar100-classes
+protocol_dir: outputs/feddms_v1_protocols/cifar100_T5_K20_shared_dir0.5_n450_seed0
+protocol_sha256_class_order: 7c388d2be5e1ad3fc6b0a549acf508f138adfccac968a5e705bb810e83b29775
+protocol_sha256_train_assign: b54647a89afdc99b2bd521e156fd709e23216600d723ab31d9a13980e7067ed3
+required_n_train: 450
+cifar_data_mode: partitioned_normalized
+num_tasks: 5
+cpt: 20
+num_clients: 20
+join_ratio: 1.0
+random_join_ratio: false
+client_drop_rate: 0.0
+time_threthold: 10000
+eval_gap: 1
+test_images_per_class: 100
+optimizer: adam
+local_learning_rate: 0.001
+batch_size: 64
+learning_rate_decay: false
+learning_rate_decay_gamma: 1.0
+global_rounds: 5
+local_epochs: 5
+replay_real_synth_ratio: '1:1'
+local_loss_reduction: separate
+local_replay_weight: 1.0
+local_replay: true
+local_num_workers: 4
+bn_buffer_policy: fedavg_buffers
+gen_type: advanced
+g_steps: 500
+generator_optimizer_lr: 0.0002
+generator_grad_clip: 10.0
+generator_batch_size: 128
+generator_lambda_cls: 1.0
+generator_lambda_kd: 1.0
+generator_lambda_bn: 0.1
+generated_samples_per_class: 200
+classifier_optimizer_lr: 0.001
+classifier_optimizer_momentum: 0.9
+classifier_epochs: 10
+global_eval: true
+feddms_probes_per_class: 10
+feddms_rho: 0.5
+feddms_gamma_min: 0.01
+feddms_gamma_max: 5.0
+feddms_top_m: 5
+feddms_conflict_max_passes: 5
+feddms_conflict_candidate_cap: 2000
+feddms_assignment: conflict
+feddms_projection: margin
+feddms_projection_scope: personalized
+feddms_replay: partitioned
+feddms_transfer: steward

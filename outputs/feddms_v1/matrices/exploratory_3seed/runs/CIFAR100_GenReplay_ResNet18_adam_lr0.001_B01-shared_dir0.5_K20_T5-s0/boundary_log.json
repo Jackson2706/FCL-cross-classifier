@@ -1,0 +1,27 @@
+[
+ {
+  "boundary": 0,
+  "global_round": 4,
+  "server_seconds": 5.096022505313158e-06
+ },
+ {
+  "boundary": 1,
+  "global_round": 9,
+  "server_seconds": 9.270966984331608e-06
+ },
+ {
+  "boundary": 2,
+  "global_round": 14,
+  "server_seconds": 6.3559855334460735e-06
+ },
+ {
+  "boundary": 3,
+  "global_round": 19,
+  "server_seconds": 7.955997716635466e-06
+ },
+ {
+  "boundary": 4,
+  "global_round": 24,
+  "server_seconds": 7.839000318199396e-06
+ }
+]

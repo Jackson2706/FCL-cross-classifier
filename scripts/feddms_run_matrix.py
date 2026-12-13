@@ -129,7 +129,7 @@ def runs_of(matrix, methods):
     methods = methods or spec["methods"]
     if not methods:
         raise SystemExit(f"matrix {matrix} needs --methods (chosen by the pre-registered screening rule)")
-    return [(m, st, s) for m in methods for st in spec["settings"] for s in spec["seeds"]]
+    return [(m, st, s) for s in spec["seeds"] for st in spec["settings"] for m in methods]  # seed-major: a full table per seed first
 
 
 def main():

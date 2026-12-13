@@ -1,1 +1,0 @@
-{"matrix": "screening_seed0", "runs": [["B01", "shared_dir0.5", 0], ["B03", "shared_dir0.5", 0], ["A02", "shared_dir0.5", 0], ["A03", "shared_dir0.5", 0], ["A05", "shared_dir0.5", 0], ["A07", "shared_dir0.5", 0], ["A08", "shared_dir0.5", 0], ["A06", "shared_dir0.5", 0], ["Ours", "shared_dir0.5", 0]], "conda_env": "feddms", "allow_env_override": false}

@@ -43,3 +43,8 @@ Submissions/ICLR'27/Review_ICRL2027.md
 .netrc
 feddms_patches/
 outputs/feddms_v1/smoke/
+
+# run.sh outputs (results stay local; never committed)
+outputs/feddms_runs/
+outputs/feddms_smoke/
+outputs/feddms_results/

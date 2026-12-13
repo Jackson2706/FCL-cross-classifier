@@ -208,6 +208,16 @@ def matrix_runs(num_tasks=5):
             key = ("cifar100", proto, PUBLIC_ID.get(method, method), int(seed))
             out[key] = {"status": status, "source": f"matrix:{matrix}", "result_dir": rdir, "config": cfg_path,
                         "log": os.path.join(mdir, f"{name}.log"), "phase": "exploratory"}
+        # runs a live matrix runner has queued but not started yet: it will start them, so they count as RUNNING
+        cmd = _cmdlines() if cmd is None else cmd
+        if any("feddms_run_matrix.py run" in c and f"--matrix {matrix}" in c for c in cmd):
+            manifest = read_json(os.path.join(mdir, "matrix_manifest.json"), {}) or {}
+            for method, setting, seed in manifest.get("runs", []):
+                proto = {"shared_dir0.5": "dir05", "shared_dir0.1": "dir01", "shared_iid": "iid"}.get(setting)
+                key = ("cifar100", proto, PUBLIC_ID.get(method, method), int(seed))
+                if proto and key not in out:
+                    out[key] = {"status": "RUNNING", "source": f"matrix:{matrix} (queued)", "result_dir": None,
+                                "config": None, "log": None, "phase": "exploratory"}
     return out
 
 

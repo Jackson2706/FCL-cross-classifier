@@ -87,7 +87,7 @@ class WandbTracker:
 
         init_args = {
             key: self.cfg.get(key)
-            for key in ("project", "entity", "name", "group", "job_type", "tags", "notes", "resume")
+            for key in ("project", "entity", "name", "group", "job_type", "tags", "notes", "resume", "id")
         }
         init_args["config"] = sanitize_resolved_config(resolved_config)
         try:
@@ -153,9 +153,25 @@ class WandbTracker:
         except Exception as error:
             self._disable(f"summary failed; tracking disabled: {error}")
 
+    def upload_artifact(self):
+        """Lightweight run artifact: the small result files named by ``artifact_files`` (never checkpoints)."""
+        names = self.cfg.get("artifact_files") or []
+        files = [os.path.join(self.save_folder, n) for n in names if os.path.isfile(os.path.join(self.save_folder, n))]
+        files = [f for f in files if os.path.getsize(f) <= 20 * 2 ** 20 and not f.endswith((".pt", ".pth", ".npy"))]
+        if not files or not self.enabled:
+            return
+        try:
+            art = self._wandb.Artifact(f"results-{self._run.id}", type="run-results")
+            for f in files:
+                art.add_file(f)
+            self._run.log_artifact(art)
+        except Exception as error:
+            self._warn(f"artifact upload failed: {error}")
+
     def finish(self):
         if self._run is None or self._wandb is None:
             return
+        self.upload_artifact()
         try:
             self._wandb.finish()
         except Exception as error:

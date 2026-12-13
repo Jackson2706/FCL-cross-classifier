@@ -1,0 +1,11 @@
+# Client data distribution. Shared class order (same 5 task groups on every client), K=20 clients,
+# full participation, T=5 tasks; protocol files: outputs/feddms_v1_protocols/<prefix>_iid_n<n_train>_seed<s>
+id: iid
+tag: iid
+allocation: iid
+alpha: null
+num_clients: 20
+num_tasks: 5
+participation: 1.0
+order: shared
+seeds: [0, 1, 2]

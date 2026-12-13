@@ -1,0 +1,17 @@
+# CIFAR-100: every config in configs/feddms_v1/ is written for it, so it overrides nothing.
+id: cifar100
+overrides: {}
+protocol_prefix: cifar100_T5_K20_shared
+n_train: 450
+record:
+  dataset: CIFAR100
+  root: ~/data/cifar100-classes
+  version: "CIFAR-100 python, official tarball (md5 eb9058c3a382ffc7106e4002c42a8d85)"
+  manifest_sha256: 9919c45f5ab8fbbeaccaefd842ef292d3309902456aa90c7e576c71261db8152
+  num_classes: 100
+  image_size: 32
+  rows_per_class: {train: "0-449", calibration: "450-499", test: "500-599 (official test split)"}
+  normalization: {mean: [0.5071, 0.4867, 0.4408], std: [0.2675, 0.2565, 0.2761]}
+  augmentation: "RandomCrop(32, padding=4), RandomHorizontalFlip"
+  class_mapping: "file c.npy = CIFAR-100 fine label c"
+  tasks: {num_tasks: 5, classes_per_task: 20, num_clients: 20}

@@ -334,6 +334,114 @@
     "protocol.json": "bab7d1f2ee0a511a33243aedabc3e84ca8b6273736e0e637955dbc8481809885",
     "train_assign.npy": "a956d478646ee7d8e2dfe5bae856e9716f42797bc63863a64a49fc447b5cc593"
    }
+  },
+  "cifar10_T5_K20_shared_dir0.1_n4500_seed0": {
+   "sha256_class_order": "0f1a8c35ac6b0506f45cf4dcb8c2573bf6bb798d255cef7cd5bd88d1620ad330",
+   "sha256_train_assign": "37a4533a804a068f5f531eaa9c36d30c76b2299217277f0cf5b539ce3dfcadaa",
+   "files": {
+    "class_order.npy": "2c28fe743aaa2138ecf4b47ae31c34f1691e87a0c8b53d6de2ce861a4ad35bcc",
+    "protocol.json": "b22641b524d45f138d4f231daa94556e2b570a87fee6664e88dc8ea0c9acf3da",
+    "train_assign.npy": "ddfb1f36b6f726c9faa697bbca0e68b243d4be06951397b72bcff8ea46b42c8b"
+   }
+  },
+  "cifar10_T5_K20_shared_dir0.1_n4500_seed1": {
+   "sha256_class_order": "9a22612c312c36aeacd2f83530ea6b065c52e5decbdf4a61a4b0831938da7790",
+   "sha256_train_assign": "3ce740f1ea21246b0bb41d3a1fdc36089ed84783ec262916309aac6d0f8ec277",
+   "files": {
+    "class_order.npy": "ac994379806f6fd8fde125e7b6936d3808e26d474e34c9f5c73a0bce431a70b8",
+    "protocol.json": "5252f8a7b1f271c7709833c73f35fdb2996d4a096d920443d16ebe1e87e167c7",
+    "train_assign.npy": "7b2ab943844f222de31156697dae8fa4547f89fa4195ab1b32d888129c4e9782"
+   }
+  },
+  "cifar10_T5_K20_shared_dir0.1_n4500_seed2": {
+   "sha256_class_order": "b280cf37204b51600299f3b863a4d79ecd85b7138c556cc2c5b6490582ae5e11",
+   "sha256_train_assign": "d66c1fc48f5b2f0195c5a1313197f8f26098c24e309334efbf2c06995e31e48e",
+   "files": {
+    "class_order.npy": "a8788dc95498b3bd64dd459e772795e6c939374bc9791e08d41b32f618f4d72f",
+    "protocol.json": "94d9c7189c4897fcee05061f27d2e5fce7a869dcb3089ef0906fd1aae1e69661",
+    "train_assign.npy": "14213e49c99937dec74637ef0288aa753981a355e48033220df78e1cc7d2bdd2"
+   }
+  },
+  "cifar10_T5_K20_shared_iid_n4500_seed0": {
+   "sha256_class_order": "0f1a8c35ac6b0506f45cf4dcb8c2573bf6bb798d255cef7cd5bd88d1620ad330",
+   "sha256_train_assign": "6289c141d27f70e6e57b7583668f191775a5e87097dcb0191ffdaf1f55b30320",
+   "files": {
+    "class_order.npy": "2c28fe743aaa2138ecf4b47ae31c34f1691e87a0c8b53d6de2ce861a4ad35bcc",
+    "protocol.json": "6b9fe5870155e0c7909fa3e9a5569ba4bf69486070a01a9db952dfe656d0fd7b",
+    "train_assign.npy": "298696366b3ce08ae415b543a34e787f4039554bd3c765bfe65df2ac04d91943"
+   }
+  },
+  "cifar10_T5_K20_shared_iid_n4500_seed1": {
+   "sha256_class_order": "9a22612c312c36aeacd2f83530ea6b065c52e5decbdf4a61a4b0831938da7790",
+   "sha256_train_assign": "dfa888976183fb7fae949c8c7d05a55d623924eb4f78bb9e5089e758d61afe40",
+   "files": {
+    "class_order.npy": "ac994379806f6fd8fde125e7b6936d3808e26d474e34c9f5c73a0bce431a70b8",
+    "protocol.json": "b95d55a7a530c7002e471a1f10bc95e3e86b4a38f6ac9bda9e0fc47e8cd78138",
+    "train_assign.npy": "6b4362707e5f92f983e2032f1ce0830e4afd8efcb0c455af6a28bb0654ac8f9f"
+   }
+  },
+  "cifar10_T5_K20_shared_iid_n4500_seed2": {
+   "sha256_class_order": "b280cf37204b51600299f3b863a4d79ecd85b7138c556cc2c5b6490582ae5e11",
+   "sha256_train_assign": "d85707c567fc08bb4200daeff8a0794967a96882a12040e4aef651be37efd1f0",
+   "files": {
+    "class_order.npy": "a8788dc95498b3bd64dd459e772795e6c939374bc9791e08d41b32f618f4d72f",
+    "protocol.json": "065be164b849ce32735eee8eeb24e97516201a1b8ab7489d95933dc666049e00",
+    "train_assign.npy": "027636b1b34d49834436723a74a7d7e00c97984b0df4425d8862eeb7d7043781"
+   }
+  },
+  "imagenet100_T5_K20_shared_dir0.1_n817_seed0": {
+   "sha256_class_order": "7c388d2be5e1ad3fc6b0a549acf508f138adfccac968a5e705bb810e83b29775",
+   "sha256_train_assign": "8b277eb2c24d3ab79ebe67b951a263b4db2ef1e319eba34a9c1825db0bcbb9e5",
+   "files": {
+    "class_order.npy": "4d9c022b36e1b100706fe1f23bc37ee09819fb9bca5e6d331029c67aef55fcfc",
+    "protocol.json": "b64ae5d73aa8bb29f4dd7b945f59d430fdb8733b476e7eac08320eb866a895c4",
+    "train_assign.npy": "183c8494591e0a2daed05eeee10a25d68ca3be65f225f17dead7115590d3989f"
+   }
+  },
+  "imagenet100_T5_K20_shared_dir0.1_n817_seed1": {
+   "sha256_class_order": "a0df1fa5a49719eae6e342f0496b5b3eda40c11db94e147865f463e553344485",
+   "sha256_train_assign": "9d923aad48605d87af36daa61e658af0db28a00e40f742f1d3b0e7c2a604d03c",
+   "files": {
+    "class_order.npy": "720916ac070e001585a8370c003f1d8885a9272f822af770eca2fd98df85afde",
+    "protocol.json": "d4d7cfd4e12cfa694e18e3019cd768b3aa4d28691da9d9c288232b93cc0b8a54",
+    "train_assign.npy": "70cb37c9d9452af029652291423e86a480dfe9fe9671fc828167e01729a7f303"
+   }
+  },
+  "imagenet100_T5_K20_shared_dir0.1_n817_seed2": {
+   "sha256_class_order": "4c8cc7e0f324f7adb94ce6a4a341e2b753e5f553cde18757d495c1c6f87f5e9f",
+   "sha256_train_assign": "b0c2f5a61aab88660e60a32aad8a5c85e5813780ef171204ab614e33999485c9",
+   "files": {
+    "class_order.npy": "42377bdcd4bc2a8709a7073c3d1a45e95847583ac0f8ed1247ba42f981b4e634",
+    "protocol.json": "7cf72c0b0d14c4075644996a5ad163640a020ed63ae42cda7cabb54c384c19fa",
+    "train_assign.npy": "a53e7f9c346d6f437814ee7276534bbb4ec059e613a7d0411a43b3da3029f6cc"
+   }
+  },
+  "imagenet100_T5_K20_shared_iid_n817_seed0": {
+   "sha256_class_order": "7c388d2be5e1ad3fc6b0a549acf508f138adfccac968a5e705bb810e83b29775",
+   "sha256_train_assign": "154985e171197edce9f22e961eefc174a1d808d632eef3b75c4689ce1a043ab0",
+   "files": {
+    "class_order.npy": "4d9c022b36e1b100706fe1f23bc37ee09819fb9bca5e6d331029c67aef55fcfc",
+    "protocol.json": "075c261656c215e3907c6bce56491a6f033a80b82034accd709cd3b354508410",
+    "train_assign.npy": "7e6189dbd15b9bc88fdbc3483fb4858a1e5e8adcf5a28acf04184f93c5b731bf"
+   }
+  },
+  "imagenet100_T5_K20_shared_iid_n817_seed1": {
+   "sha256_class_order": "a0df1fa5a49719eae6e342f0496b5b3eda40c11db94e147865f463e553344485",
+   "sha256_train_assign": "43b392f1554e5c7b95c33d4061ac452d083006a80592dd9fd6c162c57a3bd465",
+   "files": {
+    "class_order.npy": "720916ac070e001585a8370c003f1d8885a9272f822af770eca2fd98df85afde",
+    "protocol.json": "e8f7ff817cc9b15cb9f862b57bfd7853d65045c6486b327137faab4431ec418e",
+    "train_assign.npy": "577948fd963f3f657eef595ec6f7d9f8735fc4993c4942611cdb469949359d63"
+   }
+  },
+  "imagenet100_T5_K20_shared_iid_n817_seed2": {
+   "sha256_class_order": "4c8cc7e0f324f7adb94ce6a4a341e2b753e5f553cde18757d495c1c6f87f5e9f",
+   "sha256_train_assign": "6288ff22f518770fb5662555ffc0f3783d35f203207d02ab8e7720d5213aa257",
+   "files": {
+    "class_order.npy": "42377bdcd4bc2a8709a7073c3d1a45e95847583ac0f8ed1247ba42f981b4e634",
+    "protocol.json": "ca99dcd70c9aff4d1767264345a327940b28f5421737a8d3cb798022ea836235",
+    "train_assign.npy": "f779a05cb773c4445b45f58c3805d8fe5747f9f4cfca09a38ac53f96f17ccdb6"
+   }
   }
  }
 }

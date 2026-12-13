@@ -71,27 +71,35 @@ MAIN_TABLE = ["B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B09"]
 REFERENCE_TABLE = ["B10", "B11", "B12a", "B12b", "B13"]
 SNAPSHOT_KEYS = ("snapshot_dir", "snapshot_boundaries", "snapshot_rounds")
 
-SETTINGS = {
-    "shared_dir0.5": "cifar100_T5_K20_shared_dir0.5_n450_seed{seed}",
-    "shared_dir0.1": "cifar100_T5_K20_shared_dir0.1_n450_seed{seed}",
-    "shared_iid": "cifar100_T5_K20_shared_iid_n450_seed{seed}",
-    # same T, K, alpha and 10% calibration holdout on the other datasets
-    "cifar10_dir0.5": "cifar10_T5_K20_shared_dir0.5_n4500_seed{seed}",
-    "imagenet100_dir0.5": "imagenet100_T5_K20_shared_dir0.5_n817_seed{seed}",
-}
-# Every config (A01 base and the baselines' own) is written for CIFAR-100; a setting of another
-# dataset overrides these keys (``lander_lte_path`` / ``nz`` only where the config has them).
-HOME = os.path.expanduser("~")
-DATASET_OVERRIDES = {
-    "cifar10": dict(dataset="CIFAR10", num_classes=10, cpt=2, data_dir=f"{HOME}/data/cifar10-classes",
-                    test_images_per_class=1000, required_n_train=4500, nz=100,
-                    lander_lte_path="assets/lander/cifar10_clip_vitb32.npy"),
-    # scripts/prepare_imagenet100_64.py: 908 train rows (first 817 trainable, 91 calibration) + 50 val
-    "imagenet100": dict(dataset="IMAGENET100", num_classes=100, cpt=20, data_dir=f"{HOME}/data/imagenet100_64-classes",
-                        train_rows_per_class=908, test_images_per_class=50, required_n_train=817, nz=100,
-                        lander_lte_path="assets/lander/imagenet100_clip_vitb32.npy"),
-}
-OPTIONAL_OVERRIDES = ("nz", "lander_lte_path")
+CONFIGS = os.path.join(REPO, "configs")
+
+
+def _yaml(kind, name):
+    with open(os.path.join(CONFIGS, kind, f"{name}.yaml")) as handle:
+        return yaml.safe_load(handle)
+
+
+# configs/datasets/*.yaml: overrides applied on top of each method config (all written for CIFAR-100);
+# configs/protocols/*.yaml: client data distribution. Setting "<dataset>/<protocol>" -> protocol files.
+DATASETS = {name: _yaml("datasets", name) for name in ("cifar10", "cifar100", "imagenet100_64")}
+PROTOCOLS = {name: _yaml("protocols", name) for name in ("iid", "dir05", "dir01")}
+SETTINGS = {f"{d}/{p}": f"{ds['protocol_prefix']}_{ps['tag']}_n{ds['n_train']}_seed{{seed}}"
+            for d, ds in DATASETS.items() for p, ps in PROTOCOLS.items()}
+SETTING_DATASET = {key: key.split("/")[0] for key in SETTINGS}
+# historical CIFAR-100 setting names (exploratory matrices, run names)
+for old, proto in (("shared_dir0.5", "dir05"), ("shared_dir0.1", "dir01"), ("shared_iid", "iid")):
+    SETTINGS[old], SETTING_DATASET[old] = SETTINGS[f"cifar100/{proto}"], "cifar100"
+
+
+def dataset_overrides(setting, cfg):
+    spec = DATASETS[SETTING_DATASET[setting]]
+    optional = set(spec.get("optional_overrides") or [])
+    out = {}
+    for key, value in (spec.get("overrides") or {}).items():
+        if key not in optional or key in cfg:
+            out[key] = os.path.expanduser(value) if key == "data_dir" else value
+    return out
+
 
 MATRICES = {
     "screening_seed0": dict(methods=["B01", "B03", "A02", "A03", "A05", "A07", "A08", "A06", "Ours"],
@@ -103,9 +111,10 @@ MATRICES = {
     "reference_seed0": dict(methods=REFERENCE_TABLE, settings=["shared_dir0.5"], seeds=[0], confirmatory=False),
     "baselines_3seed": dict(methods=MAIN_TABLE + REFERENCE_TABLE, settings=["shared_dir0.5"], seeds=[0, 1, 2],
                             confirmatory=False),
-    "cifar10_3seed": dict(methods=None, settings=["cifar10_dir0.5"], seeds=[0, 1, 2], confirmatory=False),
-    "imagenet100_3seed": dict(methods=None, settings=["imagenet100_dir0.5"], seeds=[0, 1, 2], confirmatory=False),
-    "confirmatory": dict(methods=None, settings=list(SETTINGS), seeds=list(range(10)), confirmatory=True),
+    "cifar10_3seed": dict(methods=None, settings=["cifar10/dir05"], seeds=[0, 1, 2], confirmatory=False),
+    "imagenet100_3seed": dict(methods=None, settings=["imagenet100_64/dir05"], seeds=[0, 1, 2], confirmatory=False),
+    "confirmatory": dict(methods=None, settings=["shared_dir0.5", "shared_dir0.1", "shared_iid"], seeds=list(range(10)),
+                         confirmatory=True),
 }
 
 
@@ -126,10 +135,7 @@ def run_config(method, setting, seed):
         cfg.pop(key, None)
     if not own:
         cfg.update(copy.deepcopy(spec))
-    family = SETTINGS[setting].split("_")[0]
-    for key, value in DATASET_OVERRIDES.get(family, {}).items():
-        if key not in OPTIONAL_OVERRIDES or key in cfg:
-            cfg[key] = value
+    cfg.update(dataset_overrides(setting, cfg))
     proto = f"{PROTO_ROOT}/{SETTINGS[setting].format(seed=seed)}"
     cfg["protocol_dir"] = proto
     cfg["protocol_sha256_class_order"], cfg["protocol_sha256_train_assign"] = protocol_hashes(proto)

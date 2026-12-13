@@ -98,3 +98,28 @@ def test_cifar100_geometry_unchanged():
     spec = data_utils.PROTOCOL_DATASETS["CIFAR100"]
     assert spec["transforms"] == (data_utils.cifar100_train_transform, data_utils.cifar100_test_transform)
     assert (spec["train_rows"], spec["test_rows"]) == (500, 100)
+
+
+def test_real_protocols_only_address_trainable_rows():
+    """Every configured protocol (3 datasets x 3 distributions x seeds 0-2): train_assign[c, r] is the owner of
+    row r < n_train of class c, so calibration rows [n_train, train_rows) and test rows can never be assigned."""
+    import glob
+    import json
+
+    import yaml
+    repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    n = 0
+    for dpath in glob.glob(os.path.join(repo, "configs", "datasets", "*.yaml")):
+        ds = yaml.safe_load(open(dpath))
+        for ppath in glob.glob(os.path.join(repo, "configs", "protocols", "*.yaml")):
+            ps = yaml.safe_load(open(ppath))
+            for s in ps["seeds"]:
+                pdir = os.path.join(repo, "outputs", "feddms_v1_protocols",
+                                    f"{ds['protocol_prefix']}_{ps['tag']}_n{ds['n_train']}_seed{s}")
+                meta = json.load(open(os.path.join(pdir, "protocol.json")))
+                a = np.load(os.path.join(pdir, "train_assign.npy"), allow_pickle=False)
+                assert a.shape == (ds["record"]["num_classes"], ds["n_train"])
+                assert a.min() >= 0 and a.max() < ps["num_clients"] == meta["num_clients"]
+                assert meta["allocation"] == ps["allocation"] and meta["alpha"] == ps["alpha"]
+                n += 1
+    assert n == 27

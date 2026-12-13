@@ -1,0 +1,27 @@
+# CIFAR-10 (scripts/prepare_cifar10_classes.py). Same protocol shape as CIFAR-100: 5 tasks of
+# 2 classes (the usual CIFAR-10 class-incremental split), 20 clients, 10% calibration holdout.
+id: cifar10
+overrides:
+  dataset: CIFAR10
+  num_classes: 10
+  cpt: 2
+  data_dir: ~/data/cifar10-classes
+  test_images_per_class: 1000
+  required_n_train: 4500
+  nz: 100
+  lander_lte_path: assets/lander/cifar10_clip_vitb32.npy
+optional_overrides: [nz, lander_lte_path]   # set only where the method config has the key
+protocol_prefix: cifar10_T5_K20_shared
+n_train: 4500
+record:
+  dataset: CIFAR10
+  root: ~/data/cifar10-classes
+  version: "CIFAR-10 python, official tarball (md5 c58f30108f718f92721af3b95e74349a)"
+  manifest_sha256: 50d08593e9dc9164f47020f93a084011073c9e98c8b7834ed54f783224158482
+  num_classes: 10
+  image_size: 32
+  rows_per_class: {train: "0-4499", calibration: "4500-4999", test: "5000-5999 (official test split)"}
+  normalization: {mean: [0.4914, 0.4822, 0.4465], std: [0.2470, 0.2435, 0.2616]}
+  augmentation: "RandomCrop(32, padding=4), RandomHorizontalFlip"
+  class_mapping: "file c.npy = CIFAR-10 label c"
+  tasks: {num_tasks: 5, classes_per_task: 2, num_clients: 20}

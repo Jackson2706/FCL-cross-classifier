@@ -1,0 +1,5 @@
+# Default: one run at a time (measured RTX 3090 24 GB, i9-12900K 16C/24T, 125 GB RAM).
+jobs: 1
+gpu: "0"
+min_free_gpu_mib: 9000      # one CIFAR run peaks at ~7.7 GB; ImageNet-100 64x64 not yet measured
+min_free_disk_gib: 20

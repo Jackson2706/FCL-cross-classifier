@@ -105,9 +105,10 @@ def sha256_file(path):
 
 
 def wandb_default_mode():
-    """online when a credential exists (WANDB_API_KEY or ~/.netrc entry; never read here), else offline."""
+    """online when a credential exists (WANDB_API_KEY or a ~/.netrc entry for a W&B server; never read here)."""
     netrc = os.path.expanduser("~/.netrc")
-    has_netrc = os.path.isfile(netrc) and "api.wandb.ai" in open(netrc).read()
+    # api.wandb.ai, or the CoreWeave-hosted W&B server (api.forge.coreweave.com) used by newer keys
+    has_netrc = os.path.isfile(netrc) and any(h in open(netrc).read() for h in ("api.wandb.ai", "coreweave.com"))
     return "online" if os.environ.get("WANDB_API_KEY") or has_netrc else "offline"
 
 

@@ -33,7 +33,7 @@ PY
 nvidia-smi --query-gpu=index,memory.used,memory.total,driver_version --format=csv,noheader | sed 's/^/  info  in use now: /'
 free_gib=$(df -BG --output=avail . | tail -1 | tr -dc 0-9)
 [ "$free_gib" -ge 20 ] && ok "disk free ${free_gib} GiB" || bad "disk free ${free_gib} GiB (< 20)"
-if [ -n "${WANDB_API_KEY:-}" ] || { [ -f "$HOME/.netrc" ] && grep -q api.wandb.ai "$HOME/.netrc"; }; then
+if [ -n "${WANDB_API_KEY:-}" ] || { [ -f "$HOME/.netrc" ] && grep -qE "api\.wandb\.ai|coreweave\.com" "$HOME/.netrc"; }; then
   ok "W&B credential present (runs log online to ${WANDB_ENTITY:-jackson2706}/${WANDB_PROJECT:-FedDMS})"
 else
   warn "no W&B credential: runs log offline (wandb/); upload later with scripts/sync_wandb.sh after 'wandb login'"

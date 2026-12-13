@@ -29,7 +29,7 @@ ENTITY="${WANDB_ENTITY:-jackson2706}"; PROJECT="${WANDB_PROJECT:-FedDMS}"
 LEDGER=outputs/feddms_runs/wandb_sync_ledger.tsv
 mkdir -p outputs/feddms_runs; touch "$LEDGER"
 
-have_login() { [ -n "${WANDB_API_KEY:-}" ] || { [ -f "$HOME/.netrc" ] && grep -q "api.wandb.ai" "$HOME/.netrc"; }; }
+have_login() { [ -n "${WANDB_API_KEY:-}" ] || { [ -f "$HOME/.netrc" ] && grep -qE "api\.wandb\.ai|coreweave\.com" "$HOME/.netrc"; }; }
 
 # candidates: "<offline run dir>\t<run id>\t<experiment>\t<state>" from the run records
 CANDIDATES=$(INCLUDE=$INCLUDE python -B - <<'EOF'

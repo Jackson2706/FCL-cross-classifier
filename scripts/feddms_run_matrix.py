@@ -29,13 +29,32 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = os.path.join(REPO, "configs", "feddms_v1", "a01_dir05_diag.yaml")
 PROTO_ROOT = "outputs/feddms_v1_protocols"
 
+FEDDMS_OFF = {"feddms_assignment": "none", "feddms_projection": "none", "feddms_projection_scope": "personalized",
+              "feddms_replay": "uniform", "feddms_transfer": "uploads"}
+# Pre-registered constants (Round 2/3): probes per class, rho, gamma clip, top-m; conflict search limits
+# (addendum: max 5 passes; the candidate cap is configurable and logged).
+FEDDMS_COMMON = {"feddms_probes_per_class": 10, "feddms_rho": 0.5, "feddms_gamma_min": 0.01, "feddms_gamma_max": 5.0,
+                 "feddms_top_m": 5, "feddms_conflict_max_passes": 5, "feddms_conflict_candidate_cap": 2000}
+
 # Method id -> config overrides on the A01 base. None = not implemented yet (refused).
 METHODS = {
     "B01": {"method_id": "B01", "generator_replay": False},
     "A01": {"method_id": "A01"},
     "B03": {"method_id": "B03", "consolidation_kd_weight": 1.0},
-    # Phase 6 (FedDMS mechanisms; need the Round-3 design documents):
-    "A02": None, "A03": None, "A04": None, "A05": None, "A06": None, "A07": None, "A08": None, "Ours": None,
+    # FedDMS controls and method (addendum "Variant mapping"); all use B03's C1 weight.
+    **{mid: {"method_id": mid, "algorithm": "FedDMS", "consolidation_kd_weight": 1.0, **FEDDMS_COMMON,
+             **dict(FEDDMS_OFF, **sw)} for mid, sw in {
+        "A02": {"feddms_transfer": "probe"},
+        "A03": {"feddms_projection": "margin", "feddms_projection_scope": "global", "feddms_transfer": "projected_global"},
+        "A04": {"feddms_projection": "kl", "feddms_projection_scope": "global", "feddms_transfer": "projected_global"},
+        "A05": {"feddms_assignment": "uniform", "feddms_projection": "margin", "feddms_transfer": "steward"},
+        "A06": {"feddms_assignment": "conflict", "feddms_replay": "partitioned"},
+        "A07": {"feddms_assignment": "random", "feddms_projection": "margin", "feddms_replay": "partitioned",
+                "feddms_transfer": "steward"},
+        "A08": {"feddms_assignment": "conflict", "feddms_projection": "margin", "feddms_transfer": "steward"},
+        "Ours": {"feddms_assignment": "conflict", "feddms_projection": "margin", "feddms_replay": "partitioned",
+                 "feddms_transfer": "steward"},
+    }.items()},
     # External baselines (docs/FedDMS_baseline_registry.md): a string = the method's own config,
     # used as the base instead of A01.
     "B02": "b02_fedlwf_dir05.yaml", "B04": "b04_affcl_dir05.yaml", "B05": "b05_feddgr_dir05.yaml",

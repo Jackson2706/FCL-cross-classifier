@@ -145,12 +145,17 @@ class GenReplayServer(Server):
         }
         if self.global_eval is not None:
             summary.update({k: v for k, v in self.global_eval.summary().items() if k.startswith("final")})
+        summary.update(self._summary_extra())
         if self.offlog:
             with open(os.path.join(self.save_folder, "run_summary.json"), "w") as handle:
                 json.dump(summary, handle, indent=1, default=float)
         if self.tracker is not None:
             self.tracker.log_summary({f"run/{k}": v for k, v in summary.items() if isinstance(v, (int, float))})
         return summary
+
+    def _summary_extra(self):
+        """Method-specific run-summary fields (subclasses)."""
+        return {}
 
     def _prepare_client(self, client, task, round_in_task, global_round):
         """Per-client state set before local training (subclasses add theirs)."""

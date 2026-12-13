@@ -26,6 +26,16 @@ CALIB_ROWS = (450, 500)
 TEST_ROWS = (500, 600)
 
 
+def set_dataset(mean, std, calib_rows, test_rows):
+    """Re-point the CIFAR-100 defaults above at another protocol dataset (data_utils.set_protocol_dataset).
+
+    MEAN/STD are updated in place because client_pro and the generators hold references to them."""
+    global CALIB_ROWS, TEST_ROWS
+    MEAN.copy_(torch.tensor(mean, dtype=MEAN.dtype).view(1, 3, 1, 1))
+    STD.copy_(torch.tensor(std, dtype=STD.dtype).view(1, 3, 1, 1))
+    CALIB_ROWS, TEST_ROWS = tuple(calib_rows), tuple(test_rows)
+
+
 def load_rows(data_dir, classes, rows):
     """Normalised (x, y) for rows [a, b) of each class file, matching cifar100_test_transform.
 

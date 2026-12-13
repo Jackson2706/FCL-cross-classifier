@@ -75,12 +75,18 @@ def run(args):
         data_utils.set_cifar100_class_order_path(
             getattr(args, "class_order_path", None)
         )
-    if "CIFAR" in args.dataset.upper():
+    if "CIFAR" in args.dataset.upper() or args.dataset in data_utils.PROTOCOL_DATASETS:
         data_utils.set_cifar_data_mode(
             getattr(args, "cifar_data_mode", "legacy_full_raw"),
             getattr(args, "num_clients", None),
             getattr(args, "partition_path", None),
         )
+        if getattr(args, "cifar_data_mode", None) == "partitioned_normalized":
+            data_utils.set_protocol_dataset(args.dataset, getattr(args, "data_dir", None),
+                                            getattr(args, "class_order_path", None),
+                                            getattr(args, "train_rows_per_class", None),
+                                            getattr(args, "test_images_per_class", None),
+                                            getattr(args, "required_n_train", None))
 
     time_list = []
     model_str = args.model

@@ -45,13 +45,17 @@ tau=1
 #data_normalize = dict(mean=(0.5071, 0.4867, 0.4408), std=(0.2675, 0.2565, 0.2761))
 data_normalize = dict(mean=(0.5, 0.5, 0.5), std=(0.5, 0.5, 0.5))
 
-train_transform = transforms.Compose([
-    #transforms.RandomCrop(32, padding=4),
-    transforms.RandomResizedCrop(size=(32, 32), interpolation=3),
-    transforms.RandomHorizontalFlip(),
-    transforms.ToTensor(),
-    transforms.Normalize(**dict(data_normalize)),
-])
+def target_train_transform(img_size=32):
+    return transforms.Compose([
+        #transforms.RandomCrop(32, padding=4),
+        transforms.RandomResizedCrop(size=(img_size, img_size), interpolation=3),
+        transforms.RandomHorizontalFlip(),
+        transforms.ToTensor(),
+        transforms.Normalize(**dict(data_normalize)),
+    ])
+
+
+train_transform = target_train_transform(32)
 
 def KD_loss(pred, soft, T):
     pred = torch.log_softmax(pred / T, dim=1)

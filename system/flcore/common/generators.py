@@ -7,6 +7,8 @@ parameter initialisation, and therefore RNG consumption, is unchanged.
 import torch
 from torch import nn
 
+from flcore.common import diagnostics  # dataset normalisation (CIFAR-100 unless set_dataset)
+
 
 class NormalizeLayer(nn.Module):
     def __init__(self, mean, std):
@@ -37,7 +39,7 @@ class MLPGenerator(nn.Module):
             nn.Linear(512, nc * img_size * img_size),
             nn.Sigmoid()
         )
-        self.stats = {'mean': [0.5071, 0.4867, 0.4408], 'std': [0.2675, 0.2565, 0.2761]}
+        self.stats = {'mean': diagnostics.MEAN.flatten().tolist(), 'std': diagnostics.STD.flatten().tolist()}
         self.norm = NormalizeLayer(self.stats['mean'], self.stats['std'])
 
     def forward(self, z, labels):
@@ -74,7 +76,7 @@ class AdvancedGenerator(nn.Module):
         )
         
         # Consistent normalization for CIFAR
-        self.stats = {'mean': [0.5071, 0.4867, 0.4408], 'std': [0.2675, 0.2565, 0.2761]}
+        self.stats = {'mean': diagnostics.MEAN.flatten().tolist(), 'std': diagnostics.STD.flatten().tolist()}
         self.norm = NormalizeLayer(self.stats['mean'], self.stats['std'])
 
     def _upsample_block(self, in_channels, out_channels):
@@ -148,7 +150,7 @@ class ResNetGenerator(nn.Module):
             nn.Sigmoid()
         )
         
-        self.stats = {'mean': [0.5071, 0.4867, 0.4408], 'std': [0.2675, 0.2565, 0.2761]}
+        self.stats = {'mean': diagnostics.MEAN.flatten().tolist(), 'std': diagnostics.STD.flatten().tolist()}
         self.norm = NormalizeLayer(self.stats['mean'], self.stats['std'])
 
     def forward(self, z, labels):

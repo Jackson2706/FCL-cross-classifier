@@ -7,6 +7,7 @@ import torch.nn.functional as F
 from flcore.clients.clientMFCL import MFCLClient
 from flcore.servers.serverbase import Server
 from flcore.trainmodel.mfcl_utils import Generator, get_bn_statistics
+from utils.data_utils import dataset_geometry
 
 
 class MFCLServer(Server):
@@ -16,7 +17,8 @@ class MFCLServer(Server):
         
         # Generator params
         self.z_dim = 100
-        self.generator = Generator(z_dim=self.z_dim, img_channels=3).to(self.device)
+        self.generator = Generator(z_dim=self.z_dim, img_channels=3,
+                                   img_size=dataset_geometry(args.dataset)[0]).to(self.device)
         self.gen_optimizer = torch.optim.Adam(self.generator.parameters(), lr=0.001)
         self.gen_epochs = 100 # "Eg" in Algo 1
         

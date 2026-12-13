@@ -16,7 +16,7 @@ import time
 
 import torch
 from flcore.common.global_eval import GlobalEvaluator
-from utils.data_utils import read_client_data_FCL_cifar10, read_client_data_FCL_cifar100
+from utils.data_utils import read_client_data
 
 
 class LogitsOnly(torch.nn.Module):
@@ -39,9 +39,8 @@ class LogitsOnly(torch.nn.Module):
 
 
 def _read_fn(args):
-    read = read_client_data_FCL_cifar100 if "cifar100" in args.dataset.lower() else read_client_data_FCL_cifar10
-    return lambda k, task, train=True, count_labels=False: read(
-        k, task=task, classes_per_task=args.cpt, count_labels=count_labels, train=train)
+    return lambda k, task, train=True, count_labels=False: read_client_data(
+        args.dataset, k, task=task, classes_per_task=args.cpt, count_labels=count_labels, train=train)
 
 
 def attach(server):

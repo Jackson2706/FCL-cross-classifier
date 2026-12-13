@@ -3,6 +3,7 @@ import time
 import numpy as np
 from flcore.clients.clientbase import Client
 from flcore.utils_core.target_utils import *
+from utils.data_utils import PROTOCOL_DATASETS, dataset_geometry, protocol_train_rows
 
 
 class clientTARGET(Client):
@@ -84,12 +85,14 @@ class clientTARGET(Client):
            dataset_size = 50000
         elif self.args.dataset == "IMAGENET1k":
            dataset_size = 1281167
+        elif self.args.dataset in PROTOCOL_DATASETS:  # full training split size, as for CIFAR-100
+           dataset_size = self.args.num_classes * protocol_train_rows()
         iters = math.ceil(dataset_size / (self.args.num_clients*self.current_task*self.args.batch_size))
         syn_bs = 16 #int(self.nums/iters)
         data_dir = os.path.join(self.synthtic_save_dir, "task_{}".format(self.current_task-1))
         print("iters{}, syn_bs:{}, data_dir: {}".format(iters, syn_bs, data_dir))
 
-        syn_dataset = UnlabeledImageDataset(data_dir, transform=train_transform, nums=self.nums)
+        syn_dataset = UnlabeledImageDataset(data_dir, transform=target_train_transform(dataset_geometry(self.args.dataset)[0]), nums=self.nums)
         syn_data_loader = torch.utils.data.DataLoader(
             syn_dataset, batch_size=syn_bs, shuffle=True,
             num_workers=0)
@@ -97,7 +100,7 @@ class clientTARGET(Client):
 
     def get_all_syn_data(self):
         data_dir = os.path.join(self.synthtic_save_dir, "task_{}".format(self.current_task))
-        syn_dataset = UnlabeledImageDataset(data_dir, transform=train_transform, nums=self.nums)
+        syn_dataset = UnlabeledImageDataset(data_dir, transform=target_train_transform(dataset_geometry(self.args.dataset)[0]), nums=self.nums)
         loader = torch.utils.data.DataLoader(
             syn_dataset, batch_size=sample_batch_size, shuffle=True,
             num_workers=0, pin_memory=True, sampler=None)

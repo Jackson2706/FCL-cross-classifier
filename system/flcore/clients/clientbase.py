@@ -8,6 +8,7 @@ import torch
 import torch.nn as nn
 from flcore.trainmodel.models import *
 from torch.utils.data import DataLoader
+from utils.data_utils import PROTOCOL_DATASETS, read_client_data
 from utils.data_utils import *
 
 
@@ -137,15 +138,9 @@ class Client(object):
 
         for i in range(len(self.clients)):
             # Load new task data based on dataset
-            if self.args.dataset == 'IMAGENET1k':
-                train_data, label_info = read_client_data_FCL_imagenet1k(
-                    i, task=task, classes_per_task=self.args.cpt, count_labels=True)
-            elif self.args.dataset == 'CIFAR100':
-                train_data, label_info = read_client_data_FCL_cifar100(
-                    i, task=task, classes_per_task=self.args.cpt, count_labels=True)
-            elif self.args.dataset == 'CIFAR10':
-                train_data, label_info = read_client_data_FCL_cifar10(
-                    i, task=task, classes_per_task=self.args.cpt, count_labels=True)
+            if self.args.dataset in PROTOCOL_DATASETS or self.args.dataset == 'IMAGENET1k':
+                train_data, label_info = read_client_data(
+                    self.args.dataset, i, task=task, classes_per_task=self.args.cpt, count_labels=True)
             else:
                 raise NotImplementedError(f"Dataset {self.args.dataset} not supported")
 
@@ -190,12 +185,8 @@ class Client(object):
         if batch_size == None:
             batch_size = self.batch_size
 
-        if self.args.dataset == 'IMAGENET1k':
-            train_data = read_client_data_FCL_imagenet1k(self.id, task=task, classes_per_task=self.args.cpt, count_labels=False, train=True)
-        elif self.args.dataset == 'CIFAR100':
-            train_data = read_client_data_FCL_cifar100(self.id, task=task, classes_per_task=self.args.cpt, count_labels=False, train=True)
-        elif self.args.dataset == 'CIFAR10':
-            train_data = read_client_data_FCL_cifar10(self.id, task=task, classes_per_task=self.args.cpt, count_labels=False, train=True)
+        if self.args.dataset in PROTOCOL_DATASETS or self.args.dataset == 'IMAGENET1k':
+            train_data = read_client_data(self.args.dataset, self.id, task=task, classes_per_task=self.args.cpt, count_labels=False, train=True)
         elif self.args.dataset == "WILDS":
             train_data = read_client_data_FCL_wilds(index=self.id, num_clients=self.args.num_clients, task=task, count_labels=False, train=True)
         
@@ -205,12 +196,8 @@ class Client(object):
         if batch_size == None:
             batch_size = self.batch_size
 
-        if self.args.dataset == 'IMAGENET1k':
-            test_data = read_client_data_FCL_imagenet1k(self.id, task=task, classes_per_task=self.args.cpt, count_labels=False, train=False)
-        elif self.args.dataset == 'CIFAR100':
-            test_data = read_client_data_FCL_cifar100(self.id, task=task, classes_per_task=self.args.cpt, count_labels=False, train=False)
-        elif self.args.dataset == 'CIFAR10':
-            test_data = read_client_data_FCL_cifar10(self.id, task=task, classes_per_task=self.args.cpt, count_labels=False, train=False)
+        if self.args.dataset in PROTOCOL_DATASETS or self.args.dataset == 'IMAGENET1k':
+            test_data = read_client_data(self.args.dataset, self.id, task=task, classes_per_task=self.args.cpt, count_labels=False, train=False)
         elif self.args.dataset == "WILDS":
             test_data = read_client_data_FCL_wilds(index=self.id, num_clients=self.args.num_clients, task=task, count_labels=False, train=False)
         return DataLoader(test_data, batch_size, drop_last=False, shuffle=True)  

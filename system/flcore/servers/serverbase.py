@@ -37,6 +37,7 @@ from flcore.tracking import (
     build_communication_metrics,
     build_final_metrics,
 )
+from utils.data_utils import PROTOCOL_DATASETS, read_client_data
 from utils.data_utils import *
 
 class Server(object):
@@ -406,12 +407,8 @@ class Server(object):
     def set_clients(self, clientObj):
         for i in range(self.num_clients):
             print(f"Creating client {i} ...")
-            if self.args.dataset == 'IMAGENET1k':
-                train_data, label_info = read_client_data_FCL_imagenet1k(i, task=0, classes_per_task=self.args.cpt, count_labels=True)
-            elif self.args.dataset == 'CIFAR100':
-                train_data, label_info = read_client_data_FCL_cifar100(i, task=0, classes_per_task=self.args.cpt, count_labels=True)
-            elif self.args.dataset == 'CIFAR10':
-                train_data, label_info = read_client_data_FCL_cifar10(i , task=0, classes_per_task=self.args.cpt, count_labels=True)
+            if self.args.dataset in PROTOCOL_DATASETS or self.args.dataset == 'IMAGENET1k':
+                train_data, label_info = read_client_data(self.args.dataset, i , task=0, classes_per_task=self.args.cpt, count_labels=True)
             elif self.args.dataset == "WILDS":
                 train_data, label_info = read_client_data_FCL_wilds(index=i, num_clients=self.num_clients, task=0, count_labels=True)
             else:

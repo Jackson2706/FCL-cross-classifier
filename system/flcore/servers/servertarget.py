@@ -26,6 +26,7 @@ from torch.optim.lr_scheduler import StepLR
 from torch.utils.data import DataLoader
 from torchvision import transforms
 from tqdm import tqdm
+from utils.data_utils import PROTOCOL_DATASETS, dataset_geometry, protocol_train_rows, read_client_data
 from utils.data_utils import (read_client_data_FCL_cifar10,
                               read_client_data_FCL_cifar100,
                               read_client_data_FCL_imagenet1k)
@@ -49,6 +50,9 @@ class FedTARGET(Server):
             self.dataset_size = 50000
         elif "IMAGENET1k" in self.dataset:
             self.dataset_size = 1281167
+        elif self.dataset in PROTOCOL_DATASETS:  # full training split size, as for CIFAR-100
+            self.dataset_size = args.num_classes * protocol_train_rows()
+        self.img_size = dataset_geometry(self.dataset)[0]
         self.available_labels_current = None
 
         self.set_clients(clientTARGET)
@@ -93,12 +97,8 @@ class FedTARGET(Server):
 
                 for i in range(len(self.clients)):
                     
-                    if self.args.dataset == 'IMAGENET1k':
-                        train_data, label_info = read_client_data_FCL_imagenet1k(i, task=task, classes_per_task=self.args.cpt, count_labels=True)
-                    elif self.args.dataset == 'CIFAR100':
-                        train_data, label_info = read_client_data_FCL_cifar100(i, task=task, classes_per_task=self.args.cpt, count_labels=True)
-                    elif self.args.dataset == 'CIFAR10':
-                        train_data, label_info = read_client_data_FCL_cifar10(i, task=task, classes_per_task=self.args.cpt, count_labels=True)
+                    if self.args.dataset in PROTOCOL_DATASETS or self.args.dataset == 'IMAGENET1k':
+                        train_data, label_info = read_client_data(self.args.dataset, i, task=task, classes_per_task=self.args.cpt, count_labels=True)
                     else:
                         raise NotImplementedError("Not supported dataset")
 
@@ -206,8 +206,8 @@ class FedTARGET(Server):
         #if dataset == "imagenet100": img_shape = (3, 128, 128) #(3, 224, 224)
         # img_size = 224
         # img_shape = (3, 224, 224)
-        img_size = 32
-        img_shape = (3, 32, 32)
+        img_size = self.img_size
+        img_shape = (3, img_size, img_size)
         generator = Generator(nz=nz, ngf=64, img_size=img_size, nc=3, device=self.device).to(self.device)
         student = deepcopy(self.global_model)
         student.apply(weight_init)
@@ -217,7 +217,7 @@ class FedTARGET(Server):
         synthesizer = GlobalSynthesizer(deepcopy(self.global_model), student, generator,
                     nz=nz, allowed_classes=available_labels_current, img_size=img_shape, init_dataset=None,
                     save_dir=tmp_dir,
-                    transform=train_transform, normalizer=normalizer,
+                    transform=target_train_transform(self.img_size), normalizer=normalizer,
                     synthesis_batch_size=synthesis_batch_size, sample_batch_size=sample_batch_size,
                     iterations=g_steps, warmup=warmup, lr_g=lr_g, lr_z=lr_z,
                     adv=adv, bn=bn, oh=oh,
@@ -266,7 +266,7 @@ class FedTARGET(Server):
 
     def get_all_syn_data(self, task):
         data_dir = os.path.join(self.synthtic_save_dir, "task_{}".format(task))
-        syn_dataset = UnlabeledImageDataset(data_dir, transform=train_transform, nums=self.nums)
+        syn_dataset = UnlabeledImageDataset(data_dir, transform=target_train_transform(self.img_size), nums=self.nums)
         loader = torch.utils.data.DataLoader(
             syn_dataset, batch_size=sample_batch_size, shuffle=True,
             num_workers=0, pin_memory=True, sampler=None)

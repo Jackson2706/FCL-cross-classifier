@@ -9,9 +9,12 @@ class Generator(nn.Module):
     Input: Noise vector z
     Output: Synthetic Image (3, 32, 32)
     """
-    def __init__(self, z_dim=100, ngf=64, img_channels=3):
+    def __init__(self, z_dim=100, ngf=64, img_channels=3, img_size=32):
         super(Generator, self).__init__()
-        self.fc = nn.Linear(z_dim, 128 * 8 * 8)
+        # Table 2 starts at 8x8 for 32x32 output (two 2x upsamplings); other sizes keep the same
+        # layers and start at img_size // 4 (adaptation: the paper gives no 64x64 table).
+        self.init_size = img_size // 4
+        self.fc = nn.Linear(z_dim, 128 * self.init_size * self.init_size)
         self.bn1 = nn.BatchNorm2d(128)
         
         self.conv1 = nn.Conv2d(128, 128, 3, 1, 1)
@@ -29,7 +32,7 @@ class Generator(nn.Module):
     def forward(self, z):
         # FC -> Reshape
         x = self.fc(z)
-        x = x.view(-1, 128, 8, 8)
+        x = x.view(-1, 128, self.init_size, self.init_size)
         x = self.bn1(x)
         x = F.leaky_relu(x, 0.2)
         

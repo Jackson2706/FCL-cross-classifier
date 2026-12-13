@@ -31,7 +31,7 @@ from flcore.common.snapshots import SnapshotDumper, cpu_state
 from flcore.common.ssl import ssl_warmup
 from flcore.servers.serverbase import Server
 from torch import optim
-from utils.data_utils import read_client_data_FCL_cifar10, read_client_data_FCL_cifar100
+from utils.data_utils import dataset_geometry, read_client_data
 
 
 class GenReplayServer(Server):
@@ -40,8 +40,7 @@ class GenReplayServer(Server):
     def __init__(self, args, times):
         super().__init__(args, times)
         self.method_id = str(getattr(args, "method_id", "A01"))
-        self.img_size = 32 if "cifar" in self.dataset.lower() else 224
-        self.nz = 256 if "cifar100" in self.dataset.lower() else 100
+        self.img_size, self.nz = dataset_geometry(self.dataset)
         self.generator_replay = bool(getattr(args, "generator_replay", True))
         self.kd_weight = float(getattr(args, "consolidation_kd_weight", 0.0))
         self.compat_draw = bool(getattr(args, "compat_visualization_draw", False))
@@ -80,16 +79,9 @@ class GenReplayServer(Server):
 
     # ------------------------------------------------------------------ data
     def _read_fn(self):
-        name = self.args.dataset.lower()
-        if "cifar100" in name:
-            read = read_client_data_FCL_cifar100
-        elif "cifar10" in name:
-            read = read_client_data_FCL_cifar10
-        else:
-            raise NotImplementedError(self.args.dataset)
-        cpt = self.args.cpt
-        return lambda k, task, train=True, count_labels=False: read(
-            k, task=task, classes_per_task=cpt, count_labels=count_labels, train=train)
+        dataset, cpt = self.args.dataset, self.args.cpt
+        return lambda k, task, train=True, count_labels=False: read_client_data(
+            dataset, k, task=task, classes_per_task=cpt, count_labels=count_labels, train=train)
 
     def _load_task(self, task):
         read = self._read_fn()

@@ -112,7 +112,8 @@ def _load_disjoint_class_shards(
         xs.append(pool[indices])
         ys.append(np.full(len(indices), int(class_id), dtype=np.int64))
     if not xs:
-        return torch.zeros((0, 3, 32, 32)), torch.zeros(0, dtype=torch.long)
+        side = _PROTOCOL and PROTOCOL_DATASETS[_PROTOCOL["dataset"]]["img_size"] or 32
+        return torch.zeros((0, 3, side, side)), torch.zeros(0, dtype=torch.long)
     return torch.tensor(np.concatenate(xs)), torch.from_numpy(np.concatenate(ys))
 
 
@@ -188,7 +189,8 @@ def read_client_data_FCL_cifar100(
     datadir=None,
     class_order_path=None,
     train_images_per_class=500,
-    test_images_per_class=100
+    test_images_per_class=100,
+    transforms_pair=None
 ):
     """
     Reads client data for Federated Continual Learning.
@@ -243,7 +245,8 @@ def read_client_data_FCL_cifar100(
     y = torch.Tensor(y.type(torch.long))
     transform = None
     if _CIFAR_DATA_MODE in {'disjoint_normalized', 'partitioned_normalized'}:
-        transform = cifar100_train_transform if train else cifar100_test_transform
+        pair = transforms_pair or (cifar100_train_transform, cifar100_test_transform)
+        transform = pair[0] if train else pair[1]
     data = Transform_dataset(x, y, transform=transform)
 
     # 5. Optional: Count labels
@@ -256,6 +259,97 @@ def read_client_data_FCL_cifar100(
         return data, label_info
     
     return data
+
+# ---------------------------------------------------------------- protocol datasets
+# One reader for every dataset of the clean protocol (``partitioned_normalized``): per-class
+# ``<data_dir>/<class>.npy`` files, float32 [0, 1] CHW, ``train_rows`` training-pool rows
+# (the protocol's train_assign indexes the first ``required_n_train`` of them; the rest up to
+# ``train_rows`` are evaluation-only calibration rows) followed by ``test_rows`` test rows.
+# CIFAR-100 keeps exactly its historical arguments and transforms.
+def _transforms(img, pad, mean, std):
+    train = transforms.Compose([
+        transforms.ToPILImage(), transforms.RandomCrop((img, img), padding=pad),
+        transforms.RandomHorizontalFlip(p=0.5), transforms.ColorJitter(brightness=0.24705882352941178),
+        transforms.ToTensor(), transforms.Normalize(mean, std)])
+    test = transforms.Compose([transforms.ToPILImage(), transforms.ToTensor(), transforms.Normalize(mean, std)])
+    return train, test
+
+
+PROTOCOL_DATASETS = {
+    "CIFAR100": dict(img_size=32, nz=256, train_rows=500, test_rows=100,
+                     mean=(0.5071, 0.4867, 0.4408), std=(0.2675, 0.2565, 0.2761),
+                     transforms=(cifar100_train_transform, cifar100_test_transform)),
+    # torchvision-standard CIFAR-10 statistics (train split)
+    "CIFAR10": dict(img_size=32, nz=100, train_rows=5000, test_rows=1000,
+                    mean=(0.4914, 0.4822, 0.4465), std=(0.2470, 0.2435, 0.2616), transforms=_transforms(32, 4, (0.4914, 0.4822, 0.4465), (0.2470, 0.2435, 0.2616))),
+    # ImageNet statistics; crop padding scaled with the image (4 px at 32 -> 8 px at 64).
+    # train_rows comes from the data manifest (scripts/prepare_imagenet100_64.py) via the config.
+    "IMAGENET100": dict(img_size=64, nz=100, train_rows=None, test_rows=50,
+                        mean=(0.485, 0.456, 0.406), std=(0.229, 0.224, 0.225), transforms=_transforms(64, 8, (0.485, 0.456, 0.406), (0.229, 0.224, 0.225))),
+}
+_PROTOCOL = None  # set by set_protocol_dataset
+
+
+def dataset_geometry(dataset):
+    """(image size, generator latent size) of a protocol dataset; historical rule otherwise."""
+    spec = PROTOCOL_DATASETS.get(dataset)
+    if spec is not None:
+        return spec["img_size"], spec["nz"]
+    return (32 if "cifar" in dataset.lower() else 224), (256 if "cifar100" in dataset.lower() else 100)
+
+
+def set_protocol_dataset(dataset, data_dir, class_order_path, train_rows=None, test_rows=None, n_train=None):
+    """Select the dataset every reader serves in partitioned_normalized mode.
+
+    Also points the evaluation helpers (flcore.common.diagnostics: normalisation, calibration rows
+    [n_train, train_rows), test rows [train_rows, train_rows + test_rows)) at this dataset."""
+    global _PROTOCOL
+    if dataset not in PROTOCOL_DATASETS:
+        raise ValueError(f"no protocol spec for dataset {dataset}; known: {sorted(PROTOCOL_DATASETS)}")
+    spec = PROTOCOL_DATASETS[dataset]
+    train_rows = int(train_rows or spec["train_rows"] or 0)
+    test_rows = int(test_rows or spec["test_rows"])
+    if train_rows <= 0:
+        raise ValueError(f"{dataset} needs train_rows_per_class in the config (see the data MANIFEST.json)")
+    if not data_dir or not class_order_path:
+        raise ValueError("protocol datasets need data_dir and a protocol class order")
+    n_train = int(n_train or train_rows - -(-train_rows // 10))  # protocol default: 10% calibration holdout
+    if not 0 < n_train < train_rows:
+        raise ValueError(f"n_train={n_train} must leave calibration rows below train_rows={train_rows}")
+    _PROTOCOL = dict(dataset=dataset, data_dir=os.path.join(data_dir, ""), class_order_path=class_order_path,
+                     train_rows=train_rows, test_rows=test_rows, transforms=spec["transforms"])
+    from flcore.common import diagnostics
+    diagnostics.set_dataset(spec["mean"], spec["std"], (n_train, train_rows), (train_rows, train_rows + test_rows))
+    return _PROTOCOL
+
+
+def protocol_train_rows():
+    """Training rows per class of the configured protocol dataset (500 for CIFAR-100)."""
+    return _PROTOCOL["train_rows"]
+
+
+def read_client_data(dataset, index, task=0, classes_per_task=2, count_labels=False, train=True):
+    """Client data for any dataset: the configured protocol dataset in partitioned_normalized
+    mode, otherwise the historical per-dataset reader (unchanged)."""
+    if _CIFAR_DATA_MODE == 'partitioned_normalized' and _PROTOCOL is not None:
+        if dataset != _PROTOCOL["dataset"]:
+            raise ValueError(f"protocol dataset is {_PROTOCOL['dataset']}, asked for {dataset}")
+        return read_client_data_FCL_cifar100(
+            index, task=task, classes_per_task=classes_per_task, count_labels=count_labels, train=train,
+            datadir=_PROTOCOL["data_dir"], class_order_path=_PROTOCOL["class_order_path"],
+            train_images_per_class=_PROTOCOL["train_rows"], test_images_per_class=_PROTOCOL["test_rows"],
+            transforms_pair=_PROTOCOL["transforms"])
+    if dataset == 'IMAGENET1k':
+        return read_client_data_FCL_imagenet1k(index, task=task, classes_per_task=classes_per_task,
+                                               count_labels=count_labels, train=train)
+    if dataset == 'CIFAR100':
+        return read_client_data_FCL_cifar100(index, task=task, classes_per_task=classes_per_task,
+                                             count_labels=count_labels, train=train)
+    if dataset == 'CIFAR10':
+        return read_client_data_FCL_cifar10(index, task=task, classes_per_task=classes_per_task,
+                                            count_labels=count_labels, train=train)
+    raise NotImplementedError(f"Dataset {dataset} not supported")
+
 
 def read_client_data_FCL_cifar10(index, task = 0, classes_per_task = 2, count_labels=False, train=True):
     

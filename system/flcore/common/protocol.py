@@ -67,7 +67,8 @@ def validate(args, explicit_keys, extra_switches=(), legacy=False):
     _require(meta["n_train_per_class"] == required and assign.shape[1] == required,
              f"protocol n_train={meta['n_train_per_class']} must equal required_n_train={required} (calibration holdout)")
     nz = getattr(args, "nz", None)
-    expected_nz = 256 if "cifar100" in args.dataset.lower() else 100
+    from utils.data_utils import dataset_geometry
+    expected_nz = dataset_geometry(args.dataset)[1]
     _require(nz is None or int(nz) == expected_nz, f"nz={nz} disagrees with server/client/generator nz={expected_nz}")
     return meta
 

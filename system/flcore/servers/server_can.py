@@ -123,7 +123,8 @@ class CANServer(GenReplayServer):
         ref = reset_weights(copy.deepcopy(self.global_model)).to(self.device)
         ref_opt = torch.optim.SGD(ref.parameters(), lr=float(required(a, "can_ref_lr")), momentum=0.9,
                                   weight_decay=1e-4)
-        G = CANGenerator(self.nz, self.img_size, a.num_classes).to(self.device)
+        nz = 256  # Table 4: nz = 256 on every dataset
+        G = CANGenerator(nz, self.img_size, a.num_classes).to(self.device)
         opt = torch.optim.Adam(G.parameters(), lr=float(required(a, "can_lr_g")))
         classes = torch.tensor(sorted(experts))
         expert_of = torch.tensor([experts[int(c)] for c in classes])
@@ -143,7 +144,7 @@ class CANServer(GenReplayServer):
             for _ in range(int(required(a, "can_g_steps"))):
                 y_idx = torch.randint(len(classes), (batch,), generator=gen)
                 y = classes[y_idx].to(self.device)
-                x = G(torch.randn(batch, self.nz, generator=gen).to(self.device), y)
+                x = G(torch.randn(batch, nz, generator=gen).to(self.device), y)
                 ref.eval()
                 loss = (1 - lam) * F.cross_entropy(expert_logits(x, y_idx), y) + lam * gap_loss(ref(x), server_model(x), y)
                 opt.zero_grad()

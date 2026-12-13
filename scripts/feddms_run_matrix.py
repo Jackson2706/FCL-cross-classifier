@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Resumable runner for FedDMS run matrices (one GPU job at a time).
+"""Resumable runner for FedDMS run matrices (--jobs N runs share the GPU; default 1).
 
     python -B scripts/feddms_run_matrix.py plan   --matrix screening_seed0 [--hours-per-run 4]
     python -B scripts/feddms_run_matrix.py run    --matrix screening_seed0 [--dry-run]
@@ -13,6 +13,10 @@ runs are skipped on resume. ``plan`` prints the run list and a GPU-hour estimate
 Refuses to start outside the ``feddms`` conda env unless --allow-env is given
 (recorded in the matrix manifest). Sets CUBLAS_WORKSPACE_CONFIG=:4096:8.
 Confirmatory matrices also need --confirmed-by-jackson.
+
+``--jobs N`` keeps N runs on the GPU at once (each is its own process with its own seed, so a
+run's result does not depend on N); CPU threads are split evenly between them. Check
+``nvidia-smi`` memory before raising N: a run that hits CUDA OOM fails and is retried on resume.
 """
 
 import argparse
@@ -135,6 +139,7 @@ def main():
     ap.add_argument("--methods", nargs="*")
     ap.add_argument("--hours-per-run", type=float, default=4.0, help="estimate when no measured runtime exists")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--jobs", type=int, default=1, help="runs on the GPU at once")
     ap.add_argument("--allow-env", action="store_true")
     ap.add_argument("--confirmed-by-jackson", action="store_true")
     a = ap.parse_args()
@@ -166,7 +171,30 @@ def main():
     os.makedirs(os.path.join(root, "configs"), exist_ok=True)
     with open(os.path.join(root, "matrix_manifest.json"), "w") as handle:
         json.dump({"matrix": a.matrix, "runs": runs, "conda_env": env, "allow_env_override": a.allow_env}, handle)
-    child_env = dict(os.environ, CUBLAS_WORKSPACE_CONFIG=":4096:8", PYTHONDONTWRITEBYTECODE="1")
+    threads = str(max(1, (os.cpu_count() or 1) // max(1, a.jobs)))
+    child_env = dict(os.environ, CUBLAS_WORKSPACE_CONFIG=":4096:8", PYTHONDONTWRITEBYTECODE="1",
+                     OMP_NUM_THREADS=threads, MKL_NUM_THREADS=threads, OPENBLAS_NUM_THREADS=threads)
+    running, failed = {}, []
+
+    def reap(block):
+        while running and (block or any(p.poll() is not None for p in running.values())):
+            for name, p in list(running.items()):
+                if p.poll() is None:
+                    continue
+                proc, done, started, log = running.pop(name)._meta
+                log.close()
+                if p.returncode == 0:
+                    with open(done, "w") as handle:
+                        json.dump({"status": 0, "seconds": time.time() - started}, handle)
+                    print("done:", name, flush=True)
+                else:
+                    failed.append(name)
+                    print(f"FAILED: {name} (status {p.returncode}); see its log", flush=True)
+            if block and running:
+                time.sleep(5)
+            elif not block:
+                return
+
     for m, st, s in runs:
         name, cfg = run_config(m, st, s)
         run_dir = save_folder(root, cfg)
@@ -179,19 +207,22 @@ def main():
         with open(cfg_path, "w") as handle:
             yaml.safe_dump(cfg, handle, sort_keys=False)
         cmd = [sys.executable, "-B", "system/main.py", "--cfp", cfg_path]
-        print("run:", name, *cmd)
+        print("run:", name, *cmd, flush=True)
         if a.dry_run:
             continue
+        while len(running) >= max(1, a.jobs):
+            reap(block=False)
+            time.sleep(5)
+        if failed:
+            break  # stop launching after a failure; let the running ones finish
         os.makedirs(run_dir, exist_ok=True)
-        started = time.time()
-        with open(os.path.join(root, f"{name}.log"), "w") as log:
-            status = subprocess.run(cmd, cwd=REPO, env=child_env, stdout=log, stderr=subprocess.STDOUT).returncode
-        if status == 0:
-            with open(done, "w") as handle:
-                json.dump({"status": status, "seconds": time.time() - started}, handle)
-        else:
-            raise SystemExit(f"{name} failed with status {status}; see its log. Re-run to resume.")
-
+        log = open(os.path.join(root, f"{name}.log"), "w")
+        p = subprocess.Popen(cmd, cwd=REPO, env=child_env, stdout=log, stderr=subprocess.STDOUT)
+        p._meta = (p, done, time.time(), log)
+        running[name] = p
+    reap(block=True)
+    if failed:
+        raise SystemExit(f"failed: {', '.join(failed)}. Re-run to resume (finished runs are skipped).")
 
 if __name__ == "__main__":
     main()

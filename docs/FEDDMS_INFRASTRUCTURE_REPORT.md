@@ -141,4 +141,4 @@ first.
 | 3ac7d20 | run.sh launcher + tests |
 | 8b188a8 | W&B naming, run ids, artifacts, sync_wandb.sh |
 | 9a505dd | collect_results.py |
-| (this commit) | docs: registry, run guide, results template, this report; matrix-queue duplicate guard |
+| ce84b1a | docs: registry, run guide, results template, this report; matrix-queue duplicate guard |

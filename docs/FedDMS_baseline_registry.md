@@ -35,7 +35,14 @@ Memory tags:
 | B12a/b | PRO / PRO-MAX | other-memory (class feature statistics) | reference | main + App. C/D | none | IMPLEMENTED_PENDING_VALIDATION |
 | B13 | FedCBDR | real-exemplar | reference | full (NeurIPS LaTeX source) | none | IMPLEMENTED_PENDING_VALIDATION |
 | — | FedCIL (not in the 12) | data-free | — | — | — | runs again after a bug fix (generator input width) |
-| A02–A08, Ours | FedDMS controls | data-free | main | — | — | not implemented (Phase 4/6; Stage 3 gate failed, design decision pending) |
+| A02 | Centralized frozen-probe KD | data-free + frozen probe targets | screening | addendum / Round 3 | `server_feddms.py` (`feddms_transfer: probe`) | IMPLEMENTED_PENDING_VALIDATION |
+| A03 | Centralized margin projection (M) | data-free + probes | screening | addendum / Round 2-3 | `server_feddms.py` (margin, global) | IMPLEMENTED_PENDING_VALIDATION |
+| A04 | Centralized KL projection (K) | data-free + probes | — | addendum / Round 2-3 | `server_feddms.py` (kl, global) | IMPLEMENTED; **solver cost flagged** (see FEDDMS_STAGE5_6_READY.md) |
+| A05 | Uniform personalized projection | data-free + probes | screening | addendum | `server_feddms.py` (uniform, margin, personalized) | IMPLEMENTED_PENDING_VALIDATION |
+| A06 | Partitioned replay only (= F10) | data-free + probes | factorial | addendum | `server_feddms.py` (conflict, partitioned) | IMPLEMENTED_PENDING_VALIDATION |
+| A07 | Random stewardship + partitioned replay | data-free + probes | screening | addendum / Round 3 | `server_feddms.py` (random, margin, partitioned) | IMPLEMENTED_PENDING_VALIDATION |
+| A08 | Conflict-aware projection, uniform replay (= F01) | data-free + probes | factorial | addendum | `server_feddms.py` (conflict, margin) | IMPLEMENTED_PENDING_VALIDATION |
+| Ours | FedDMS (= F11) | data-free + probes | main | addendum / Round 3 | `server_feddms.py` (conflict, margin, partitioned, steward) | IMPLEMENTED_PENDING_VALIDATION |
 
 Tests: `tests/test_pro.py` (6), `tests/test_can.py` (5), `tests/test_lander.py` (6), `tests/test_reference_baselines.py` (7), `tests/test_legacy_protocol.py` (4), baseline pins `tests/test_baseline_pinning.py` (17). Configs: `configs/feddms_v1/b{02,04,05,06,07,08,09,10,11,12a,12b,13}_*_dir05.yaml`, all accepted by `flcore.common.protocol.validate`.
 

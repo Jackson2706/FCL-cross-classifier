@@ -68,7 +68,9 @@ def test_probe_bank_freeze_and_targets_are_deterministic_and_eligibility_masked(
     assert torch.allclose(bank.T[bank.eligible].sum(-1), torch.ones(int(bank.eligible.sum())), atol=1e-6)
     assert log["probes"] == 10 and len(log["images_sha256"]) == 64
     Tbar, ok = bank.barycenter()
-    assert (ok <= bank.valid.any(0)).all()
+    # a mean of strictly correct targets is strictly correct: every covered probe keeps a barycenter,
+    # including those some clients are ineligible for (their T rows are zero)
+    assert torch.equal(ok, bank.valid.any(0)) and torch.isfinite(Tbar[ok]).all()
 
 
 # ------------------------------------------------------------- projections

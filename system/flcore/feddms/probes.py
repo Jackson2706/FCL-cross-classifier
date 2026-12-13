@@ -148,7 +148,8 @@ class ProbeBank:
         """T-bar_i = mean of the valid clients' targets (forward-KL barycenter, Round 3 Sec. 2.2).
         Returns (Tbar [N, C] fp64, ok [N]); a probe whose T-bar is not strictly correct is dropped."""
         w = self.valid.double()
-        num = (w.unsqueeze(-1) * renormalise(self.T)).sum(0)
+        # rows of non-valid clients may be all zero (ineligible): renormalising them gives NaN, so mask first
+        num = torch.where(self.valid.unsqueeze(-1), renormalise(self.T), 0.0).sum(0)
         cnt = w.sum(0)
         Tbar = num / cnt.clamp_min(1).unsqueeze(1)
         ok = (cnt > 0) & validity(Tbar, self.y, eps)

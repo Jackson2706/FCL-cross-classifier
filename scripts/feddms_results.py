@@ -118,7 +118,7 @@ def metrics(result_dir):
         "old_acc": last["post"].get("old"),
         "new_acc": last["post"].get("new"),
         "earliest_task_acc": a[-1][0],
-        "final_avg_acc_pre": last["pre"].get("avg_seen"),
+        "final_avg_acc_pre": last.get("pre", {}).get("avg_seen"),  # legacy baselines have no pre phase
         "final_avg_acc_post": last["post"].get("avg_seen"),
         "per_task_final": a[-1],
         "acc_after_task": [sum(a[b][:b + 1]) / (b + 1) for b in range(t)],

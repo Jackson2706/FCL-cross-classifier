@@ -16,6 +16,7 @@ from flcore.servers.server_genreplay import GenReplayServer
 from flcore.servers.server_can import CANServer
 from flcore.servers.server_lander import LANDERServer
 from flcore.servers.server_feddms import SWITCHES as FEDDMS_SWITCHES, FedDMSServer
+from flcore.servers.server_feddms_v2 import NUMERIC as FEDDMS_V2_NUMERIC, SWITCHES as FEDDMS_V2_SWITCHES, FedDMSv2Server
 from flcore.servers.server_exemplar import FedCBDRServer, FeDMRAServer
 from flcore.servers.server_pro import PROServer
 from flcore.servers.server_rescene import ReSCENEServer
@@ -53,7 +54,8 @@ warnings.simplefilter("ignore")
 # Algorithms of the FedDMS framework; their configs go through the protocol checks.
 FEDDMS_ALGORITHMS = {"GenReplay": GenReplayServer, "PRO": PROServer, "CAN": CANServer,
                      "FeDMRA": FeDMRAServer, "FedCBDR": FedCBDRServer, "ReSCENE": ReSCENEServer,
-                     "LANDER": LANDERServer, "FedDMS": FedDMSServer}
+                     "LANDER": LANDERServer, "FedDMS": FedDMSServer,
+                     "FedDMSv2": FedDMSv2Server}
 
 
 def run(args):
@@ -65,7 +67,8 @@ def run(args):
         args.class_order_path, args.partition_path = paths["class_order"], paths["train_assign"]
     if args.algorithm in FEDDMS_ALGORITHMS or getattr(args, "common_protocol", False):
         feddms_protocol.validate(args, getattr(args, "explicit_keys", ()),
-                                 extra_switches=tuple(FEDDMS_SWITCHES) if args.algorithm == "FedDMS" else (),
+                                 extra_switches=tuple(FEDDMS_SWITCHES) if args.algorithm == "FedDMS" else
+                                 (*FEDDMS_V2_SWITCHES, *FEDDMS_V2_NUMERIC) if args.algorithm == "FedDMSv2" else (),
                                  legacy=args.algorithm not in FEDDMS_ALGORITHMS)
         args.run_hashes = feddms_protocol.run_hashes(args, getattr(args, "config_path", None))
         for key in ("git_commit", "git_dirty_diff_sha256", "config_sha256", "requirements_lock_sha256"):

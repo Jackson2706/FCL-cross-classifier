@@ -1,0 +1,35 @@
+# FedDMS v2 defaults (docs/FedDMS_V2_EXPERIMENT_PROTOCOL.md). Applied on top of the verified A01 config of the
+# chosen dataset/protocol (scripts/feddms_run_matrix.py run_config("A01", ...)): optimizer, learning rate, batch,
+# local epochs, rounds, augmentation, BN policy and classifier are inherited unchanged.
+algorithm: FedDMSv2
+replay_mode: matched
+consolidation_kd_weight: 0.0
+local_replay: true
+global_eval: true
+recovery_diagnostics: false
+# ---- method switches (every cell sets all of them explicitly; validated by main.py) ----
+v2_replay_source: real          # real | synthetic (E00/E10 controls only) | none
+v2_assignment: U                # U uniform | R random concentration | O conflict-aware concentration
+v2_aggregation: T0              # T0 FedAvg | T1 steward-gated classifier rows
+v2_mask_absent: true            # absent-historical-class logit masking (no-op under U: nothing is absent)
+v2_freeze_absent_rows: false    # strict absent-row freezing incl. optimizer state (ablation)
+v2_projection: false            # restricted real-exemplar Dual-QP at receipt (Stage 2)
+v2_weight_align: false          # WA at task boundaries (Stage 2)
+v2_cosine_classifier: false     # off in every prepared cell
+v2_consolidation: false         # synthetic controls: server classifier consolidation off (matched to real cells)
+# ---- numeric settings (provisional defaults, spec §9; not tuned) ----
+v2_memory_budget: 50            # exemplars per client (screening budget; 20/100/200 prepared)
+v2_kd_weight: 1.0               # replay-only KD weight lambda_d
+v2_kd_temperature: 2.0
+v2_kd_classes: historical       # KD normalisation set: historical | retained (degenerate with 1 class)
+v2_concentration: 0.5           # B = max(1, ceil(fraction * C_old))
+v2_redundancy: 2                # q
+v2_m_min: 1
+v2_solver: exact                # exact (MILP, both phases) | heuristic | bruteforce (tiny instances)
+v2_compare_exact: false
+v2_summary_exemplars_per_class: 10   # O: candidate exemplars per class in the client cost summaries
+v2_infeasible_cost: 1000.0           # O: penalty for an infeasible restricted problem (recorded, never 0)
+v2_projection_gamma: 1.0             # margin target of the restricted QP (fixed a priori, not tuned)
+v2_local_eval_clients: all
+v2_local_eval_per_class: 200
+v2_grad_diag_rounds: [0]

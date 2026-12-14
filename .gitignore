@@ -48,3 +48,8 @@ outputs/feddms_v1/smoke/
 outputs/feddms_runs/
 outputs/feddms_smoke/
 outputs/feddms_results/
+
+# regenerated protocol artifacts (scripts/make_fcl_protocol.py; hashes pinned in configs)
+outputs/feddms_v1_protocols/
+outputs/feddms_v2_runs/
+outputs/feddms_v2_smoke/

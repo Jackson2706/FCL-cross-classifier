@@ -1,0 +1,41 @@
+# FedDMS v2 cells. Each entry overrides base.yaml. `budget: false` = the cell keeps no exemplars (key without __M).
+# Groups are W&B groups. Stage 2 cells derive from `stage2_base`, chosen after the Stage 1 review on the
+# calibration split (never on test accuracy); V2-A21 below is a placeholder until then.
+stage2_base: V2-A21
+methods:
+  # ---- Stage 0: real replay sanity gate (spec §13). All four: T0, no masking/freezing/projection/WA.
+  E00: {group: v2_replay_gate, budget: false, desc: "synthetic replay, CE",
+        set: {v2_replay_source: synthetic, generator_replay: true, v2_kd_weight: 0.0, v2_mask_absent: false}}
+  E01: {group: v2_replay_gate, desc: "uniform real replay, CE",
+        set: {v2_replay_source: real, generator_replay: false, v2_kd_weight: 0.0, v2_mask_absent: false}}
+  E10: {group: v2_replay_gate, budget: false, desc: "synthetic replay, CE + replay-only KD",
+        set: {v2_replay_source: synthetic, generator_replay: true, v2_kd_weight: 1.0, v2_mask_absent: false}}
+  E11: {group: v2_replay_gate, desc: "uniform real replay, CE + replay-only KD",
+        set: {v2_replay_source: real, generator_replay: false, v2_kd_weight: 1.0, v2_mask_absent: false}}
+  # ---- Stage 1: memory-allocation x aggregation factorial (spec §14). Projection and WA off everywhere.
+  V2-A00: {group: v2_memory_factorial, desc: "uniform memory, FedAvg", set: {v2_assignment: U, v2_aggregation: T0}}
+  V2-A01: {group: v2_memory_factorial, desc: "uniform memory, steward-gated", set: {v2_assignment: U, v2_aggregation: T1}}
+  V2-A10: {group: v2_memory_factorial, desc: "random concentration, FedAvg", set: {v2_assignment: R, v2_aggregation: T0}}
+  V2-A11: {group: v2_memory_factorial, desc: "random concentration, steward-gated", set: {v2_assignment: R, v2_aggregation: T1}}
+  V2-A20: {group: v2_memory_factorial, desc: "conflict-aware concentration, FedAvg", set: {v2_assignment: O, v2_aggregation: T0}}
+  V2-A21: {group: v2_memory_factorial, desc: "conflict-aware concentration, steward-gated", set: {v2_assignment: O, v2_aggregation: T1}}
+  # ---- Stage 2: projection / WA (spec §15), on top of stage2_base
+  V2-B00: {group: v2_projection_ablation, base: true, alias_of_base: true, set: {},
+           desc: "selected base method (same run key as stage2_base: never run twice)"}
+  V2-B01: {group: v2_projection_ablation, base: true, desc: "base + restricted Dual-QP", set: {v2_projection: true}}
+  V2-B02: {group: v2_projection_ablation, base: true, desc: "base + WA", set: {v2_weight_align: true}}
+  V2-B03: {group: v2_projection_ablation, base: true, desc: "base + restricted Dual-QP + WA",
+           set: {v2_projection: true, v2_weight_align: true}}
+  # ---- Stage 2: anti-suppression and KD ablations (masking on + replay KD = V2-B00 itself)
+  V2-M0: {group: v2_projection_ablation, base: true, desc: "base, masking disabled", set: {v2_mask_absent: false}}
+  V2-M2: {group: v2_projection_ablation, base: true, desc: "base + strict absent-row freezing",
+          set: {v2_freeze_absent_rows: true}}
+  V2-K0: {group: v2_projection_ablation, base: true, desc: "base, KD disabled", set: {v2_kd_weight: 0.0}}
+suites:
+  feddms_v2_replay_gate: [E00, E01, E10, E11]
+  feddms_v2_memory_factorial: [V2-A00, V2-A01, V2-A10, V2-A11, V2-A20, V2-A21]
+  feddms_v2_cifar10_screen: [E00, E01, E10, E11, V2-A00, V2-A01, V2-A10, V2-A11, V2-A20, V2-A21]
+  feddms_v2_projection_ablation: [V2-B00, V2-B01, V2-B02, V2-B03]
+  feddms_v2_anti_suppression_ablation: [V2-B00, V2-M0, V2-M2, V2-K0]
+  # memory / concentration sensitivity: run with --memory-budget 20,50,100,200 or --concentration 0.25,0.5,0.75,1.0
+  feddms_v2_memory_sensitivity: [V2-B00]

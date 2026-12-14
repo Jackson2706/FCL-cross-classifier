@@ -1,0 +1,30 @@
+# ImageNet-100 at 64x64 (scripts/prepare_imagenet100_64.py) from the Hugging Face ImageNet64 repack.
+id: imagenet100_64
+overrides:
+  dataset: IMAGENET100
+  num_classes: 100
+  cpt: 20
+  data_dir: ~/data/imagenet100_64-classes
+  train_rows_per_class: 908
+  test_images_per_class: 50
+  required_n_train: 817
+  nz: 100
+  lander_lte_path: assets/lander/imagenet100_clip_vitb32.npy
+optional_overrides: [nz, lander_lte_path]
+protocol_prefix: imagenet100_T5_K20_shared
+n_train: 817
+record:
+  dataset: IMAGENET100
+  root: ~/data/imagenet100_64-classes
+  version: "huggingface.co/datasets/benjamin-paine/imagenet-1k-64x64 @ f12246fedf1127d5b34bea760b61ef00e0f3d603 (parquet sha256-checked)"
+  manifest_sha256: 3b7bde0ec4b3f21558bd5d4f3e497b821c1016eab4b55e7fc63a768704b61a34
+  license_note: "ImageNet terms of access apply (research, non-commercial)"
+  num_classes: 100
+  image_size: 64
+  class_selection: "numpy.random.default_rng(0).choice(1000, 100, replace=False), sorted ILSVRC indices"
+  rows_per_class: {train: "0-816", calibration: "817-907", test: "908-957 (ILSVRC val, 50/class)"}
+  split_construction: "first 908 train images per class in parquet order (908 = min available over the 100 classes)"
+  normalization: {mean: [0.485, 0.456, 0.406], std: [0.229, 0.224, 0.225]}
+  augmentation: "RandomCrop(64, padding=8), RandomHorizontalFlip"
+  class_mapping: "MANIFEST.json classes[i] (file i.npy -> ILSVRC index, name)"
+  tasks: {num_tasks: 5, classes_per_task: 20, num_clients: 20}

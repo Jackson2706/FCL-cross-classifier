@@ -1,0 +1,6 @@
+# Two concurrent runs share GPU 0 (measured on CIFAR-100: 2 jobs fit; 3 fit; 4 and 6 hit OOM).
+# Concurrency does not double throughput: each run slows down; results are unchanged (same seed, own process).
+jobs: 2
+gpu: "0"
+min_free_gpu_mib: 9000      # checked before each launch
+min_free_disk_gib: 20

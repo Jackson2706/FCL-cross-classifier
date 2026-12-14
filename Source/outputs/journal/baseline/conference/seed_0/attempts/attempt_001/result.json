@@ -1,8 +1,0 @@
-{
-  "artifact_errors": [
-    "captured non-finite JSON replacement warning"
-  ],
-  "failure_class": "deterministic",
-  "reason": "captured non-finite JSON replacement warning",
-  "returncode": 0
-}

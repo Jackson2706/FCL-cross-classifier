@@ -33,6 +33,18 @@ Submissions/ICLR'27/Review_ICLR2027.md
 *.pt
 tools/agent_skills/
 Submissions/ICLR'27/Review_ICRL2027.md
-!Source/outputs/iclr2027*/**/*.csv
-!Source/outputs/iclr2027_protocols/**/*.npy
+!outputs/iclr2027*/**/*.csv
+!outputs/iclr2027_protocols/**/*.npy
 !rebuttal/iclr2027/generated/*.csv
+# FedDMS v1: protocol arrays are committed; credentials never are
+!outputs/feddms_v1_protocols/**/*.npy
+# LANDER label-text embeddings (100x512 float32; provenance in the .json)
+!assets/lander/*.npy
+.netrc
+feddms_patches/
+outputs/feddms_v1/smoke/
+
+# run.sh outputs (results stay local; never committed)
+outputs/feddms_runs/
+outputs/feddms_smoke/
+outputs/feddms_results/

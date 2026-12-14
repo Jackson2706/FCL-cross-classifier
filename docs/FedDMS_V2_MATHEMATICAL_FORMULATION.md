@@ -1,6 +1,6 @@
 # FedDMS v2 — Mathematical Formulation (strict revision)
 
-Status: **Phase-0 specification**. It supersedes the bdc1d2c formulation.
+Status: **Phase-0 specification, revised after Codex review round 1** (`docs/FedDMS_V2_CODEX_REVIEW.md`). It supersedes the bdc1d2c formulation. Statements about code describe the target; `docs/FedDMS_V2_MATH_CODE_TRACEABILITY.md` records what is implemented and tested.
 
 Every implemented equation carries an ID (`[M1.x]`, `[G.x]`, `[L.x]`, `[A.x]`, `[R.x]`, `[Q.x]`, `[E.x]`). These IDs are used in code comments and in `docs/FedDMS_V2_MATH_CODE_TRACEABILITY.md`.
 
@@ -15,11 +15,11 @@ Section §0 lists the places where this document deliberately departs from, or s
 | I3 | Evaluation protocol: the repository's global accuracy is argmax over **all C outputs** (`global_eval.py:58`); the spec requires argmax over **seen** classes. Seen-restricted accuracy is never lower than all-output accuracy. Reporting v2 seen-restricted against baselines' all-output numbers would bias the comparison toward v2. | Synthetic: 0.104 (all) vs 0.264 (seen). | v2 logs **both**. Tables compare like with like: the protocol metric (all outputs) against existing baselines, and the seen-restricted metric only between v2 variants, unless baselines are re-evaluated [E.1]. |
 | I4 | Masked-CE "full CE" control: the original implementation's CE uses all C outputs, including unseen future rows, which contradicts spec §3.1 ("unseen future classes must not participate"). | `client_genreplay.py` uses `nn.CrossEntropyLoss` on all outputs. | Three loss modes: `active` (A_k, default), `seen` (C_seen, the "full CE" ablation) and `all` (legacy; used only to prove parity with the original loss, test 24) [L.1]. |
 | I5 | Phase II with m_{k,c} as free integers and f concave is a nonlinear integer program. When U<0, m=m_min is optimal and capacity goes unused, which would confound the uniform-vs-concentrated comparisons (unequal occupancy). | — | m_{k,c} is not a Phase-II decision variable. It is the deterministic **fill rule** [M1.4] (equal split of M_k over S_k, capped by availability, leftover re-spread), so occupancy is maximal and equal across policies whenever availability permits. Phase II optimizes a only. Exact reference: enumeration on small instances. Scalable: seeded local search over a with Phase-I value pinned [M1.8]. |
-| I6 | Reconstruction step size 1/L_F with the conservative Hessian bound and μ=0.01 is safe, but may move the classifier very little in J ≤ 20 iterations. | Condition number ≈ L_CE/μ. | Implemented as specified (`v2_rec_lr_scale=1.0`, η=1/L̂_F). Objective, gradient norm and step are logged so a near-no-op is visible. Scales above 1 are allowed but flagged `monotone_guarantee=false` [R.6]. |
+| I6 | Reconstruction step size 1/L_F with the conservative Hessian bound and μ=0.01 is safe, but may move the classifier very little in J ≤ 20 iterations. | Condition number ≈ L_CE/μ. | Specified as requested (`v2_rec_lr_scale=1.0`, η=1/L̂_F). Objective, gradient norm, step and the conditioning bound κ ≤ (L̂_CE+μ)/μ are logged, so a near-no-op is visible. Scales in (0,2) still guarantee descent, and scales in (0,1] the η/2 bound [R.6]. |
 | I7 | Reconstruction on augmented inputs would make F stochastic. | Train transform is random crop/flip. | Reconstruction features use the deterministic test transform on private training rows/memory [R.1]. |
-| I8 | Global margin-QP (spec §13) needs a distributed solver whose messages (A_kᵀλ_k, weighted feature sums) leak more than class-level gradients, and whose feasibility is only asymptotic. | — | Centralized solver: artificial-tensor reference only. A distributed dual projected-gradient solver is implemented and tested against it **off-line only**. It is **not wired into training** (documented blocker) [Q.6–Q.9]. FedDMS-v2-QP therefore means "dual-QP assignment cost" (§9 of the spec), not global margin projection. |
+| I8 | Global margin-QP (spec §13) needs a distributed solver whose messages (A_kᵀλ_k, weighted feature sums) leak more than class-level gradients, and whose finite iterates may violate constraints. | — | Centralized solver: artificial-tensor reference only. A distributed dual projected-gradient solver is specified as an off-line reference, tested against the centralized one on artificial tensors. It is **not wired into training**. Documented blocker: message privacy, finite iterates may violate constraints, and new-class protection is not designed [Q.6–Q.9]. FedDMS-v2-QP therefore means "dual-QP assignment cost" (§9 of the spec), not global margin projection. |
 | I9 | Uniform allocation cannot satisfy Σ_c a_{k,c} ≤ B_k with B_k = ⌈C_old/2⌉. | — | Uniform is defined with B_k = |avail_k| (every available class). Only the concentrated policies use B_k = max(1, ⌈C_old/2⌉) [M1.5]. |
-| I10 | Under IID with a shared class order, n_{k,c}^new / n_k^new is equal across clients, so the "common new-class rule" coincides with FedAvg on new rows. The ordinary (A00) cell differs from true FedAvg only on unseen-future rows (kept frozen). | Protocol: `train_assign` IID split. | The separate true-FedAvg control (`v2_aggregation=fedavg`) is kept as required, and the doc states the IID coincidence. |
+| I10 | The common new-class rule coincides with FedAvg on new rows **iff** n_{k,c}^new / n_k^new is constant across accepted clients. The pinned IID split (`make_fcl_protocol.py`, per-class `array_split`, shared order) has this up to ±1 image; Dirichlet splits do not. | Codex R1 #7. | The separate true-FedAvg control (`v2_aggregation=fedavg`) is kept as required, and the doc states the IID coincidence. |
 
 ## 1. Notation
 
@@ -37,9 +37,10 @@ Section §0 lists the places where this document deliberately departs from, or s
 
 **[M1.3] Irreversibility.** For a class without renewed exposure, B_{k,c}^{t+1} ⊆ B_{k,c}^t, so m^{t+1} ≤ m^t. Retained subsets are **prefixes** of a fixed seeded permutation of P_{k,c} (`perm = rng([seed, 7919, k, c, t_acq])`), so shrinking keeps nested subsets. An evicted id can never re-enter (`ResurrectionError`).
 
-**[M1.4] Fill rule** m(S_k): split M_k equally over S_k by largest remainder (ties by class id), cap each class at n^avail_{k,c}, re-spread the leftover over uncapped classes, and repeat until no capacity can be placed. Requires m_{k,c} ≥ m_min for c ∈ S_k. Infeasible if |S_k|·m_min > M_k.
+**[M1.4] Fill rule** m(S_k): split M_k equally over S_k by largest remainder (ties by class id), cap each class at n^avail_{k,c}, re-spread the leftover over uncapped classes, and repeat until no capacity can be placed. Requires m_{k,c} ≥ m_min for c ∈ S_k. S_k = ∅ gives m = 0. Occupancy = min(M_k, Σ_{c∈S_k} n^avail_{k,c}), so equal occupancy across policies needs the selected classes to support it.
 
 **[M1.5] Constraints.** a_{k,c} ∈ {0,1}; a_{k,c} = 0 unless n^avail_{k,c} ≥ m_min (eligibility); Σ_c a_{k,c} ≤ B_k; m_min·a ≤ m ≤ n^avail·a.
+- Effective cap B̃_k = min(B_k, ⌊M_k/m_min⌋) (Codex R1 #3). It is enforced in both MILP tiers, the enumeration, the random objective and every local-search move.
 - Concentrated policies: B_k = max(1, ⌈|C_old^{t+1}|/2⌉).
 - Uniform: B_k = #eligible classes.
 - Stewards: E_c = {k : a_{k,c} = 1, m_{k,c} > 0}.
@@ -57,8 +58,8 @@ J(a) = Σ_{k,c} a_{k,c} U_{k,c} f(m_{k,c}(S_k)) − λ_I Σ_k Σ_{c<d} a_{k,c} a
 
 **[M1.8] Solvers.**
 - `exact`: Phase I by MILP; Phase II by enumeration over all a with the pinned Phase-I values (small instances only; refuses above a size limit).
-- `heuristic`: Phase I by MILP. Phase II by seeded local search (moves: add, drop, swap one class at one client). A move is accepted only if it (i) keeps every constraint of [M1.5], (ii) keeps the Phase-I values exactly, and (iii) strictly increases J; ties are broken by a seeded order. Reported: status, ζ*, D*, J, accepted moves, runtime, seed. The exact gap is reported where enumeration is possible.
-- `random`: seeded random feasible a with the pinned Phase-I values (sample Phase-I-optimal assignments by MILP with a random linear objective).
+- `heuristic`: Phase I by MILP. Phase II by seeded local search (moves: add, drop or swap one class at one client, **and the two-client exchange** k:c→d, j:d→c, which single-client moves cannot reach (Codex R1 #5)). A move is accepted only if it (i) keeps every constraint of [M1.5], including B̃_k, (ii) keeps both Phase-I values exactly, and (iii) strictly increases J; first improvement, in a seeded order. The result is a **neighbourhood optimum** and is reported as such. Reported: status, ζ*, D*, J, accepted moves, runtime, seed. The exact gap is reported where enumeration is possible.
+- `random`: seeded **random-objective** optimisation. u_{k,c} ~ U(0,1) i.i.d. (fp64, `rng([seed, 31337, boundary])`) is maximised by MILP over the pinned Phase-I optimum set, respecting B̃_k. The result is feasible and reproducible but **not** uniform over the optimum set (Codex R1 #4 gives a biased example), and is described that way.
 - `uniform`: a_{k,c} = eligibility.
 
 **[M1.9] Concentration statistics (descriptive only).** χ = C_old/B and q̄ = KB/C_old. Reported per boundary: occupancy, per-class totals Σ_k m_{k,c}, redundancy |E_c|, evicted counts, permanently unavailable classes.
@@ -82,6 +83,8 @@ The common state at the boundary closing task t is the aggregated (and, if enabl
 - G_ref^{(−k)} = Σ_{c∈C_ref^{(−k)}} ω_c^{(−k)} Ḡ_c^{(−k)}, with ω^{(−k)} uniform over C_ref^{(−k)} = {c : Σ_{j≠k} n_{j,c} > 0}.
 - Classes lost by leaving k out are logged as `missing_reference`; ω is renormalised over the remainder. This is the documented fallback; the reference is then a different objective, recorded.
 
+Empty conventions (Codex R1 #6): geometry is computed only for classes with n_{k,c} > 0. If C_ref^{(−k)} = ∅, then G_ref^{(−k)} := 0 and U^align is undefined (logged).
+
 **[G.7]** U^align_{k,c} = ⟨G_ref^{(−k)}, g_{k,c}⟩ / (‖G_ref^{(−k)}‖‖g_{k,c}‖); undefined under the same threshold rule (U^align := 0, logged).
 
 **[G.8] Information transmitted** (per client per boundary):
@@ -96,7 +99,7 @@ Raw images and individual features are never sent. Gradients can leak informatio
 
 **[L.2] Masked CE.** ℓ_mask(z, y; A) = logsumexp_{c∈A} z_c − z_y, computed by setting inactive logits to −∞ before `cross_entropy`. Hence ∂ℓ/∂z_c = 0 for c ∉ A (direct gradient only; Adam moments, other losses and backbone drift can still move those rows).
 
-**[L.3]** L_new = mean over the current batch; L_replay = mean over the replay batch (separate means). L_k = L_new + λ_r L_replay, with λ_r = 1. At task 0 there is no replay term.
+**[L.3]** L_new = mean over the current batch; L_replay = mean over the replay batch (separate means). L_k = L_new + λ_r L_replay, with λ_r = 1. A term whose part of the batch is empty (task 0, no retained memory, or a batch with no replay item) is omitted, never divided by zero. KD likewise.
 
 **[L.4] Replay exposure.** Each step draws |B_replay| = |B_new| memory samples by cycling seeded permutations of B_k; repeats are counted and logged. The exposure ratio is defined on processed examples.
 
@@ -130,7 +133,7 @@ F(W̄) = Σ_{c∈C_rec} ω_c R_c(W̄) + (μ/2)‖W̄_S − W̄_S^{(0)}‖_F², w
 - ω_c = 1/|C_rec| (class-balanced) or N_c/Σ N (`sample`);
 - S is the set of optimised rows: C_seen, minus C_seen \ C_rec when `v2_rec_freeze_missing` (default true); unseen-future rows are never optimised or used.
 
-μ = 0.01 (provisional), and μ > 0 is required. F is μ-strongly convex in the free coordinates, so it has a unique minimiser.
+μ = 0.01 (provisional), and μ > 0 is required. F is μ-strongly convex in the free coordinates, so it has a unique minimiser. If C_rec = ∅, or no free row remains, reconstruction is **skipped** and logged (Codex R1 #1). The cohort 𝒦_rec, the examples and ω stay fixed for the whole solve. A client failure mid-solve aborts the solve (the global model stays at W̄^{(0)}, logged); there is no silent re-weighting.
 
 **[R.4] Distributed gradient.**
 F_k(W̄) = Σ_c (ω_c/N_c) Σ_{x∈Q_{k,c}} ℓ_CE. Then ∇F = Σ_k ∇F_k + μ(W̄ − W̄^{(0)}) on free rows.
@@ -143,12 +146,12 @@ F_k(W̄) = Σ_c (ω_c/N_c) Σ_{x∈Q_{k,c}} ℓ_CE. Then ∇F = Σ_k ∇F_k + μ
 **[R.6] Smoothness and step size.**
 - The per-example Hessian (diag p − ppᵀ) ⊗ h̄h̄ᵀ has norm ≤ ½‖h̄‖², because λ_max(diag p − ppᵀ) ≤ ½ (checked numerically over 2000 random p: max 0.4999995).
 - L̂_F = ½ Σ_c (ω_c/N_c) Σ_k Σ_{x∈Q_{k,c}} ‖h̄‖² + μ. Clients send per-class Σ‖h̄‖² (scalars).
-- η = v2_rec_lr_scale / L̂_F. Full-gradient descent for J_rec iterations. With scale ≤ 1, F(W̄^{(j+1)}) ≤ F(W̄^{(j)}) − (η/2)‖∇F‖², which is asserted with tolerance.
+- η = v2_rec_lr_scale / L̂_F, with scale ∈ (0,2) (validated). Full-gradient descent runs for J_rec iterations. By the descent lemma, F(W̄^{(j+1)}) ≤ F(W̄^{(j)}) − η(1 − ηL̂_F/2)‖∇F‖², which is at least (η/2)‖∇F‖² for scale ≤ 1 (checked in the tests). The returned iterate is W̄^{(j_stop)}; with a finite budget it is not the exact minimiser.
 - Logged per iteration: F, ‖∇F‖ and η, plus the stop reason (`iterations` | `grad_tol`).
 
 **[R.7] Schedule.** `v2_reconstruction ∈ {off, round, boundary, every_J}`; for `every_J`, reconstruction runs when (r+1) % J == 0, and the last round of each task is always included. J_rec ∈ {1, 5, 10, 20} (config only, never swept automatically).
 
-**[R.8]** The reconstructed (φ_g, W̄*) is the global model: it is evaluated and broadcast. The pre-reconstruction global accuracy is also logged, so Δ_rec,old and Δ_rec,new can be computed [E.4].
+**[R.8]** The reconstructed (φ_g, W̄^{(j_stop)}) is the global model: it is evaluated and broadcast. The pre-reconstruction global accuracy is also logged, so Δ_rec,old and Δ_rec,new can be computed [E.4].
 
 **Communication** (per reconstruction): per client, per iteration, |S|·513 fp32 down and up, plus one count/norm message of 2|C_seen| scalars.
 
@@ -158,14 +161,14 @@ F_k(W̄) = Σ_c (ω_c/N_c) Σ_{x∈Q_{k,c}} ℓ_CE. Then ∇F = Σ_k ∇F_k + μ
 
 **[Q.2] Dual.** max_{μ≥0} μᵀr_S − ½μᵀH_Sμ, with H_S = G_SᵀG_S and δ* = −G_Sμ*. KKT residuals are verified (primal, dual, stationarity, complementarity, gap). An infeasible primal (detected by an LP) gives cost +∞ with status INFEASIBLE.
 
-**[Q.3] Two-objective law** (r > 0, |ρ| < 1): spec §9.3 closed form, used as the oracle. ρ = 1: C = ½ max(u_1, u_2)². ρ = −1 with r_1, r_2 > 0: INFEASIBLE.
+**[Q.3] Two-objective law** (r > 0, |ρ| < 1): spec §9.3 closed form, used as the oracle. General residual signs use active-set enumeration, with zero gradients screened first (g = 0: feasible iff r ≤ 0). Parallel (ρ = 1): C = ½ max(0, u_1, u_2)². Antiparallel (ρ = −1): v = ĝ_1ᵀδ must satisfy u_2 ≤ v ≤ −u_1, so C = ½ dist(0, [u_2, −u_1])², and INFEASIBLE if u_2 > −u_1.
 
 **[Q.4] Restricted geometry.** With δ = P_S v, H_S^restricted = G_Sᵀ P_S P_Sᵀ G_S, computed directly from the masked gradients and never as a principal submatrix of the unrestricted H.
 
 **[Q.5] Dual-QP assignment cost.** The interference term λ_I Σ a a I is replaced by λ_I Σ_k C(S_k) (option `v2_interference=dualqp`, heuristic solver only).
 
 **[Q.6] Margin constraints.** (w̄_{y_i} − w̄_j)ᵀ h̄_i ≥ γ_i for j ∈ C_seen \ {y_i}.
-- γ_i = min(γ_max, ρ_m d_i^ref) for d_i^ref > 0. A misclassified reference sample gets **no constraint** (excluded and logged).
+- γ_i = min(γ_max, ρ_m d_i^ref) for d_i^ref > 0. The reference is the frozen completion-time global model, with the margin taken over its seen support; a tie d_i^ref = 0 counts as not correct. A misclassified reference sample gets **no constraint** (excluded and logged).
 - Competitors that are new relative to the reference model use the same γ_i.
 - Then A_{(i,j)} has +h̄_i in block y_i and −h̄_i in block j, and b_{i,j} = γ_i − (w̄_{y_i}^{(0)} − w̄_j^{(0)})ᵀ h̄_i.
 
@@ -173,10 +176,10 @@ F_k(W̄) = Σ_c (ω_c/N_c) Σ_{x∈Q_{k,c}} ℓ_CE. Then ∇F = Σ_k ∇F_k + μ
 
 **[Q.8] Bounded Phase I.** min s s.t. AΔ + s1 ≥ b, ‖Δ‖ ≤ R, s ≥ 0. For y ≥ 0 with 1ᵀy ≤ 1, the lower bound is bᵀy − R‖Aᵀy‖.
 - A verified positive bound gives INFEASIBLE_WITHIN_BOUND.
-- Slack variant: min ½‖Δ‖² + λ_s Σξ s.t. AΔ + ξ ≥ b; positive slack is labelled `slack_violation`.
+- Slack variant: min ½‖Δ‖² + λ_s Σξ s.t. AΔ + ξ ≥ b, **ξ ≥ 0, λ_s > 0** (Codex R1 #8); positive slack is labelled `slack_violation`.
 - Statuses: FEASIBLE / INFEASIBLE / INFEASIBLE_WITHIN_BOUND / NUMERICAL_FAILURE / UNKNOWN.
 
-**[Q.9] Distributed dual** (off-line reference only): λ_k ← [λ_k + η(b_k − A_k Δ)]₊ with Δ = Σ_k A_kᵀλ_k, and η < 2/‖AAᵀ‖. Status UNKNOWN unless KKT residuals fall below tolerance within the budget. **Not wired into training** (I8).
+**[Q.9] Distributed dual** (off-line reference only): λ_k ← [λ_k + η(b_k − A_k Δ)]₊ with Δ = Σ_k A_kᵀλ_k, and 0 < η < 2/‖AAᵀ‖₂ for the **global** stacked A. A = 0 is handled separately (Δ = 0, feasible iff b ≤ 0). Finite iterates *may* violate the constraints. Status UNKNOWN unless KKT residuals fall below tolerance within the budget. **Not wired into training** (I8).
 
 **[Q.10] KL barrier.** κ(p, c) = a log(2a/(a+b)) + b log(2b/(a+b)), with a = p_c > b = max_{j≠c} p_j and 0·log 0 = 0. If KL(p‖q) ≤ ρ_KL κ with 0 < ρ_KL < 1, then q_c > q_j for all j ≠ c. This is a per-example statement on a common support. L_KL ≤ ½ mean ‖h̄‖².
 
@@ -184,10 +187,10 @@ F_k(W̄) = Σ_c (ω_c/N_c) Σ_{x∈Q_{k,c}} ℓ_CE. Then ∇F = Σ_k ∇F_k + μ
 
 **[E.1]** A_{t,j}: accuracy on task j after task t, under argmax over all C outputs (protocol, comparable to baselines) **and** over C_seen^t (spec §3.1). Both matrices are logged.
 
-**[E.2]** AA_t = (1/t) Σ_{j≤t} A_{t,j} (task average), plus sample-weighted accuracy over the pooled seen test set. These coincide on balanced CIFAR-10 test sets; both are reported.
+Tasks are indexed from 0. **[E.2]** AA_t = (1/(t+1)) Σ_{j=0}^{t} A_{t,j} (task average), plus sample-weighted accuracy over the pooled seen test set. These coincide on balanced CIFAR-10 test sets; both are reported.
 
-**[E.3]** F_t = (1/(t−1)) Σ_{j<t} (max_{s∈{j..t−1}} A_{s,j} − A_{t,j}), **not clipped**, so negative values are kept.
+**[E.3]** For t ≥ 1, F_t = (1/t) Σ_{j=0}^{t−1} (max_{s∈{j..t−1}} A_{s,j} − A_{t,j}), **not clipped**, so negative values are kept.
 
-**[E.4]** A_old, A_new, and H = 2 A_old A_new / (A_old + A_new) (H = 0 when the denominator is 0). Also Δ_rec,old and Δ_rec,new (observed changes, not causal effects).
+**[E.4]** A_old, A_new, and H = 2 A_old A_new / (A_old + A_new) (H = 0 when the denominator is 0). A_old and A_new are pooled over the test samples of C_old^t and C_new^t respectively. At t = 0, forgetting, A_old, H and Δ_rec,old are `null`. Δ_rec uses the same prediction mask before and after reconstruction. Also Δ_rec,old and Δ_rec,new (observed changes, not causal effects).
 
 **[E.5]** Seeds: mean and sample s.d. (n − 1); paired seed differences.

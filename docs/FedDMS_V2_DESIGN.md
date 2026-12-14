@@ -1,88 +1,87 @@
-# FedDMS v2: design
+# FedDMS v2 — Design and Implementation Plan (strict revision)
 
-FedDMS v2 is Federated Distributed Memory Stewardship. The working title is *Learning Together, Remembering Differently: Distributed Historical Retention for FCIL*.
+The equations are in `docs/FedDMS_V2_MATHEMATICAL_FORMULATION.md` and are cited here by ID. This page records the module boundaries, the switches, the state machine, and the plan the code follows.
 
-**Research question.** At identical per-client memory budgets, does a federation retain more when clients hold *complementary* historical class responsibilities than when every client remembers every class?
+## 1. Modules (`system/flcore/feddms_v2/`)
 
-**Setting change from v1.** Synthetic memory is replaced by real training exemplars kept on their originating clients. The setting moves from exemplar-free FCIL to **decentralised exemplar-based FCIL**.
-
-The reasons, from the Phase 1 forensics (`docs/FedDMS_DIAGNOSTIC_RESULTS_TEMPLATE.md` on `feddms/diagnostics`):
-- synthetic replay is already "solved" (≈100 % synthetic accuracy) while real old-class accuracy collapses in the first local round;
-- synthetic features have 2–14 % of the real variance;
-- synthetic-probe projection constraints are inactive.
-
-Mathematics: `FedDMS_V2_MATHEMATICAL_FORMULATION.md`.
-
-## Components and where they live
-
-| Component | File | Notes |
+| Module | Responsibility | Formula IDs |
 |---|---|---|
-| Private memory, eviction, replay draws, accounting, serialization | `system/flcore/feddms_v2/memory.py` | seeded random within-class selection (herding: not implemented, raises) |
-| U / R / O assignment, LEX-DPCR two-phase solver | `system/flcore/feddms_v2/assignment.py` | exact MILP (HiGHS), heuristic, brute-force reference |
-| Restricted Dual-QP, KL barrier, exact-KL reference | `system/flcore/feddms_v2/projection.py` | CPU fp64; statuses FEASIBLE / INFEASIBLE_WITHIN_R / NUMERICALLY_INFEASIBLE / UNKNOWN |
-| Loss terms, masking, strict row freezer, cosine head, WA | `system/flcore/feddms_v2/losses.py` | cosine head and WA are off in every prepared cell except V2-B02/B03 (WA) |
-| T1 steward-gated rows | `system/flcore/feddms_v2/aggregation.py` | T0 = existing FedAvg |
-| Evaluation and gradient diagnostics | `system/flcore/feddms_v2/diagnostics.py` | deep copies, isolated RNG, buffer checks |
-| Client | `system/flcore/clients/client_feddms_v2.py` | `clientFedDMSv2(clientGenReplay)` |
-| Server | `system/flcore/servers/server_feddms_v2.py` | `FedDMSv2Server(GenReplayServer)`, registered as `FedDMSv2` in `system/main.py` |
-| Launcher | `scripts/feddms_v2_launch.py`, `run.sh` | reuses `feddms_launch.launch` (one new `resolver` argument) |
-| Configs | `configs/feddms_v2/{base,methods}.yaml` | applied on top of the verified A01 config |
+| `memory.py` `ExemplarMemory` | Private exemplars, manifest (global row id, label, acquisition task, retention task, eviction task), nested prefix selection, irreversible eviction, replay draws, accounting. | M1.1–M1.3 |
+| `assignment.py` | Policies: uniform, random, conflict, aggregation. Phase I exact MILP (two tiers); Phase II enumeration or seeded local search; fill rule; independent verifier. | M1.4–M1.8 |
+| `geometry.py` (new) | Analytic class gradients, cosine / interference with undefined handling, Gram matrix, competence, leave-one-client-out alignment. fp64. | G.1–G.7 |
+| `losses.py` | Active-set masked CE (`active` / `seen` / `all`), separate means, replay-only KD, `RowFreezer`. | L.1–L.6 |
+| `aggregation.py` | Historical-row aggregation (`steward` / `ordinary`), new-row count rule, previous-row fallback; true FedAvg is the framework's. | A.1–A.5 |
+| `reconstruction.py` (new) | Client term F_k and ∇F_k (analytic), server loop (sum of client gradients + one proximal term), L̂_F step, schedule predicate, centralized reference. | R.1–R.7 |
+| `projection.py` | Optional: loss-QP dual (Q.1–Q.2), two-objective law (Q.3), restricted Gram (Q.4), margin-QP and bounded Phase I and slack (Q.6–Q.8), distributed dual reference (Q.9), KL barrier (Q.10). Never on in core. | Q.* |
+| `diagnostics.py` | Evaluation metrics (seen-restricted and all-output, old/new/H, per class), update norms. | E.* |
 
-## Inheritance decision
+Client: `flcore/clients/client_feddms_v2.py`. Server: `flcore/servers/server_feddms_v2.py`. Both are kept thin; they call the modules above.
 
-The v2 classes subclass the **GenReplay** framework. That is the clean common infrastructure behind B01/A01/B03: round loop, global evaluator, communication accounting, run summary and manifest. They do **not** subclass FedRUA (removed, preserved at tag `fedrua-final-d852c18`) or FedDMS v1 (`server_feddms.py`).
+**Removed from bdc1d2c** (spec §10.6 exclusions; not used by any v2 cell):
+- receipt-time local QP projection;
+- weight alignment;
+- cosine classifier;
+- QP-cost conflict summaries.
 
-The client inherits only the loader and generator plumbing, needed for the synthetic controls. The local step, data guard, replay, KD, masking, freezing and projection are its own code.
+The QP math itself stays in `projection.py` as the optional extension.
 
-## One class for every cell
+## 2. Switches (validated in `check_v2`; every config sets all of them explicitly)
 
-E00–E11, V2-A*, V2-B* and the ablations all run `FedDMSv2Server`. They differ only in the `v2_*` switches (`configs/feddms_v2/methods.yaml`), so controls and the method share the same loop, evaluation, aggregation and logging. `check_v2` rejects inconsistent combinations, for example:
-- T1, masking or projection without real replay;
-- generator replay without the synthetic source;
-- projection with a cosine head.
+| Switch | Values | Core default |
+|---|---|---|
+| `v2_replay_source` | real / synthetic / none | real |
+| `v2_assignment` | uniform / random / conflict / aggregation | random |
+| `v2_aggregation` | fedavg / ordinary / steward | steward |
+| `v2_loss_mask` | active / seen / all | active |
+| `v2_kd_weight` | ≥ 0 | 0 (off) |
+| `v2_freeze_inactive_rows` | bool | false |
+| `v2_reconstruction` | off / round / boundary / every_J | off (Core), boundary (Reconstruct, Full) |
+| `v2_interference` | pairwise / dualqp | pairwise |
+| `v2_consolidation` | bool (synthetic controls) | false |
 
-## Synthetic controls (E00/E10 only)
+Numeric settings:
+- memory: `v2_memory_budget`, `v2_concentration` (0.5), `v2_redundancy` (2), `v2_m_min` (1);
+- assignment: `v2_lambda_I` (1.0), `v2_alpha` (1.0), `v2_beta` (1.0), `v2_solver` (heuristic);
+- reconstruction: `v2_rec_iters` (J_rec 10), `v2_rec_mu` (0.01), `v2_rec_lr_scale` (1.0), `v2_rec_every` (J), `v2_rec_weighting` (class / sample), `v2_rec_freeze_missing` (true);
+- KD: `v2_kd_temperature` (2).
 
-The generator is the existing A01 generator, trained at each boundary by the existing objective. For E00/E10:
-- server classifier consolidation is **off** (`v2_consolidation: false`), so the four Stage 0 cells differ only in replay source and KD;
-- the generator is built and trained under `isolated_rng`, so the clients consume the same global RNG stream as in E01/E11 (same task-0 trajectory);
-- replay count and plan are the same `replay_plan` (1:1, largest remainder over historical classes).
+All are provisional and untuned. `check_v2` rejects unsupported combinations:
+- assignment ≠ uniform, `steward`, `active` mask or reconstruction **without** real memory;
+- `aggregation` assignment without β, α ≥ 0;
+- `dualqp` with the `exact` solver;
+- reconstruction with μ ≤ 0;
+- synthetic replay with real-memory switches.
 
-No v2 method depends on a generator.
+## 3. State machine (server)
 
-## Data flow per task
+Per round r of task t:
+1. Clients train on D_k^t plus real replay from B_k (L.1–L.4).
+2. `receive_models`: accepted set 𝒦_r.
+3. `aggregate_parameters`: FedAvg (A.1), then historical, new and unseen rows per `v2_aggregation`.
+4. If `rec_due(r)`: record the pre-reconstruction evaluation; then clients compute features with the frozen broadcast encoder and the server runs J_rec full-gradient steps (R.1–R.6).
+5. `send_models`, then evaluate the actual global model.
 
-```
-receipt ─► [P3 projection, B01/B03] ─► local training (current + replay from private memory) ─► upload
-   ▲                                                                                                │
-   └──── send ◄── T0/T1 aggregation ◄── accepted set (drop / time / finite filters) ◄──────────────┘
-boundary t: offer D_k^t ─► availability n_k ─► [O: client cost summaries, O(C²) scalars] ─► Phase I/II ─► apply (evict)
-```
+At the boundary of task t (`server_boundary_step`, after `_global_eval("pre")`):
+1. Offer D_k^t to the memory (candidates, M1.2).
+2. Geometry summaries on the frozen global model (`conflict`, `aggregation`).
+3. Solve the assignment and verify it independently.
+4. Commit eviction.
+5. Append to the manifest.
+6. The KD teacher is snapshotted in the client's `next_task` from the received global model.
 
-What crosses the network:
-- model parameters (as in FedAvg);
-- under O, per-boundary scalar cost summaries;
-- per-round per-class diagnostic counts (simulation logging, not a protocol message).
+The final task skips the assignment, because no later task replays it.
 
-Never transmitted: raw images, individual features, per-example gradients.
+## 4. Data and privacy boundaries
 
-Snapshots (`_dump_extra`) record memory counts only.
+- Raw rows live only in the client's `ExemplarMemory`. `load_train_data` refuses past tasks.
+- The server receives: counts, Q, cosines, and (aggregation-aware only) class gradients g_{k,c}; for reconstruction, per-class N and Σ‖h̄‖² and ∇F_k.
+- No individual features and no images are sent. W&B gets scalars only. **No formal privacy claim.**
 
-## Deliberate defaults and their rationale
+## 5. Implementation order and gates
 
-- **Masking on in Stage 1.** Identical in all six cells. A no-op under U, where nothing is absent.
-- **Strict freezing off.** It is an ablation (V2-M2).
-- **KD class set = all historical classes.** Restricting it to retained classes makes KD vanish when a client keeps one class, which happens at boundary 0 for f = 0.5 (formulation §4).
-- **Projection at receipt, every round from task 1.** γ = 1.0 is fixed a priori and not tuned.
-- **O summaries use the post-aggregation global model of the boundary**, 10 candidate exemplars per class.
-- **Memory is not updated at the final boundary**: no later task replays it.
-- **`V2-B00` is an alias of the Stage 2 base run key.** The same config is never run twice.
-
-## Not implemented (explicit)
-
-- Herding exemplar selection (raises `NotImplementedError`).
-- Linearised-KL projection.
-- Exact-KL projection inside training (reference solver only).
-- Current-data KD.
-- A global correction algorithm after aggregation (diagnostic verification only).
-- Server-side checkpoint resume of a partially trained run: the launcher restarts failed runs from the start (`--resume`).
+1. Memory and assignment, with tests 1–12 and 71. The aggregation-aware utility is used only after geometry tests 13–20 pass.
+2. Losses and aggregation, with tests 21–42.
+3. Reconstruction, with tests 43–56. **Mathematical gate**: distributed equals centralized (objective and gradient) at ≤ 1e−10 relative error in fp64.
+4. Optional QP / KL, with tests 57–70; disabled in configs except the projection ablation.
+5. Configs, launcher and run.sh suites, with tests 72–78 and dry runs only.
+6. Codex final audit and Ponytail pass.

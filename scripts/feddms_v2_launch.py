@@ -12,6 +12,7 @@ import os
 import sys
 import types
 
+import numpy as np
 import yaml
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -149,6 +150,43 @@ def mechanisms(cfg):
             "rec_weighting": cfg["v2_rec_weighting"], "global_margin_qp": False}
 
 
+def uniform_capacity_problem(cfg):
+    """Uniform memory must hold every eligible class at every non-final boundary (Codex R3 #7). Eligible classes of
+    client k at the boundary closing task t = seen classes whose rows on k number >= m_min (uniform keeps them all).
+    Returns a message, or None if the cell fits."""
+    if cfg["v2_replay_source"] != "real" or cfg["v2_assignment"] != "uniform":
+        return None
+    proto = os.path.join(REPO, cfg["protocol_dir"])
+    assign = np.load(os.path.join(proto, "train_assign.npy"), allow_pickle=False)
+    order = np.load(os.path.join(proto, "class_order.npy"), allow_pickle=False)
+    order = order[0] if order.ndim == 2 else order
+    m_min, cap = int(cfg["v2_m_min"]), int(cfg["v2_memory_budget"]) // int(cfg["v2_m_min"])
+    cpt, T, K = int(cfg["cpt"]), int(cfg["num_tasks"]), int(cfg["num_clients"])
+    for t in range(T - 1):
+        seen = order[:(t + 1) * cpt]
+        need = max(int(sum((assign[int(c)] == k).sum() >= m_min for c in seen)) for k in range(K))
+        if need > cap:
+            return (f"uniform memory needs {need} classes at the boundary closing task {t} but the cap is "
+                    f"floor(M/m_min) = {cap}; raise --memory-budget or use a concentrated policy")
+    return None
+
+
+def evidence_problem(attempt, cfg, phase):
+    """A COMPLETED attempt counts only for the same scientific config and phase, with the strict-v2 logs present
+    (Codex R3 #8)."""
+    rec = yaml.safe_load(open(os.path.join(attempt, "resolved_config.yaml"))) or {}
+    launch = rec.get("launch", {})
+    if launch.get("scientific_config_sha256") != R.scientific_hash(cfg):
+        return "STALE", "config changed since this attempt (scientific hash differs)"
+    if phase == "final" and launch.get("phase") != "final":
+        return "STALE", "completed as exploratory; --phase final needs a final attempt"
+    res = R.find_result_dir(attempt)
+    need = ["v2_global_eval.jsonl"] + (["v2_reconstruction.jsonl"] if cfg["v2_reconstruction"] != "off" else []) + \
+        (["v2_memory.jsonl"] if cfg["v2_replay_source"] == "real" else [])
+    missing = [f for f in need if not (res and os.path.isfile(os.path.join(res, f)))]
+    return ("FAILED", f"missing v2 evidence {missing}") if missing else (None, None)
+
+
 def validate_config(cfg):
     """The checks main.py runs before training (protocol + v2 switches), without building anything."""
     sys.path.insert(0, os.path.join(REPO, "system"))
@@ -157,6 +195,9 @@ def validate_config(cfg):
     args = types.SimpleNamespace(**dict(cfg, protocol_dir=os.path.join(REPO, cfg["protocol_dir"])))
     protocol.validate(args, sorted(cfg), extra_switches=(*SWITCHES, *NUMERIC))
     check_v2(args)
+    problem = uniform_capacity_problem(cfg)
+    if problem:
+        raise SystemExit(f"{cfg['method_id']}: {problem}")
 
 
 PROTECTED = ("optimizer", "local_learning_rate", "batch_size", "local_epochs", "global_rounds", "model", "num_clients",
@@ -264,6 +305,8 @@ def main(argv=None):
         ap.print_help()
         return 0
     runs = selection(a, ap)
+    if a.materialize and a.dry_run:
+        ap.error("--materialize writes files; it cannot be combined with --dry-run")
     if a.materialize:
         for d, p, k, s in runs:
             path = os.path.join(REPO, "configs", "experiments_v2", d, p, f"{k}__s{s}.yaml")
@@ -290,10 +333,14 @@ def main(argv=None):
     plan = []
     for d, p, k, s in runs:
         st, det = L.key_status(d, p, k, s, 5, {}, root)
+        if st == "COMPLETED" and det.get("attempt"):
+            bad, why = evidence_problem(det["attempt"], resolve(d, p, k, s, phase, "check", a.smoke), phase)
+            if bad:
+                st, det = bad, dict(det, reason=why)
         if data_problem[d]:
             st, det = "BLOCKED", {"reason": data_problem[d]}
         action = ("launch" if st == "PENDING" or (a.resume and st in ("FAILED", "INTERRUPTED"))
-                  or (a.rerun and st in ("COMPLETED", "FAILED", "INTERRUPTED")) else "skip")
+                  or (a.rerun and st in ("COMPLETED", "STALE", "FAILED", "INTERRUPTED")) else "skip")
         plan.append((d, p, k, s, st, action, det))
     print(f"FedDMS v2 selection: {len(runs)} runs | phase {phase} | GPU {gpu} | jobs {a.jobs} | commit {commit[:10]}"
           f"{' (dirty tree)' if dirty else ''} | root {os.path.relpath(root, REPO)}")

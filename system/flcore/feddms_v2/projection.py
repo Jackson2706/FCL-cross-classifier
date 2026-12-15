@@ -46,16 +46,22 @@ def loss_qp(H, r, tol=1e-9):
     if s == 0 or (r <= tol).all():
         return {"status": FEASIBLE, "cost": 0.0, "mu": np.zeros(s)}
     scale = max(1.0, np.abs(H).max(), np.abs(r).max())
+
+    def row_tol(mu):  # per-constraint scale: a huge entry of one row must not loosen another (Codex R3 #6)
+        return 1e-8 * np.maximum.reduce([np.ones(s), np.abs(r), np.abs(H) @ np.abs(mu)])
+
     for size in range(1, s + 1):
         for A in itertools.combinations(range(s), size):
             A = list(A)
             HAA = H[np.ix_(A, A)]
             muA, *_ = np.linalg.lstsq(HAA, r[A], rcond=None)
-            if np.abs(HAA @ muA - r[A]).max() > 1e-8 * scale or (muA < -tol).any():
+            if (muA < -tol).any():
                 continue
             mu = np.zeros(s)
             mu[A] = np.clip(muA, 0, None)
-            if (H @ mu - r >= -1e-8 * scale).all():
+            slack, t = H @ mu - r, row_tol(mu)
+            # KKT: active rows tight, all rows feasible, complementarity mu_i * slack_i = 0
+            if (np.abs(slack[A]) <= t[A]).all() and (slack >= -t).all() and (np.abs(mu * slack) <= t * (1 + mu)).all():
                 return {"status": FEASIBLE, "cost": 0.5 * float(mu @ H @ mu), "mu": mu}
     # Farkas: primal infeasible iff exists mu >= 0 with G mu = 0 (H mu = 0) and r^T mu > 0
     lp = linprog(-r, A_eq=H, b_eq=np.zeros(s), bounds=[(0, 1)] * s, method="highs")

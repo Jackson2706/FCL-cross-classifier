@@ -161,15 +161,19 @@ class FedDMSv2Server(GenReplayServer):
         """Accepted set (Codex R2 #5): the framework filters + finite float buffers; weights renormalised over
         the accepted clients with n_k^new = len(train_data) [A.1]; teacher cache restricted to accepted ids."""
         super().receive_models(keep_uploads)
+        # A client that took no local step (empty shard, Dir 0.1) uploads the unchanged global model: excluded,
+        # otherwise its stale historical rows would enter the steward average with weight m (Codex R3 #1).
         keep = [i for i, m in enumerate(self.uploaded_models)
-                if all(torch.isfinite(b).all() for b in m.buffers() if b.is_floating_point())]
+                if all(torch.isfinite(b).all() for b in m.buffers() if b.is_floating_point())
+                and self.clients[self.uploaded_ids[i]].log.get("steps", 1) > 0]
         if len(keep) < len(self.uploaded_models):
-            print(f"[Aggregation] dropping {len(self.uploaded_models) - len(keep)} upload(s) with non-finite buffers")
+            print(f"[Aggregation] dropping {len(self.uploaded_models) - len(keep)} upload(s): non-finite buffers "
+                  f"or no local update")
             self.uploaded_ids = [self.uploaded_ids[i] for i in keep]
             self.uploaded_models = [self.uploaded_models[i] for i in keep]
             n = [len(self.clients[cid].train_data) for cid in self.uploaded_ids]
             if not sum(n):
-                raise RuntimeError("receive_models: no accepted upload with finite parameters and buffers")
+                raise RuntimeError("receive_models: no accepted upload with a local update and finite buffers")
             self.uploaded_weights = [v / sum(n) for v in n]
         if keep_uploads:
             accepted = set(self.uploaded_ids)
@@ -198,11 +202,19 @@ class FedDMSv2Server(GenReplayServer):
         started = time.perf_counter()
         buffers = [b.detach().clone() for b in self.global_model.base.buffers()]
         params = [p.detach().clone() for p in self.global_model.base.parameters()]
-        terms = [self.clients[cid].reconstruction_term(self.global_model) for cid in self.uploaded_ids]
         W0 = torch.cat([head.weight.detach().double().cpu(), head.bias.detach().double().cpu()[:, None]], 1)
-        W, log = RC.reconstruct(W0, terms, seen, mu=float(self.v2["v2_rec_mu"]), iters=int(self.v2["v2_rec_iters"]),
-                                lr_scale=float(self.v2["v2_rec_lr_scale"]), weighting=self.v2["v2_rec_weighting"],
-                                freeze_missing=bool(self.v2["v2_rec_freeze_missing"]))
+        try:  # [R.3] on failure the Stage I head is kept and the round continues (Codex R3 #3)
+            terms = [self.clients[cid].reconstruction_term(self.global_model) for cid in self.uploaded_ids]
+            W, log = RC.reconstruct(W0, terms, seen, mu=float(self.v2["v2_rec_mu"]),
+                                    iters=int(self.v2["v2_rec_iters"]), lr_scale=float(self.v2["v2_rec_lr_scale"]),
+                                    weighting=self.v2["v2_rec_weighting"],
+                                    freeze_missing=bool(self.v2["v2_rec_freeze_missing"]))
+        except (RuntimeError, ValueError, FloatingPointError) as err:
+            terms, W, log = [], None, {"failed": f"{type(err).__name__}: {err}"}
+        if W is not None and not torch.isfinite(W.to(head.weight.dtype)).all():
+            W, log = None, dict(log, failed="non-finite head after the cast back")
+        if "failed" in log:
+            print(f"[Reconstruction] FAILED at task {task} round {global_round}: {log['failed']}; Stage I head kept")
         if not all(torch.equal(a, b) for a, b in zip(buffers, self.global_model.base.buffers())) or \
                 not all(torch.equal(a, b) for a, b in zip(params, self.global_model.base.parameters())):
             raise AssertionError("reconstruction changed the encoder")
@@ -210,9 +222,9 @@ class FedDMSv2Server(GenReplayServer):
             with torch.no_grad():  # commit only after a successful solve
                 head.weight.copy_(W[:, :-1].to(head.weight))
                 head.bias.copy_(W[:, -1].to(head.bias))
-            d1 = W.shape[1]
-            per_iter = 2 * len(log["free"]) * d1 * 4  # fp32 classifier down + gradient up, per client
-            log["bytes"] = len(terms) * (int(self.v2["v2_rec_iters"]) * per_iter + 2 * len(seen) * 8)
+        if "evaluations" in log:  # simulator payload as exchanged: fp64 full head down, fp64 gradient + F up
+            per_call = 2 * W0.numel() * 8 + 8
+            log["bytes"] = len(terms) * (log["evaluations"] * per_call + 2 * len(seen) * 8)
             self.upload_bytes["reconstruction"] += log["bytes"]
         log.update(task=int(task), global_round=int(global_round), seconds=time.perf_counter() - started)
         self.rec_log.append(log)
@@ -291,7 +303,14 @@ class FedDMSv2Server(GenReplayServer):
             for c in self.clients:
                 c.memory.discard_pool()  # nothing committed; the run stops here
             raise
-        for c in self.clients:  # verified above; commit irreversible eviction [M1.3]
+        try:  # every client's plan is validated before the first irreversible commit (Codex R3 #4)
+            for c in self.clients:
+                c.memory.check(res["alloc"][int(c.id)], task)
+        except Exception:
+            for c in self.clients:
+                c.memory.discard_pool()
+            raise
+        for c in self.clients:  # commit irreversible eviction [M1.3]
             c.memory.apply(res["alloc"][int(c.id)], task)
         acct = [c.memory.accounting() for c in self.clients]
         fed = {}
@@ -323,7 +342,8 @@ class FedDMSv2Server(GenReplayServer):
     def _geometry(self, seen, policy):
         """Client summaries on the frozen global model [G.*]; utility U and interference penalty for Phase II."""
         with_grads = policy == "aggregation"
-        summ = {int(c.id): c.geometry_summary(self.global_model, seen, with_grads, float(self.v2["v2_rho_r"]))
+        dual = self.v2["v2_interference"] == "dualqp"
+        summ = {int(c.id): c.geometry_summary(self.global_model, seen, with_grads, float(self.v2["v2_rho_r"]), dual)
                 for c in self.clients}
         lam = float(self.v2["v2_lambda_I"])
         log = {"undefined_cosines": sum(len(s["undefined"]) for s in summ.values())}
@@ -342,15 +362,17 @@ class FedDMSv2Server(GenReplayServer):
                 cs = _s[k]["gram_classes"]
                 idx = [cs.index(c) for c in sorted(S)]
                 out = P.loss_qp(_s[k]["gram"].numpy()[np.ix_(idx, idx)], np.array([_s[k]["r"][c] for c in sorted(S)]))
+                if out["status"] == P.NUMERICAL_FAILURE:  # not a certified infeasibility: fail loudly (R3 #6)
+                    raise A.AssignmentError(f"client {k}: dual-QP cost of {sorted(S)} failed numerically")
                 return lam * (out["cost"] if out["status"] == P.FEASIBLE else math.inf)
-        # bytes actually uploaded per client (fp32 scalars / vectors): n, Q, cosines; grads; Gram + residuals
+        # bytes of the fields each summary actually carries (fp64 as computed): n, Q, cosines; grads; Gram + r
         nbytes = 0
         for s in summ.values():
             nc = len(s["n"])
-            nbytes += 4 * (2 * nc + nc * (nc - 1) // 2)
-            nbytes += sum(4 * g.numel() for g, _ in s["grads"].values())
-            if self.v2["v2_interference"] == "dualqp":
-                nbytes += 4 * (nc * nc + nc)
+            nbytes += 8 * (2 * nc + nc * (nc - 1) // 2)
+            nbytes += sum(8 * g.numel() for g, _ in s["grads"].values())
+            if s["gram"] is not None:
+                nbytes += 8 * (s["gram"].numel() + len(s["r"]))
         self.upload_bytes["assignment"] += nbytes
         log["upload_bytes"] = nbytes
         return U, penalty, log

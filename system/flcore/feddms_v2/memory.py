@@ -76,8 +76,9 @@ class ExemplarMemory:
         return np.random.default_rng([self.seed, 7919, self.client_id, int(c), int(task)]).permutation(n)
 
     # --------------------------------------------------------------- apply
-    def apply(self, alloc, task):
-        """Commit alloc {c: m} at the boundary closing ``task``. Validates everything before mutating."""
+    def check(self, alloc, task):
+        """Validate alloc {c: m} for the boundary closing ``task`` without mutating anything. Returns the
+        normalised alloc. The server checks every client before the first irreversible commit (Codex R3 #4)."""
         alloc = {int(c): int(m) for c, m in alloc.items() if int(m) > 0}
         if any(m < 0 for m in alloc.values()) or sum(alloc.values()) > self.capacity:
             raise AssertionError(f"client {self.client_id}: allocation {sum(alloc.values())} exceeds capacity "
@@ -91,6 +92,19 @@ class ExemplarMemory:
                                         f"{len(self.rid.get(c, ()))} retained exemplars without new real exposure")
             if c in pool and m > len(pool[c][1]):
                 raise AssertionError(f"client {self.client_id}: class {c} asks {m} > {len(pool[c][1])} candidates")
+            if c in pool:  # an id with an eviction record never re-enters, not even when offered again [M1.3]
+                live = set(self.rid.get(c, np.zeros(0, np.int64)).tolist())
+                for r in pool[c][1][self._order(task, c, len(pool[c][1]))[:m]].tolist():
+                    e = self.manifest.get((c, r))
+                    if r not in live and e is not None and e["evicted_at"] is not None:
+                        raise ResurrectionError(f"client {self.client_id}: class {c} row {r} was evicted at task "
+                                                f"{e['evicted_at']} and cannot be re-admitted")
+        return alloc
+
+    def apply(self, alloc, task):
+        """Commit alloc {c: m} at the boundary closing ``task``. Validates everything before mutating."""
+        alloc = self.check(alloc, task)
+        ptask, pool = self.pool if self.pool is not None else (None, {})
         rec = {"task": int(task), "kept": {}, "evicted": {}, "admitted": {}}
         new_x, new_rid = {}, {}
         for c in sorted(set(self.rid) | set(pool)):
@@ -102,7 +116,7 @@ class ExemplarMemory:
                 keep_x, keep_r = rows[torch.as_tensor(order, dtype=torch.long)].clone(), rids[order]
                 live = set(old.tolist())
                 for r in keep_r.tolist():
-                    if r not in live:  # new admission (a previously evicted id may return only via new exposure)
+                    if r not in live:  # new admission (check() rejected previously evicted ids)
                         self.manifest[(c, r)] = {"acquired": int(task), "retained_through": None, "evicted_at": None}
                 rec["admitted"][c] = int(m)
             else:

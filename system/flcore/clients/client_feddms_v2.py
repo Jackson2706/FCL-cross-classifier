@@ -13,7 +13,7 @@ import time
 import numpy as np
 import torch
 from flcore.clients.client_genreplay import clientGenReplay
-from flcore.common.replay import replay_plan, synthesize
+from flcore.common.replay import synthesize
 from flcore.common.rng import isolated_rng, preserved_module_mode
 from flcore.feddms_v2 import diagnostics as D
 from flcore.feddms_v2 import geometry as G
@@ -21,6 +21,7 @@ from flcore.feddms_v2.losses import RowFreezer, combine, loss_terms
 from flcore.feddms_v2.memory import ExemplarMemory, ResurrectionError
 from flcore.feddms_v2.reconstruction import ClientTerm
 from torch.cuda.amp import GradScaler, autocast
+from torch.utils.data import DataLoader
 from utils.data_utils import PROTOCOL_DATASETS
 
 
@@ -46,6 +47,8 @@ class clientFedDMSv2(clientGenReplay):
         if int(task) != int(self.current_task):
             raise ResurrectionError(f"client {self.id}: training data of task {task} requested during task "
                                     f"{self.current_task}; historical data is only available from the private memory")
+        if len(self.train_data) == 0:  # empty shard (e.g. Dir 0.1): no shuffled sampler over nothing (Codex R3 #1)
+            return DataLoader(self.train_data, batch_size=batch_size or self.batch_size, shuffle=False)
         return super().load_train_data(task, batch_size)
 
     def next_task(self, train, label_info=None, if_label=True):
@@ -67,13 +70,17 @@ class clientFedDMSv2(clientGenReplay):
         old = set(self.old_classes)
         return [c for c in self.memory.classes() if c in old]
 
+    def active(self):
+        """[L.1] A_k = retained historical classes U current classes with data."""
+        return sorted(set(self.retained()) | {c for c, n in self.current_counts().items() if n > 0})
+
     def support(self):
         """[L.1] CE support: A_k (active), C_seen (seen) or None (all rows, legacy parity)."""
         if self.loss_mask == "all":
             return None
         if self.loss_mask == "seen":
             return sorted(self.seen_classes)
-        return sorted(set(self.retained()) | {c for c, n in self.current_counts().items() if n > 0})
+        return self.active()
 
     def row_ids(self):
         """Global row ids (index into <class>.npy) of the current training rows, from train_assign [M1.1]."""
@@ -93,6 +100,8 @@ class clientFedDMSv2(clientGenReplay):
 
     def stage_candidates(self, task):
         """[M1.2] Offer the closing task's training rows (with global row ids) to the private memory."""
+        if int(task) != int(self.current_task):
+            raise ResurrectionError(f"client {self.id}: staging task {task} during task {self.current_task}")
         self.memory.offer(task, self.train_data.X, self.train_data.Y, self.row_ids())
 
     # -------------------------------------------------------------- features
@@ -114,7 +123,7 @@ class clientFedDMSv2(clientGenReplay):
             out.update({c: rows for c, (rows, _) in self.memory.pool[1].items()})
         return out
 
-    def geometry_summary(self, model, seen, with_grads=False, rho_r=0.1):
+    def geometry_summary(self, model, seen, with_grads=False, rho_r=0.1, dual=False):
         """[G.1]-[G.5] on the frozen global model over the candidate rows. Uploads (counted by the server): n, Q, the
         cosine matrix; with_grads -> class gradients g_kc (aggregation-aware) ; the Gram and residuals r = rho_r R_c
         (dual-QP assignment, [Q.1])."""
@@ -129,8 +138,9 @@ class clientFedDMSv2(clientGenReplay):
         I, cos, undefined = G.interference(grads)
         loss = {c: float(G.ce_loss(Hb[y == c], y[y == c], Wb, seen)) for c in cs}
         return {"n": {c: grads[c][1] for c in cs}, "Q": G.competence(Hb, y, Wb, seen), "I": I, "cos": cos,
-                "undefined": undefined, "grads": grads if with_grads else {}, "gram": G.gram(grads, cs),
-                "gram_classes": cs, "r": {c: rho_r * loss[c] for c in cs}}
+                "undefined": undefined, "grads": grads if with_grads else {},
+                "gram": G.gram(grads, cs) if dual else None, "gram_classes": cs,
+                "r": {c: rho_r * loss[c] for c in cs} if dual else {}}
 
     def reconstruction_term(self, model):
         """[R.1]-[R.2] Q_k,c: retained memory of historical classes and the current-task rows, frozen encoder."""
@@ -138,7 +148,7 @@ class clientFedDMSv2(clientGenReplay):
         X, Y = self.train_data.X, torch.as_tensor(self.train_data.Y).long().view(-1)
         for c in torch.unique(Y).tolist():
             feats[int(c)] = self._features(model, X[Y == c])
-        return ClientTerm(feats)
+        return ClientTerm(feats).handle()  # the server sees stats() and term() only (Codex R3 #2)
 
     # ---------------------------------------------------------------- replay
     def _replay_batch(self, b, step):
@@ -152,22 +162,28 @@ class clientFedDMSv2(clientGenReplay):
             return torch.stack([self.train_tf(r) for r in x]), y
         if self.generator is None:
             return None, None
-        plan = replay_plan("matched", b, "1:1", sorted(set(self.old_classes) | set(self.current_labels)),
-                           self.current_labels)
-        if not plan:
+        old = sorted(set(self.old_classes) - set(self.current_labels))
+        if not old:
             return None, None
+        # 1:1 balanced over old classes; the remainder rotates with the step so no class is starved (Codex R3 #5).
+        counts = [b // len(old)] * len(old)
+        for i in range(b % len(old)):
+            counts[(step + i) % len(old)] += 1
+        plan = [(c, n) for c, n in zip(old, counts) if n > 0]
         imgs, labels = synthesize(self.generator, plan, self.nz, self.device,
                                   seed=(int(self.replay_seed) * 1000003 + step) % (2 ** 63))
         return imgs.cpu(), labels.cpu()
 
     # ---------------------------------------------------------------- train
     def train(self, task=None):
-        loader = self._loader(self.load_train_data(task=task).dataset)
+        data = self.load_train_data(task=task).dataset
+        loader = self._loader(data) if len(data) else []  # empty shard: no local update, logged (Codex R3 #1)
         support = self.support()
         cur = self.current_counts()
         kd_on = self.kd_weight > 0 and self.teacher is not None and self.current_task > 0 and len(self.old_classes) > 1
-        inactive = sorted(set(range(self.model.head.weight.shape[0])) - set(support)) \
-            if (self.freeze_inactive and support is not None) else []
+        # [L.6] frozen rows = complement of A_k, whatever the CE support is (Codex R3 #9)
+        inactive = sorted(set(range(self.model.head.weight.shape[0])) - set(self.active())) \
+            if self.freeze_inactive else []
         self.memory.start_round(self.replay_seed)
         draws0, rep0 = self.memory.draws, self.memory.repeats
         self.model.to(self.device)
@@ -180,14 +196,14 @@ class clientFedDMSv2(clientGenReplay):
         step = 0
         for _ in range(self.local_epochs):
             for x, y in loader:
-                if x.size(0) < 2:
-                    continue  # train-mode BN at 1x1 spatial (ResNet layer4) rejects batch size 1
                 xr, yr = self._replay_batch(x.size(0), step)
                 step += 1
                 is_rep = torch.zeros(len(y), dtype=torch.bool)
                 if xr is not None:
                     x, y = torch.cat([x, xr]), torch.cat([y, yr])
                     is_rep = torch.cat([is_rep, torch.ones(len(yr), dtype=torch.bool)])
+                if x.size(0) < 2:
+                    continue  # train-mode BN at 1x1 spatial (ResNet layer4) rejects a combined batch of size 1
                 x, y, is_rep = x.to(self.device, non_blocking=True), y.to(self.device), is_rep.to(self.device)
                 n_new += int((~is_rep).sum())
                 n_rep += int(is_rep.sum())
@@ -213,10 +229,10 @@ class clientFedDMSv2(clientGenReplay):
         self.optimizer.zero_grad(set_to_none=True)
         if teacher is not None:
             self.teacher.to("cpu")
-        inact = [] if support is None else sorted(set(range(self.model.head.weight.shape[0])) - set(support))
+        inact = sorted(set(range(self.model.head.weight.shape[0])) - set(self.active()))
         self.log = {"round_in_task": self.round_in_task, "global_round": self.global_round, "support": support,
                     "current_counts": cur, "retained": self.memory.counts(), "kd": kd_on, "frozen_rows": inactive,
-                    "processed_new": n_new, "processed_replay": n_rep,
+                    "processed_new": n_new, "processed_replay": n_rep, "steps": n_batches,
                     "replay_draws": self.memory.draws - draws0, "replay_repeats": self.memory.repeats - rep0,
                     "loss_terms_mean": {k: v / max(1, n_batches) for k, v in sums.items()},
                     "update_norms": D.update_norms(before, self.model, {"inactive_rows": inact})}

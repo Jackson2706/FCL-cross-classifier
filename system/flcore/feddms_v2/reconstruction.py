@@ -10,6 +10,9 @@ proximal gradient ONCE, steps eta = scale / L_hat with L_hat = 1/2 sum_c (omega_
 Rows outside ``seen`` (future classes) are never read or written. Shapes: Wb [C, d+1] float64.
 """
 
+import math
+import types
+
 import torch
 from flcore.feddms_v2 import geometry as G
 
@@ -33,14 +36,19 @@ def due(schedule, round_in_task, rounds_per_task, every=1):
 
 
 class ClientTerm:
-    """One reconstruction client. ``feats`` {c: Hb_c [n_c, d+1]} computed with the frozen global encoder."""
+    """One reconstruction client; the per-example features {c: Hb_c [n_c, d+1]} stay private to it."""
 
     def __init__(self, feats):
-        self.feats = {int(c): h.double() for c, h in feats.items() if len(h)}
+        self._feats = {int(c): h.double() for c, h in feats.items() if len(h)}
+
+    def handle(self):
+        """What the server receives: the two message types of [R.4] and nothing else. shortcut: a single-process
+        simulator cannot enforce the boundary (closures are inspectable); the server code calls only these two."""
+        return types.SimpleNamespace(stats=self.stats, term=self.term)
 
     def stats(self):
         """{c: (n_kc, sum ||hb||^2)} -- 2 scalars per class, the only data-dependent upload besides gradients."""
-        return {c: (int(len(h)), float((h * h).sum())) for c, h in self.feats.items()}
+        return {c: (int(len(h)), float((h * h).sum())) for c, h in self._feats.items()}
 
     def term(self, Wb, seen, coef, free):
         """(F_k, grad F_k [C, d+1] zero outside ``free``). ``coef`` {c: omega_c / N_c}."""
@@ -48,7 +56,7 @@ class ClientTerm:
         F = 0.0
         seen = [int(c) for c in seen]
         idx = torch.as_tensor(seen)
-        for c, h in self.feats.items():
+        for c, h in self._feats.items():
             if c not in coef:
                 continue
             y = torch.full((len(h),), c, dtype=torch.long)
@@ -107,14 +115,27 @@ def reconstruct(Wb0, clients, seen, mu=0.01, iters=10, lr_scale=1.0, weighting="
     cfg = setup([c.stats() for c in clients], seen, weighting, freeze_missing)
     if cfg is None or not cfg["free"]:
         return None, {"skipped": "no reconstruction data (C_rec empty)"}
+    if not math.isfinite(cfg["L_ce"]) or not torch.isfinite(Wb0).all():
+        return None, {"failed": "non-finite client statistics or initial head", "N": cfg["N"]}
     L_hat = cfg["L_ce"] + mu
     eta = lr_scale / L_hat
     Wb0 = Wb0.double()
     W = Wb0.clone()
     log = {"N": cfg["N"], "C_rec": cfg["C_rec"], "missing": cfg["missing"], "free": cfg["free"],
            "omega": cfg["omega"], "L_hat": L_hat, "kappa_bound": L_hat / mu, "eta": eta, "F": [], "grad_norm": [],
-           "descent_violations": 0, "clients": len(clients)}
-    F, g = objective([c.term(W, cfg["seen"], cfg["coef"], cfg["free"]) for c in clients], W, Wb0, cfg["free"], mu)
+           "descent_violations": 0, "clients": len(clients), "evaluations": 0}
+
+    def evaluate(Wc):  # one round trip: head down, (F_k, grad F_k) up, per client
+        log["evaluations"] += 1
+        return objective([c.term(Wc, cfg["seen"], cfg["coef"], cfg["free"]) for c in clients], Wc, Wb0,
+                         cfg["free"], mu)
+
+    def finite(F_, g_, W_):
+        return math.isfinite(F_) and bool(torch.isfinite(g_).all()) and bool(torch.isfinite(W_).all())
+
+    F, g = evaluate(W)
+    if not finite(F, g, W):
+        return None, dict(log, failed="non-finite objective or gradient at the initial head")
     stop = "iterations"
     for _ in range(int(iters)):
         gn = float(g.norm())
@@ -123,8 +144,9 @@ def reconstruct(Wb0, clients, seen, mu=0.01, iters=10, lr_scale=1.0, weighting="
             stop = "grad_tol"
             break
         W = W - eta * g
-        F_new, g_new = objective([c.term(W, cfg["seen"], cfg["coef"], cfg["free"]) for c in clients], W, Wb0,
-                                 cfg["free"], mu)
+        F_new, g_new = evaluate(W)
+        if not finite(F_new, g_new, W):  # a NaN fails every comparison: test explicitly (Codex R3 #3)
+            return None, dict(log, failed="non-finite objective, gradient or iterate")
         if F_new > F - eta * (1 - eta * L_hat / 2) * gn ** 2 + 1e-9 * max(1.0, abs(F)):
             log["descent_violations"] += 1  # impossible in exact arithmetic for scale in (0, 2) [R.6]
         F, g = F_new, g_new

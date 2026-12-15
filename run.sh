@@ -12,7 +12,7 @@ export WANDB_ENTITY="${WANDB_ENTITY:-jackson2706}" WANDB_PROJECT="${WANDB_PROJEC
 # FedDMS v2 (scripts/feddms_v2_launch.py): --v2, a feddms_v2_* suite, a v2 method or a v2-only option
 for arg in "$@"; do
   case "$arg" in
-    --v2|--memory-budget*|--concentration*|feddms_v2_*|*G0[01]*|*G1[01]*|*V2-*|*FedDMS-v2*)
+    --v2|--memory-budget*|--concentration*|feddms_v2_*|--suite=feddms_v2_*|*G0[01]*|*G1[01]*|*V2-*|*FedDMS-v2*)
       exec python -B scripts/feddms_v2_launch.py "$@" ;;
   esac
 done

@@ -131,6 +131,14 @@ def test_05_evicted_samples_cannot_reappear():
         mem.apply({0: 5, 1: 6}, 2)
     mem.apply({1: 6}, 2)
     assert mem.availability().get(0, 0) == 0
+    evicted = [e["row"] for e in mem.manifest_records() if e["class"] == 0 and e["evicted_at"] is not None]
+    X0, Y0 = rows(10, 0)
+    mem.offer(3, X0, Y0, np.arange(10) * 3 + 1)  # the same global rows offered again (a buggy caller)
+    picked = (np.arange(10) * 3 + 1)[mem._order(3, 0, 10)[:10]]
+    assert set(evicted) & set(picked.tolist())
+    with pytest.raises(ResurrectionError, match="cannot be re-admitted"):
+        mem.check({0: 10, 1: 2}, 3)  # Codex R3 #4: provenance is never overwritten
+    assert mem.counts() == {1: 6}  # check() mutates nothing
     res = A.solve("random", {0: mem.availability(), 1: {0: 10, 1: 10}}, [0, 1], {0: 12, 1: 12}, q=1)
     assert 0 not in res["assign"][0]  # no longer eligible
 
@@ -142,6 +150,8 @@ def test_06_future_task_data_cannot_enter_memory(monkeypatch):
         with pytest.raises(ResurrectionError):
             c.load_train_data(task=other)
     assert c.load_train_data(task=1) == "loaded"
+    with pytest.raises(ResurrectionError, match="staging task 0"):
+        c.stage_candidates(0)
     mem = offered([0], task=3)
     with pytest.raises(AssertionError, match="pool of task 3"):
         mem.apply({0: 2}, 2)
@@ -306,7 +316,7 @@ def test_19_summaries_do_not_mutate_model():
     model = c.model
     model.train()
     state = copy.deepcopy(model.state_dict())
-    out = c.geometry_summary(model, [0, 1, 2, 3], with_grads=True)
+    out = c.geometry_summary(model, [0, 1, 2, 3], with_grads=True, dual=True)
     assert model.training and all(torch.equal(state[k], v) for k, v in model.state_dict().items())
     assert set(out["Q"]) == {0, 1, 2, 3} and out["gram"].shape == (4, 4)
 
@@ -402,6 +412,39 @@ def test_26_replay_counts_match_exposure(local_loader):
     assert c.log["processed_replay"] == c.log["processed_new"] == 32
     assert c.log["replay_draws"] == 32 and c.log["replay_repeats"] == 32 - 12  # 12 exemplars, 32 draws
     assert c.log["support"] == [0, 1, 2, 3]
+    # synthetic gate: the per-batch remainder rotates, so every old class is replayed (Codex R3 #5)
+    c.replay_source, c.generator = "synthetic", object()
+    c.old_classes = list(range(8))
+    c.current_labels = [8, 9]
+    got = {}
+    import flcore.clients.client_feddms_v2 as CM
+    orig = CM.synthesize
+    CM.synthesize = lambda gen, plan, nz, dev, seed: (torch.zeros(sum(n for _, n in plan), 1),
+                                                     torch.tensor([cl for cl, n in plan for _ in range(n)]))
+    try:
+        for step in range(8):
+            for v in c._replay_batch(3, step)[1].tolist():
+                got[v] = got.get(v, 0) + 1
+    finally:
+        CM.synthesize = orig
+    assert got == {k: 3 for k in range(8)}  # 8 batches of 3 -> each old class exactly 3 times
+
+
+def test_26b_empty_and_singleton_shards(local_loader, monkeypatch):
+    # Codex R3 #1: an empty shard (Dir 0.1) neither crashes nor counts as an update; a singleton batch still trains
+    # once replay makes the combined batch valid.
+    c = make_client(task=1, current=(2,))
+    c.train_data = Transform_dataset(torch.zeros(0, D_IN), torch.zeros(0, dtype=torch.long), None)
+    monkeypatch.setattr(clientbase.Client, "load_train_data", lambda self, task, batch_size=None: pytest.fail("x"))
+    assert list(c.load_train_data(task=1)) == []  # the inherited train_metrics pass iterates nothing
+    c.train(task=1)
+    assert c.log["steps"] == 0 and c.log["processed_new"] == 0
+    c = make_client(task=1, current=(2,))
+    c.train_data = Transform_dataset(*rows(1, 2), None)
+    monkeypatch.setattr(clientbase.Client, "load_train_data",
+                        lambda self, task, batch_size=None: DataLoader(self.train_data, batch_size=8))
+    c.train(task=1)
+    assert c.log["steps"] == 1 and c.log["processed_new"] == 1 and c.log["processed_replay"] == 1
 
 
 def test_27_task_zero_no_replay_or_kd(local_loader):
@@ -450,6 +493,10 @@ def test_31_strict_row_freezing_handles_optimizer_state(local_loader):
     st = c.optimizer.state[head.weight]
     assert torch.all(st["exp_avg"][frozen] == 0) and torch.all(st["exp_avg_sq"][frozen] == 0)
     assert not torch.equal(head.weight[[0, 2, 3]], W0[[0, 2, 3]])
+    c = make_client(task=1, freeze=True, retained=(0,), mask="seen")  # Codex R3 #9: complement of A_k, not support
+    c.seen_classes = [0, 1, 2, 3]  # class 1 is seen but neither retained nor current here
+    c.train(task=1)
+    assert c.log["support"] == [0, 1, 2, 3] and c.log["frozen_rows"] == [1, 4, 5]
 
 
 # ================================================================== aggregation 32-42
@@ -526,6 +573,7 @@ class _Up:
         self.train_time_cost = {"num_rounds": 1, "total_cost": 0.0}
         self.send_time_cost = {"num_rounds": 1, "total_cost": 0.0}
         self.classes_so_far = [0]
+        self.log = {"steps": 1}
 
 
 def _server_for_receive(models, ns):
@@ -545,24 +593,42 @@ def test_38_rejected_uploads_cannot_influence_aggregation():
     s = _server_for_receive([good, bad_p, bad_b], [10, 20, 30])
     s.receive_models(keep_uploads=True)
     assert s.uploaded_ids == [0] and s.uploaded_weights == [1.0] and list(s.client_info_dict) == [0]
+    s = _server_for_receive([tiny_model(0), tiny_model(1)], [10, 0])
+    s.clients[1].log = {"steps": 0}  # empty shard: no local update (Codex R3 #1)
+    s.receive_models(keep_uploads=False)
+    assert s.uploaded_ids == [0] and s.uploaded_weights == [1.0]
 
 
-def _agg_server(mode, models, ns, rec="off"):
+def _agg_server(mode, models, ns, rec="off", where=(1, 0, 2)):
     s = _server_for_receive(models, ns)
     s.args = types.SimpleNamespace(bn_buffer_policy="fedavg_buffers", cpt=2)
     s._class_order = np.arange(C)
     s.global_model = tiny_model(9)
     s.global_rounds = 2
-    s.v2 = {"v2_aggregation": mode, "v2_reconstruction": rec, "v2_rec_every": 1}
-    s._where = (1, 0, 2)
+    s.v2 = {"v2_aggregation": mode, "v2_reconstruction": rec, "v2_rec_every": 1, "v2_rec_mu": 0.01, "v2_rec_iters": 5,
+            "v2_rec_lr_scale": 1.0, "v2_rec_weighting": "class", "v2_rec_freeze_missing": True}
+    s._where = where
+    s.rec_log, s.upload_bytes, s.offlog, s.tracker = [], {"reconstruction": 0}, False, None
+    s._v2_eval = lambda *a: None
+    seenby = set()
     for cl in s.clients:
         cl.memory = ExemplarMemory(0, cl.id, 0)
         cl.old_classes = [0, 1]
         cl.retained = lambda: []
         cl.current_counts = (lambda n: (lambda: {2: n // 2, 3: n - n // 2}))(len(cl.train_data))  # IID: n_kc ~ n_k
+
+        def term(model, _k=cl.id):  # client features under the model the server passes in
+            seenby.add(id(model))
+            X, Y = torch_rows((0, 1, 2, 3), 6)
+            with torch.no_grad():
+                model.eval()
+                h = model.base(X + _k).double()
+            hb = torch.cat([h, torch.ones(len(h), 1, dtype=torch.float64)], 1)
+            return RC.ClientTerm({c: hb[Y == c] for c in range(4)}).handle()
+        cl.reconstruction_term = term
     s.receive_models(keep_uploads=False)
     s.aggregate_parameters()
-    return s
+    return (s, seenby) if rec != "off" else s
 
 
 def test_39_ordinary_matches_existing_reference():
@@ -581,7 +647,10 @@ def test_39_ordinary_matches_existing_reference():
 
 def test_40_backbone_identical_across_variants():
     models = [tiny_model(1), tiny_model(2), tiny_model(3)]
-    base = [_agg_server(m, models, [5, 9, 13]).global_model.base.state_dict() for m in ("fedavg", "ordinary", "steward")]
+    base = []
+    for m in ("fedavg", "ordinary", "steward"):
+        random.seed(0)  # receive_models samples the upload order; same order -> same float summation
+        base.append(_agg_server(m, models, [5, 9, 13]).global_model.base.state_dict())
     for other in base[1:]:
         assert all(torch.equal(base[0][k], other[k]) for k in base[0])
 
@@ -598,6 +667,19 @@ def test_41_batchnorm_buffers():
 
 
 def test_42_global_evaluation_uses_actual_global_model():
+    # server path: the v2 evaluator scores self.global_model, never a client replica (Codex R3 #12)
+    s = _agg_server("steward", [tiny_model(1), tiny_model(2)], [10, 30])
+    data = [torch_rows((0, 1), 8), torch_rows((2, 3), 8)]
+    s._test_data = lambda task: data
+    del s._v2_eval  # the fixture stubs it; this test needs the real evaluator
+    s.matrices, s.offlog, s.tracker, s.device = {"all": {"pre": [], "post": []}, "seen": {"pre": [], "post": []}}, \
+        False, None, "cpu"
+    for cl in s.clients:  # replicas deliberately differ from the global model
+        with torch.no_grad():
+            cl.model.head.bias.fill_(1e3)
+    got = s._v2_eval("post", 1, 2)
+    ref = D.eval_metrics(s.global_model, data, [0, 1, 2, 3], [0, 1], "cpu")
+    assert got["task_acc_seen"] == ref["task_acc_seen"] and s.matrices["seen"]["post"] == [ref["task_acc_seen"]]
     m = tiny_model(0)
     data = [torch_rows((0, 1), 8), torch_rows((2, 3), 8)]
     r1 = D.eval_metrics(m, data, [0, 1, 2, 3], [0, 1], "cpu")
@@ -637,6 +719,7 @@ def test_43_same_frozen_encoder_for_every_client():
     model = tiny_model(5)
     x = rows(6, 2)[0]
     assert torch.equal(a._features(model, x), b._features(model, x))  # same encoder, same rows -> same features
+    # server wiring (every client gets the server's aggregated model) is asserted in test 55 via ``seenby``
 
 
 def test_44_encoder_parameters_and_buffers_unchanged():
@@ -646,7 +729,8 @@ def test_44_encoder_parameters_and_buffers_unchanged():
     state = copy.deepcopy(model.state_dict())
     term = c.reconstruction_term(model)
     assert model.training and all(torch.equal(state[k], v) for k, v in model.state_dict().items())
-    assert sorted(term.feats) == [0, 1, 2, 3]  # retained memory (0, 1) + current rows (2, 3)
+    assert sorted(term.stats()) == [0, 1, 2, 3]  # retained memory (0, 1) + current rows (2, 3)
+    assert set(vars(term)) == {"stats", "term"}  # the server handle carries no per-example features (Codex R3 #2)
 
 
 def test_45_reconstruction_uses_all_seen_logits():
@@ -657,7 +741,7 @@ def test_45_reconstruction_uses_all_seen_logits():
     assert torch.all(g[5:] == 0)  # unseen rows: never in the softmax
 
 
-def test_46_47_distributed_objective_and_gradient_equal_centralized():
+def _check_distributed_equals_centralized():
     for seed in range(5):
         clients, H, y, W0, seen = _rec_problem(seed)
         W = W0 + 0.1 * torch.randn_like(W0)
@@ -682,8 +766,26 @@ def test_46_47_distributed_objective_and_gradient_equal_centralized():
                 assert close(Fd, Fa.detach()) and close(gd, ga)
 
 
-test_46_distributed_objective_equals_centralized = test_46_47_distributed_objective_and_gradient_equal_centralized
-test_47_distributed_gradient_equals_centralized = test_46_47_distributed_objective_and_gradient_equal_centralized
+def test_46_distributed_objective_equals_centralized():
+    _check_distributed_equals_centralized()  # objective and gradient are checked together (same solve)
+
+
+def test_47_distributed_gradient_equals_centralized():
+    # an independent oracle for the gradient: finite differences of the pooled objective, no production code
+    clients, H, y, W0, seen = _rec_problem(1)
+    cfg = RC.setup([c.stats() for c in clients], seen)
+    W = W0 + 0.05
+    _, g = RC.objective([c.term(W, seen, cfg["coef"], cfg["free"]) for c in clients], W, W0, cfg["free"], 0.01)
+
+    def pooled(Wv):
+        logp = torch.log_softmax(H @ Wv[seen].T, 1)
+        rows_ = torch.as_tensor(cfg["free"])
+        return float(sum(cfg["omega"][c] * -logp[y == c, seen.index(c)].mean() for c in cfg["C_rec"])
+                     + 0.005 * ((Wv - W0)[rows_] ** 2).sum())
+    for (i, j) in [(0, 0), (2, 3), (3, 5), (1, 1)]:
+        e = torch.zeros_like(W)
+        e[i, j] = 1e-6
+        assert (pooled(W + e) - pooled(W - e)) / 2e-6 == pytest.approx(float(g[i, j]), rel=1e-5, abs=1e-9)
 
 
 def test_48_proximal_gradient_added_once():
@@ -750,6 +852,9 @@ def test_53_missing_reconstruction_classes():
     assert not torch.equal(W2[4], W0[4])  # ablation: competitor-only row moves
     W3, log3 = RC.reconstruct(W0, [RC.ClientTerm({})], seen)
     assert W3 is None and "skipped" in log3  # C_rec empty -> skipped, not divided by zero
+    bad = RC.ClientTerm({0: torch.tensor([[float("nan"), 1.0, 0, 0, 0, 1.0]], dtype=torch.float64)})
+    W4, log4 = RC.reconstruct(W0, clients + [bad], seen)  # Codex R3 #3: NaN never becomes the global head
+    assert W4 is None and "failed" in log4
 
 
 def test_54_reconstruction_modifies_only_intended_parameters():
@@ -764,13 +869,34 @@ def test_55_reconstruction_disabled_matches_reference():
     assert [RC.due("boundary", r, 5) for r in range(5)] == [False] * 4 + [True]
     assert [RC.due("every_J", r, 5, 2) for r in range(5)] == [False, True, False, True, True]  # last always
     models = [tiny_model(1), tiny_model(2)]
-    off = _agg_server("steward", models, [10, 30], rec="off")
-    ref = _agg_server("steward", models, [10, 30])
+    orig = RC.reconstruct
+    RC.reconstruct = lambda *a, **k: pytest.fail("reconstruction ran with schedule off")
+    try:
+        off = _agg_server("steward", models, [10, 30], rec="off")
+    finally:
+        RC.reconstruct = orig
+    # independent Stage I oracle: framework FedAvg, then the row rule applied by hand
+    ref = _server_for_receive(models, [10, 30])
+    ref.args, ref.global_model = types.SimpleNamespace(bn_buffer_policy="fedavg_buffers"), tiny_model(9)
+    serverbase.Server.receive_models(ref)
+    serverbase.Server.aggregate_parameters(ref)
+    prev = tiny_model(9).head
+    aggregate_rows(ref.global_model.head, prev.weight.detach().clone(), prev.bias.detach().clone(),
+                   [{"id": i, "W": m.head.weight.detach(), "b": m.head.bias.detach(), "m": {}, "assigned": set(),
+                     "n_new": {2: n // 2, 3: n - n // 2}} for i, (m, n) in enumerate(zip(models, [10, 30]))],
+                   [0, 1], [2, 3], "steward")
     assert off.rec_record is None and all(
         torch.equal(a, b) for a, b in zip(off.global_model.state_dict().values(), ref.global_model.state_dict().values()))
+    # schedule on (last round): reconstruction runs on the server's own aggregated model, changes seen rows only
+    on, seenby = _agg_server("steward", models, [10, 30], rec="boundary", where=(1, 1, 3))
+    assert on.rec_record and "failed" not in on.rec_record and seenby == {id(on.global_model)}
+    assert torch.equal(on.global_model.head.weight[4:], off.global_model.head.weight[4:])
+    assert not torch.equal(on.global_model.head.weight[:4], off.global_model.head.weight[:4])
+    assert all(torch.equal(a, b) for a, b in zip(on.global_model.base.state_dict().values(),
+                                                  off.global_model.base.state_dict().values()))
 
 
-def test_56_resume_preserves_reconstruction_state():
+def test_56_memory_round_trip_reproduces_reconstruction():
     # No mid-run training resume exists in the framework (audit §3). Reconstruction keeps no state of its own: it is a
     # pure function of (global head, encoder, private memory). Restoring the memory from its state_dict therefore
     # reproduces the solve bit-for-bit.
@@ -844,6 +970,8 @@ def test_60_singular_gradient_configurations():
     assert out["cost"] == pytest.approx(0.5)
     assert P.loss_qp(np.zeros((1, 1)), np.array([1.0]))["status"] == P.INFEASIBLE  # zero gradient, r > 0
     assert P.loss_qp(np.zeros((1, 1)), np.array([-1.0]))["cost"] == 0.0
+    out = P.loss_qp(np.diag([1e12, 1.0]), np.array([1.0, 1.0]))  # Codex R3 #6: per-row feasibility tolerance
+    assert out["cost"] == pytest.approx(0.5 + 0.5e-12, rel=1e-12)
 
 
 def test_61_restricted_gram_matches_direct():
@@ -1028,6 +1156,13 @@ def test_74_existing_baseline_configurations_unchanged(monkeypatch):
         cfg = V.resolve("cifar10", "iid", V.run_key(m, 50, V.DEFAULT_CONC), 0, "exploratory", "t")
         V.check_inherited(cfg, "cifar10", "iid", 0)  # optimizer, lr, epochs, rounds, BN policy ... inherited unchanged
         V.validate_config(cfg)
+    # Codex R3 #7: uniform cells that cannot hold every eligible class are refused before launch
+    cfg_u = V.resolve("cifar10", "iid", "V2-A01__M50", 0, "exploratory", "t")
+    assert V.uniform_capacity_problem(cfg_u) is None
+    cfg_u["v2_memory_budget"] = 7  # IID: 8 seen classes with data at the boundary closing task 3
+    assert "closing task 3" in V.uniform_capacity_problem(cfg_u)
+    with pytest.raises(SystemExit, match="uniform memory needs 8"):
+        V.validate_config(cfg_u)
     a01 = V.a01_config("cifar10", "iid", 0)
     cfg["local_learning_rate"] = a01["local_learning_rate"] * 2
     with pytest.raises(SystemExit, match="verified settings"):
@@ -1057,6 +1192,29 @@ def test_76_dry_run_starts_nothing(monkeypatch, capsys):
     assert calls == [] and "nothing started" in capsys.readouterr().out
     out = subprocess.run(["bash", "-n", os.path.join(REPO, "run.sh")])
     assert out.returncode == 0
+    with pytest.raises(SystemExit):  # Codex R3 #11: materialize writes files, so it refuses --dry-run
+        V.main(["--method", "V2-A11", "--materialize", "--dry-run"])
+    assert "--suite=feddms_v2_*" in open(os.path.join(REPO, "run.sh")).read()
+
+
+def test_77b_completed_attempts_must_match_config_and_evidence(monkeypatch, tmp_path):
+    # Codex R3 #8: a completed attempt counts only for the same scientific config, phase and v2 evidence
+    import feddms_results as Rm
+    V, _ = _launcher(monkeypatch)
+    cfg = V.resolve("cifar10", "iid", "V2-R21__M50", 0, "exploratory", "t")
+    att = tmp_path / "attempt"
+    (att / "res").mkdir(parents=True)
+    (att / "res" / "run_summary.json").write_text("{}")
+    import yaml as _y
+    rec = dict(cfg, launch={"scientific_config_sha256": Rm.scientific_hash(cfg), "phase": "exploratory"})
+    (att / "resolved_config.yaml").write_text(_y.safe_dump(rec))
+    assert V.evidence_problem(str(att), cfg, "exploratory")[0] == "FAILED"  # v2 logs missing
+    for f in ("v2_global_eval.jsonl", "v2_reconstruction.jsonl", "v2_memory.jsonl"):
+        (att / "res" / f).write_text("")
+    assert V.evidence_problem(str(att), cfg, "exploratory") == (None, None)
+    assert V.evidence_problem(str(att), cfg, "final")[0] == "STALE"
+    changed = dict(cfg, v2_rec_mu=0.1)
+    assert V.evidence_problem(str(att), changed, "exploratory")[0] == "STALE"
 
 
 def test_77_resume_does_not_overwrite_completed(monkeypatch, capsys):

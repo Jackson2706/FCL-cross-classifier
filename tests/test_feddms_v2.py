@@ -931,6 +931,18 @@ def test_55b_reconstruction_failures_keep_stage_one(monkeypatch):
                                                          off.global_model.state_dict().values())), fault
 
 
+def test_55c_failed_reconstruction_fails_the_run(monkeypatch):
+    # Codex R5 #1: a run whose scheduled reconstruction failed must not exit cleanly (else it would be COMPLETED)
+    from flcore.servers.server_genreplay import GenReplayServer
+    s = object.__new__(FedDMSv2Server)
+    monkeypatch.setattr(GenReplayServer, "train", lambda self: None)
+    s.rec_log = [{"task": 0, "global_round": 4, "F": [1.0]}]
+    s.train()  # all succeeded: no error
+    s.rec_log.append({"task": 1, "global_round": 9, "failed": "IndexError: x"})
+    with pytest.raises(RuntimeError, match="1 scheduled reconstruction"):
+        s.train()
+
+
 def test_56_memory_round_trip_reproduces_reconstruction():
     # No mid-run training resume exists in the framework (audit §3). Reconstruction keeps no state of its own: it is a
     # pure function of (global head, encoder, private memory). Restoring the memory from its state_dict therefore
@@ -1010,6 +1022,10 @@ def test_60_singular_gradient_configurations():
     assert P.loss_qp(np.diag([1.0, 0.0]), np.array([1.0, 5e-9]))["status"] == P.INFEASIBLE  # zero gradient, r > 0
     out = P.loss_qp(np.diag([1e12, 1e-6]), np.array([1.0, 1.0]))  # Codex R4 #6: badly scaled but feasible
     assert out["status"] == P.FEASIBLE and out["cost"] == pytest.approx(0.5e-12 + 0.5e6, rel=1e-9)
+    H_, r_ = np.diag([1.0, 1e12]), np.array([1.0, 0.005])  # Codex R5 #6: feasibility in original units
+    out = P.loss_qp(H_, r_)
+    assert out["status"] == P.FEASIBLE and (H_ @ out["mu"] >= r_ - 1e-9).all()
+    assert out["cost"] == pytest.approx(0.5 + 0.5 * 0.005 ** 2 / 1e12, rel=1e-9)
 
 
 def test_61_restricted_gram_matches_direct():
@@ -1216,7 +1232,7 @@ def test_75_manifests_identify_every_mechanism(monkeypatch):
             assert sw.replace("v2_", "") in mech, sw
     assert mech["assignment"] == "conflict" and mech["reconstruction"] == "boundary" and mech["global_margin_qp"] is False
     wid = cfg["wandb"]["id"]
-    for part in ("v2-r21", "cifar10", "dir05", "m50", "seed1", "v2s-1", V.L.git("rev-parse", "--short=8", "HEAD")):
+    for part in ("v2-r21", "cifar10", "dir05", "m50", "seed1", V.BASE["config_version"].split()[0], V.L.git("rev-parse", "--short=8", "HEAD")):
         assert part in wid, part
     assert "key" not in str(cfg["wandb"]).lower() or "api" not in str(cfg["wandb"]).lower()  # no credential fields
     assert V.run_key("V2-R20", 50, 0.5) == V.run_key("V2-A21", 50, 0.5) == "V2-A21__M50"  # aliases share one run
@@ -1228,6 +1244,8 @@ def test_76_dry_run_starts_nothing(monkeypatch, capsys):
     assert V.main(["--suite", "feddms_v2_replay_gate,feddms_v2_memory_factorial", "--memory-budget", "50",
                    "--dry-run"]) == 0
     assert calls == [] and "nothing started" in capsys.readouterr().out
+    root = REPO + "/outputs/__nonexistent__"
+    assert V.print_status(root, None) == 0  # no root: no crash
     out = subprocess.run(["bash", "-n", os.path.join(REPO, "run.sh")])
     assert out.returncode == 0
     with pytest.raises(SystemExit):  # Codex R3 #11: materialize writes files, so it refuses --dry-run
@@ -1257,16 +1275,33 @@ def test_77b_completed_attempts_must_match_config_and_evidence(monkeypatch, tmp_
     for f in ("v2_global_eval.jsonl", "v2_reconstruction.jsonl", "v2_memory.jsonl", "v2_memory_manifest.jsonl"):
         write(f, [])
     assert V.evidence_problem(str(att), cfg, "exploratory")[0] == "FAILED"  # empty logs are not evidence
-    write("v2_global_eval.jsonl", [{"phase": "post", "task_acc_all": [0.5] * (t + 1)} for t in range(5)])
-    write("v2_memory.jsonl", [{"assign": {}} for _ in range(4)])
-    write("v2_reconstruction.jsonl", [{"F": [1.0]} for _ in range(4)] + [{"failed": "x"}])
+    write("v2_global_eval.jsonl", [{"phase": "post", "task": t, "task_acc_all": [], "task_acc_seen": []}
+                                   for t in range(5)])
+    assert "post-boundary" in V.evidence_problem(str(att), cfg, "exploratory")[1]  # empty vectors (Codex R5 #1)
+    write("v2_global_eval.jsonl", [{"phase": "post", "task": t, "task_acc_all": [0.5] * (t + 1),
+                                    "task_acc_seen": [0.6] * (t + 1)} for t in range(5)])
+    write("v2_memory.jsonl", [{"boundary": b, "assign": {}, "alloc": {k: {} for k in range(20)}} for b in range(4)])
+    write("v2_memory_manifest.jsonl", [{"boundary": b, "clients": {}} for b in range(4)])
+    ok_rec = [{"task": t, "global_round": 5 * t + 4, "F": [1.0, 0.9]} for t in range(5)]
+    write("v2_reconstruction.jsonl", ok_rec[:4] + [{"task": 4, "global_round": 24, "failed": "x"}])
     assert "reconstruction ran 4/5" in V.evidence_problem(str(att), cfg, "exploratory")[1]
-    write("v2_reconstruction.jsonl", [{"F": [1.0]} for _ in range(5)])
+    write("v2_reconstruction.jsonl", ok_rec[:4] + [ok_rec[3]])  # a duplicate cannot stand in for a missing boundary
+    assert V.evidence_problem(str(att), cfg, "exploratory")[0] == "FAILED"
+    write("v2_reconstruction.jsonl", ok_rec)
     assert V.evidence_problem(str(att), cfg, "exploratory") == (None, None)
     assert V.evidence_problem(str(att), cfg, "final")[0] == "STALE"
     assert V.evidence_problem(str(att), dict(cfg, v2_rec_mu=0.1), "exploratory")[0] == "STALE"
     (att / "resolved_config.yaml").write_text(": not yaml :")
     assert V.evidence_problem(str(att), cfg, "exploratory")[0] == "FAILED"  # unreadable -> invalid, no crash
+
+
+def test_77c_status_skips_registry_files(monkeypatch, tmp_path, capsys):
+    V, _ = _launcher(monkeypatch)  # Codex R5 #2: the launcher writes registry.jsonl at the root
+    (tmp_path / "registry.jsonl").write_text("{}\n")
+    (tmp_path / "cifar10" / "iid" / "V2-A11__M50" / "seed_0").mkdir(parents=True)
+    (tmp_path / "cifar10" / "iid" / "V2-A11__M50" / "notes.txt").write_text("")
+    assert V.print_status(str(tmp_path), None) == 0
+    assert "cifar10/iid/V2-A11__M50/seed_0" in capsys.readouterr().out
 
 
 def test_77_resume_does_not_overwrite_completed(monkeypatch, capsys):

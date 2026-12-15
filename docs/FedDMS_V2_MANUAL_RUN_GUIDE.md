@@ -83,8 +83,8 @@ bash run.sh --suite feddms_v2_memory_factorial --protocol dir05,dir01 --memory-b
   FAILED or INTERRUPTED keys. `--rerun` adds a new attempt folder. A completed attempt is never overwritten.
 - **Validity.** Planning and `--status` re-check every COMPLETED attempt against the current config and protocol
   hashes (else STALE, needs `--rerun`) and against its v2 logs: one post-boundary evaluation per task, one memory
-  record per non-final boundary, and every scheduled reconstruction successful (else FAILED). The process-level
-  `status.json` may say COMPLETED for such a run; trust `bash run.sh --v2 --status`. Bump `config_version` in
+  record per non-final boundary, and every scheduled reconstruction successful (else FAILED). A run whose scheduled reconstruction failed
+  also exits non-zero, so the process-level status is FAILED too. Bump `config_version` in
   `base.yaml` when code semantics change, so older attempts become STALE.
 
 ## 6. What each run writes
@@ -100,7 +100,8 @@ bash run.sh --suite feddms_v2_memory_factorial --protocol dir05,dir01 --memory-b
 | `run_summary.json` | final AA and forgetting (all and seen), memory bytes, teacher bytes, generator bytes, extra upload bytes, solver and reconstruction seconds |
 
 W&B receives scalars and the small summary files only (`resolved_config.json`, which holds local paths, is not
-uploaded; `WANDB_CONSOLE=off` keeps console lines local). Raw images, embeddings, gradients and the manifest stay on disk.
+uploaded; v2 launches force `WANDB_CONSOLE=off`, `WANDB__DISABLE_META=true`, `WANDB_DISABLE_GIT=true` and
+`WANDB_DISABLE_CODE=true`, so console lines, host and argv metadata, git and code stay local). Raw images, embeddings, gradients and the manifest stay on disk.
 
 ## 7. Smoke run (optional; your call, uses the GPU)
 

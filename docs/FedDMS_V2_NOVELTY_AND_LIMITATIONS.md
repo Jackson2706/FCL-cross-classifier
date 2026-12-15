@@ -65,7 +65,9 @@ projections (cf. GEM); the KL flip barrier (elementary derivation, formulation [
    reconstruction data are frozen by default (ablation: competitor-only update). Reconstruction uses the test
    transform on training rows, never calibration or test rows.
 6. **Selection.** Seeded random prefixes, identical across cells; herding is not implemented.
-7. **Gate matching.** The replay gate does not share a task-0 checkpoint across runs; task-0 equality relies on
+7. **Gate matching.** On CUDA an AMP overflow skips an optimizer step; paired gate cells (G10 vs G11) can then
+   differ in successful steps even with matched batches. Compare `batches`, `steps` and accepted ids in
+   `v2_rounds.jsonl` before claiming matched updates. The replay gate does not share a task-0 checkpoint across runs; task-0 equality relies on
    seeding and RNG isolation and must be checked from the matrices.
 8. **No mid-run resume.** A failed run restarts. Memory serialization exists and is tested (test 56), but no run-level
    resume uses it. `--resume` relaunches failed keys from the start and never overwrites completed attempts.

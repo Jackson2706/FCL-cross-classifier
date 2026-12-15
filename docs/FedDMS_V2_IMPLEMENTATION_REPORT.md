@@ -25,7 +25,7 @@ New (v2 is a separate, identifiable method `FedDMSv2`; no v1 file is overwritten
 | `system/flcore/clients/client_feddms_v2.py` | client: data guard, replay, training, summaries, reconstruction handle | — |
 | `system/flcore/servers/server_feddms_v2.py` | server: `check_v2`, accepted cohort, Stage I + reconstruction, memory boundary, logs | — |
 | `scripts/feddms_v2_launch.py` | v2 launcher (inherits materialized A01 configs; manifests; checks) | — |
-| `configs/feddms_v2/{base,methods}.yaml` | defaults (`config_version: v2s-1`) and 31 cells, 6 suites | — |
+| `configs/feddms_v2/{base,methods}.yaml` | defaults (`config_version: v2s-2`) and 31 cells, 6 suites | — |
 | `tests/test_feddms_v2.py` | 78 numbered tests of spec §21 + 2 regression tests | — |
 | `docs/FedDMS_V2_*.md` | the 12 required documents | — |
 
@@ -48,7 +48,8 @@ No dependency on removed FedRUA code; no new package dependency (numpy, scipy, c
 | `eabe315` | configs, launcher, routing; tests 74–77 |
 | `7a25c7b` | documents |
 | `ebafd94`, `8e94e9c` | Codex code review R3 (12 findings, all accepted and fixed, each with a regression test) |
-| next commit | Codex final audit R4 (verdict BLOCKED; 9 findings, all accepted and fixed) |
+| `91306ca` | Codex final audit R4 (verdict BLOCKED; 9 findings, all accepted and fixed) |
+| next commit | Codex verification R5 (verdict BLOCKED on one HIGH; 6 findings, fixed or documented) |
 
 Bugs found by the tests (not by review):
 1. Stage I historical rows were written into the head that FedAvg then replaced, so steward aggregation had no effect.
@@ -57,7 +58,7 @@ Bugs found by the tests (not by review):
 
 ## Tests
 
-`CUDA_VISIBLE_DEVICES="" python -B -m pytest -q -p no:cacheprovider tests/test_feddms_v2.py` → **81 passed** (~45 s,
+`CUDA_VISIBLE_DEVICES="" python -B -m pytest -q -p no:cacheprovider tests/test_feddms_v2.py` → **83 passed** (~45 s,
 CPU). Mapping to formula IDs: `FedDMS_V2_MATH_CODE_TRACEABILITY.md`.
 
 Other suites: `test_no_secrets.py` and `test_feddms_online_imports.py` pass. Five tests in `test_feddms_launcher.py`

@@ -60,9 +60,10 @@ def loss_qp(H, r, tol=1e-9):
 
 def _loss_qp_unit(H, r, tol):
     d = np.sqrt(np.diag(H))
+    r_orig = r
     H, r = H / np.outer(d, d), r / d
     s = len(r)
-    if (r <= tol).all():
+    if (r_orig <= tol).all():
         return {"status": FEASIBLE, "cost": 0.0, "mu": np.zeros(s)}
     scale = 1.0
 
@@ -80,7 +81,9 @@ def _loss_qp_unit(H, r, tol):
             mu[A] = np.clip(muA, 0, None)
             slack, t = H @ mu - r, row_tol(mu)
             # KKT: active rows tight, all rows feasible, complementarity mu_i * slack_i = 0
-            if (np.abs(slack[A]) <= t[A]).all() and (slack >= -t).all() and (np.abs(mu * slack) <= t * (1 + mu)).all():
+            # normalised rows for conditioning; primal feasibility is accepted only in original units (Codex R5 #6)
+            if (np.abs(slack[A]) <= t[A]).all() and (slack * d >= -1e-8 * np.maximum(1.0, np.abs(r_orig))).all() \
+                    and (np.abs(mu * slack) <= t * (1 + mu)).all():
                 return {"status": FEASIBLE, "cost": 0.5 * float(mu @ H @ mu), "mu": mu / d}  # mu of the original rows
     # Farkas: primal infeasible iff exists mu >= 0 with G mu = 0 (H mu = 0) and r^T mu > 0
     lp = linprog(-r, A_eq=H, b_eq=np.zeros(s), bounds=[(0, 1)] * s, method="highs")

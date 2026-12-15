@@ -214,6 +214,10 @@ class FedDMSv2Server(GenReplayServer):
                                     iters=int(self.v2["v2_rec_iters"]), lr_scale=float(self.v2["v2_rec_lr_scale"]),
                                     weighting=self.v2["v2_rec_weighting"],
                                     freeze_missing=bool(self.v2["v2_rec_freeze_missing"]))
+            if "evaluations" in log:  # simulator payload, fp64 as exchanged; up = client -> server (Codex R5 #5)
+                n_stats = sum(len(s) for s in log["client_stats"])
+                log["bytes_up"] = len(terms) * log["evaluations"] * (W0.numel() * 8 + 8) + n_stats * 2 * 8
+                log["bytes_down"] = len(terms) * log["evaluations"] * W0.numel() * 8
         except Exception as err:  # any client-side failure is recoverable; the encoder check below stays fatal
             terms, W, log = [], None, {"failed": f"{type(err).__name__}: {err}"}
         if W is not None and not torch.isfinite(W.to(head.weight.dtype)).all():
@@ -229,11 +233,10 @@ class FedDMSv2Server(GenReplayServer):
             with torch.no_grad():  # commit only after a successful solve
                 head.weight.copy_(W[:, :-1].to(head.weight))
                 head.bias.copy_(W[:, -1].to(head.bias))
-        if "evaluations" in log:  # simulator payload, fp64 as exchanged; up = client -> server, down = server -> client
-            n_stats = sum(len(t.stats()) for t in terms)  # 2 scalars per class a client actually holds
-            log["bytes_up"] = len(terms) * log["evaluations"] * (W0.numel() * 8 + 8) + n_stats * 2 * 8
-            log["bytes_down"] = len(terms) * log["evaluations"] * W0.numel() * 8
+        log.pop("client_stats", None)
+        if "bytes_up" in log:
             self.upload_bytes["reconstruction"] += log["bytes_up"]
+            self.upload_bytes["reconstruction_down"] = self.upload_bytes.get("reconstruction_down", 0) + log["bytes_down"]
         log.update(task=int(task), global_round=int(global_round), seconds=time.perf_counter() - started)
         self.rec_log.append(log)
         self._jsonl("v2_reconstruction.jsonl", log)
@@ -243,6 +246,14 @@ class FedDMSv2Server(GenReplayServer):
                          "v2_rec/seconds": log["seconds"], "v2_rec/descent_violations": log["descent_violations"],
                          "v2_rec/missing_classes": len(log["missing"])}, global_round)
         return log
+
+    def train(self):
+        super().train()
+        bad = [r for r in self.rec_log if "failed" in r or "skipped" in r]
+        if bad:  # the intervention did not run as scheduled: the run must not count as COMPLETED (Codex R5 #1)
+            raise RuntimeError(f"{len(bad)} scheduled reconstruction(s) failed or were skipped, first at task "
+                               f"{bad[0].get('task')} round {bad[0].get('global_round')}: "
+                               f"{bad[0].get('failed') or bad[0].get('skipped')}")
 
     # ----------------------------------------------------------- evaluation
     def _v2_eval(self, phase, task, global_round):

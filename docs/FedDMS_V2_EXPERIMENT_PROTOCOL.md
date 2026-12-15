@@ -1,7 +1,7 @@
 # FedDMS v2 strict: experiment protocol (CIFAR-10 screening)
 
 Formula IDs refer to `FedDMS_V2_MATHEMATICAL_FORMULATION.md`. Cells are defined in `configs/feddms_v2/methods.yaml`;
-switch defaults are in `configs/feddms_v2/base.yaml` (`config_version: v2s-1`).
+switch defaults are in `configs/feddms_v2/base.yaml` (`config_version: v2s-2`).
 
 ## 1. Fixed setting (inherited, enforced)
 

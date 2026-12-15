@@ -3,7 +3,7 @@
 # learning rate, batch, local epochs, rounds, augmentation, BN policy and classifier are inherited unchanged
 # (scripts/feddms_v2_launch.py check_inherited). Every value below is provisional and untuned.
 algorithm: FedDMSv2
-config_version: v2s-1
+config_version: v2s-2  # bump when code semantics change: older attempts become STALE
 replay_mode: matched
 consolidation_kd_weight: 0.0
 local_replay: true

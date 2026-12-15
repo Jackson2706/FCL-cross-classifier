@@ -112,7 +112,8 @@ def reconstruct(Wb0, clients, seen, mu=0.01, iters=10, lr_scale=1.0, weighting="
         raise ValueError("lr_scale must lie in (0, 2)")
     if int(iters) < 1:
         raise ValueError("iters must be >= 1")
-    cfg = setup([c.stats() for c in clients], seen, weighting, freeze_missing)
+    client_stats = [c.stats() for c in clients]  # one statistics message per client, cached for accounting
+    cfg = setup(client_stats, seen, weighting, freeze_missing)
     if cfg is None or not cfg["free"]:
         return None, {"skipped": "no reconstruction data (C_rec empty)"}
     if not math.isfinite(cfg["L_ce"]) or not torch.isfinite(Wb0).all():
@@ -123,7 +124,7 @@ def reconstruct(Wb0, clients, seen, mu=0.01, iters=10, lr_scale=1.0, weighting="
     W = Wb0.clone()
     log = {"N": cfg["N"], "C_rec": cfg["C_rec"], "missing": cfg["missing"], "free": cfg["free"],
            "omega": cfg["omega"], "L_hat": L_hat, "kappa_bound": L_hat / mu, "eta": eta, "F": [], "grad_norm": [],
-           "descent_violations": 0, "clients": len(clients), "evaluations": 0}
+           "descent_violations": 0, "clients": len(clients), "evaluations": 0, "client_stats": client_stats}
 
     def evaluate(Wc):  # one round trip: head down, (F_k, grad F_k) up, per client
         log["evaluations"] += 1

@@ -8,6 +8,7 @@ Run key = method [__M<budget>] [__B<concentration>], e.g. V2-A21__M50; alias cel
 """
 
 import argparse
+import glob
 import json
 import math
 import os
@@ -182,7 +183,8 @@ def expected_reconstructions(cfg):
     sys.path.insert(0, os.path.join(REPO, "system"))
     from flcore.feddms_v2.reconstruction import due  # the server's own schedule, not a copy
     T, R_ = int(cfg["num_tasks"]), int(cfg["global_rounds"])
-    return T * sum(due(cfg["v2_reconstruction"], r, R_, int(cfg["v2_rec_every"])) for r in range(R_))
+    return {(t, t * R_ + r) for t in range(T) for r in range(R_)
+            if due(cfg["v2_reconstruction"], r, R_, int(cfg["v2_rec_every"]))}  # exact (task, global_round) keys
 
 
 def evidence_problem(attempt, cfg, phase):
@@ -203,20 +205,27 @@ def evidence_problem(attempt, cfg, phase):
             return "STALE", "completed as exploratory; --phase final needs a final attempt"
         res = R.find_result_dir(attempt)
         T = int(cfg["num_tasks"])
-        post = [r for r in _jsonl(os.path.join(res, "v2_global_eval.jsonl")) if r.get("phase") == "post"]
-        if len(post) != T or not all(all(isinstance(a, (int, float)) and math.isfinite(a) for a in r["task_acc_all"])
-                                     for r in post):
-            return "FAILED", f"v2_global_eval: {len(post)} post-boundary records with finite accuracies, need {T}"
+        def finite_list(v, n=None):
+            return isinstance(v, list) and len(v) > 0 and (n is None or len(v) == n) and \
+                all(isinstance(a, (int, float)) and math.isfinite(a) for a in v)
+        post = {r.get("task"): r for r in _jsonl(os.path.join(res, "v2_global_eval.jsonl")) if r.get("phase") == "post"}
+        if sorted(post) != list(range(T)) or not all(finite_list(post[t].get("task_acc_all"), t + 1) and
+                                                     finite_list(post[t].get("task_acc_seen"), t + 1) for t in post):
+            return "FAILED", f"v2_global_eval: post-boundary tasks {sorted(post)} (need 0..{T - 1}, finite, t+1 each)"
         if cfg["v2_replay_source"] == "real":
-            mem = [r for r in _jsonl(os.path.join(res, "v2_memory.jsonl")) if "assign" in r]
-            if len(mem) != T - 1 or not os.path.isfile(os.path.join(res, "v2_memory_manifest.jsonl")):
-                return "FAILED", f"v2_memory: {len(mem)} boundary records (need {T - 1}) or manifest missing"
+            mem = {r.get("boundary"): r for r in _jsonl(os.path.join(res, "v2_memory.jsonl")) if "assign" in r}
+            K = int(cfg["num_clients"])
+            man = _jsonl(os.path.join(res, "v2_memory_manifest.jsonl"))
+            if sorted(mem) != list(range(T - 1)) or any(len(r.get("alloc") or {}) != K for r in mem.values()) or \
+                    sorted(r.get("boundary") for r in man) != list(range(T - 1)):
+                return "FAILED", f"v2_memory: boundaries {sorted(mem)} / manifest incomplete (need 0..{T - 2}, {K} clients)"
         if cfg["v2_reconstruction"] != "off":
             recs = _jsonl(os.path.join(res, "v2_reconstruction.jsonl"))
-            bad = [r for r in recs if "failed" in r or "skipped" in r]
-            if len(recs) != expected_reconstructions(cfg) or bad:
-                return "FAILED", f"reconstruction ran {len(recs) - len(bad)}/{expected_reconstructions(cfg)} times " \
-                                 f"successfully"
+            got = {(r.get("task"), r.get("global_round")) for r in recs
+                   if "failed" not in r and "skipped" not in r and finite_list(r.get("F"))}
+            need = expected_reconstructions(cfg)
+            if got != need or len(recs) != len(need):
+                return "FAILED", f"reconstruction ran {len(got)}/{len(need)} scheduled times successfully"
     except (OSError, ValueError, KeyError, TypeError, AttributeError, yaml.YAMLError) as err:
         return "FAILED", f"unreadable evidence ({type(err).__name__}: {err})"
     return None, None
@@ -404,18 +413,20 @@ def main(argv=None):
         if input(f"launch {len(todo)} FedDMS v2 run(s), {a.jobs} at a time, on GPU {gpu}? [y/N] ").strip().lower() != "y":
             print("aborted; nothing started.")
             return 1
-    os.environ.setdefault("WANDB_CONSOLE", "off")  # console lines (client ids, label counts) stay local
+    # forced, not defaulted: console lines (client ids), host/argv metadata, git and code stay local (Codex R5 #4)
+    os.environ.update(WANDB_CONSOLE="off", WANDB__DISABLE_META="true", WANDB_DISABLE_GIT="true",
+                      WANDB_DISABLE_CODE="true")
     return L.launch(todo, root, max(1, a.jobs), gpu, hw, phase, commit, dirty, a.smoke, resolver=resolve)
 
 
 def print_status(root, runs):
     rows = []
     if runs is None:
-        for d in sorted(os.listdir(root)) if os.path.isdir(root) else []:
-            for p in sorted(os.listdir(os.path.join(root, d))):
-                for k in sorted(os.listdir(os.path.join(root, d, p))):
-                    for sd in sorted(os.listdir(os.path.join(root, d, p, k))):
-                        rows.append((d, p, k, int(sd.split("_")[1])))
+        # seed folders only; files such as the launcher's registry.jsonl are skipped (Codex R5 #2)
+        for sd in sorted(glob.glob(os.path.join(root, "*", "*", "*", "seed_*"))):
+            d, p, k, name = os.path.relpath(sd, root).split(os.sep)
+            if os.path.isdir(sd) and name[5:].isdigit():
+                rows.append((d, p, k, int(name[5:])))
     else:
         rows = runs
     if not rows:

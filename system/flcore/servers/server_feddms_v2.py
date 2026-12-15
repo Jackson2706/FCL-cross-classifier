@@ -1,24 +1,17 @@
-"""FedDMS v2 server: Federated Distributed Memory Stewardship (docs/FedDMS_V2_DESIGN.md).
+"""FedDMS v2 server (docs/FedDMS_V2_DESIGN.md, docs/FedDMS_V2_MATHEMATICAL_FORMULATION.md).
 
-Built on the common GenReplay framework (round loop, global evaluator, communication accounting, run summary),
-which is the clean infrastructure behind A01/B01/B03 -- not FedRUA, not FedDMS v1. Every v2 cell (E00-E11,
-V2-A*, V2-B*) runs this one class; the cells differ only in the switches below, so the controls share the
-same loop, evaluation and aggregation code with the proposed method.
+Built on the common GenReplay framework (round loop, global evaluator, communication accounting, run summary). Every
+v2 cell runs this class; cells differ only in the validated switches below.
 
-  v2_replay_source      real | synthetic | none   (synthetic: E00/E10 diagnostic controls only)
-  v2_assignment         U | R | O                 (real replay; U = every eligible class)
-  v2_aggregation        T0 | T1                   (FedAvg | steward-gated classifier rows)
-  v2_kd_weight          0 | >0                    (replay-only KD against the frozen task-completion teacher)
-  v2_mask_absent, v2_freeze_absent_rows, v2_projection, v2_weight_align, v2_cosine_classifier
-
-Boundary t (after the last round of task t): synthetic cells train the generator (server classifier
-consolidation off unless v2_consolidation); real cells offer task t's training rows to each client's
-private memory, solve the stewardship assignment and apply it (irreversible eviction); WA, if on, rescales
-the current rows. Nothing at the server ever sees an image or a feature.
+Round r of task t: clients train [L.*] -> accepted uploads (drop / time / finite params AND finite float buffers) ->
+FedAvg [A.1] -> classifier rows per ``v2_aggregation`` [A.2]-[A.5] -> if due, reconstruction on the frozen aggregated
+encoder [R.*] (the head is committed only after a successful solve) -> broadcast -> evaluation of the actual global
+model. Boundary t: stage candidates [M1.2] -> geometry summaries [G.*] -> assignment [M1.4]-[M1.8] (verified; a failure
+raises before any eviction) -> irreversible eviction [M1.3] -> manifest. The server never sees an image or a feature.
 """
 
-import copy
 import json
+import math
 import os
 import time
 
@@ -29,43 +22,76 @@ from flcore.common.generators import build_generator
 from flcore.common.rng import isolated_rng
 from flcore.feddms_v2 import assignment as A
 from flcore.feddms_v2 import diagnostics as D
-from flcore.feddms_v2.aggregation import steward_gated_head
-from flcore.feddms_v2.losses import CosineLinear, weight_align
+from flcore.feddms_v2 import geometry as G
+from flcore.feddms_v2 import projection as P
+from flcore.feddms_v2 import reconstruction as RC
+from flcore.feddms_v2.aggregation import MODES as AGG_MODES, aggregate_rows
 from flcore.servers.server_genreplay import GenReplayServer
 from torch import optim
 
 SWITCHES = {
     "v2_replay_source": ("real", "synthetic", "none"),
-    "v2_assignment": ("U", "R", "O"),
-    "v2_aggregation": ("T0", "T1"),
-    "v2_mask_absent": (False, True),
-    "v2_freeze_absent_rows": (False, True),
-    "v2_projection": (False, True),
-    "v2_weight_align": (False, True),
-    "v2_cosine_classifier": (False, True),
+    "v2_assignment": A.POLICIES,
+    "v2_aggregation": AGG_MODES,
+    "v2_loss_mask": ("active", "seen", "all"),
+    "v2_freeze_inactive_rows": (False, True),
+    "v2_reconstruction": RC.SCHEDULES,
+    "v2_rec_weighting": ("class", "sample"),
+    "v2_rec_freeze_missing": (False, True),
+    "v2_interference": ("pairwise", "dualqp"),
+    "v2_solver": ("heuristic", "exact"),
     "v2_consolidation": (False, True),
 }
-NUMERIC = ("v2_memory_budget", "v2_kd_weight", "v2_concentration", "v2_redundancy", "v2_m_min")
+NUMERIC = ("v2_memory_budget", "v2_kd_weight", "v2_kd_temperature", "v2_concentration", "v2_redundancy", "v2_m_min",
+           "v2_lambda_I", "v2_alpha", "v2_beta", "v2_rho_r", "v2_rec_iters", "v2_rec_mu", "v2_rec_lr_scale",
+           "v2_rec_every")
 
 
 def check_v2(args):
+    """Reject unsupported or inconsistent combinations (Codex R2 #9)."""
     for name, values in SWITCHES.items():
         if getattr(args, name) not in values:
             raise ValueError(f"{name}={getattr(args, name)!r} not in {values}")
-    real = args.v2_replay_source == "real"
-    if bool(args.generator_replay) != (args.v2_replay_source == "synthetic"):
+    for name in NUMERIC:
+        v = float(getattr(args, name))
+        if not math.isfinite(v):
+            raise ValueError(f"{name} must be finite")
+    src = args.v2_replay_source
+    real = src == "real"
+    if bool(args.generator_replay) != (src == "synthetic"):
         raise ValueError("generator_replay must be true exactly for v2_replay_source=synthetic")
-    if not real and (args.v2_assignment != "U" or args.v2_aggregation != "T0" or args.v2_mask_absent
-                     or args.v2_freeze_absent_rows or args.v2_projection):
-        raise ValueError("assignment R/O, T1, masking, freezing and projection need real replay")
-    if args.v2_consolidation and args.v2_replay_source != "synthetic":
+    if not real and (args.v2_assignment != "uniform" or args.v2_aggregation == "steward"
+                     or args.v2_reconstruction != "off" or args.v2_freeze_inactive_rows):
+        raise ValueError("non-uniform assignment, steward aggregation, reconstruction and row freezing need real memory")
+    if not real and args.v2_loss_mask == "active":
+        raise ValueError("the active-set mask is defined by real memory; use seen or all with synthetic/no replay")
+    if args.v2_consolidation and src != "synthetic":
         raise ValueError("v2_consolidation is a synthetic-control option")
-    if args.v2_projection and args.v2_cosine_classifier:
-        raise ValueError("the restricted projection needs a linear head")
     if real and int(args.v2_memory_budget) < int(args.v2_m_min):
         raise ValueError("memory budget below m_min")
+    if int(args.v2_m_min) < 1 or int(args.v2_redundancy) < 1:
+        raise ValueError("m_min and redundancy must be >= 1")
+    if not 0 < float(args.v2_concentration) <= 1:
+        raise ValueError("v2_concentration must lie in (0, 1]")
+    if float(args.v2_kd_weight) < 0 or not float(args.v2_kd_temperature) > 0:
+        raise ValueError("KD weight must be >= 0 and temperature > 0")
+    if float(args.v2_kd_weight) > 0 and src == "none":
+        raise ValueError("replay-only KD needs replay")
+    if str(getattr(args, "replay_real_synth_ratio", "1:1")) != "1:1" or float(getattr(args, "local_replay_weight",
+                                                                                         1.0)) != 1.0:
+        raise ValueError("FedDMS v2 uses the 1:1 replay ratio and lambda_r = 1 [L.3]-[L.4]")
+    if args.v2_reconstruction != "off":
+        if not float(args.v2_rec_mu) > 0 or not 0 < float(args.v2_rec_lr_scale) < 2 or int(args.v2_rec_iters) < 1:
+            raise ValueError("reconstruction needs mu > 0, lr_scale in (0, 2), iters >= 1")
+        if args.v2_reconstruction == "every_J" and int(args.v2_rec_every) < 1:
+            raise ValueError("every_J needs v2_rec_every >= 1")
+    if args.v2_assignment == "aggregation" and (float(args.v2_alpha) < 0 or float(args.v2_beta) < 0):
+        raise ValueError("aggregation-aware utility needs alpha, beta >= 0")
+    if args.v2_interference == "dualqp" and (args.v2_solver != "heuristic"
+                                             or args.v2_assignment not in ("conflict", "aggregation")):
+        raise ValueError("dualqp interference needs the heuristic solver with conflict or aggregation assignment")
     if float(getattr(args, "consolidation_kd_weight", 0.0)) != 0.0:
-        raise ValueError("consolidation_kd_weight must be 0 for FedDMSv2 (no server-side KD)")
+        raise ValueError("consolidation_kd_weight must be 0 for FedDMSv2")
     if not bool(getattr(args, "global_eval", True)):
         raise ValueError("FedDMSv2 needs global_eval: true")
 
@@ -76,35 +102,27 @@ class FedDMSv2Server(GenReplayServer):
     def __init__(self, args, times):
         check_v2(args)
         self.v2 = {k: getattr(args, k) for k in (*SWITCHES, *NUMERIC)}
-        if args.v2_cosine_classifier:
-            head = args.model.head
-            args.model.head = CosineLinear(head.in_features, head.out_features)
         synthetic = bool(args.generator_replay)
-        args.generator_replay = False  # the parent must not build the generator: we build it RNG-isolated
+        args.generator_replay = False  # the parent must not build the generator: built RNG-isolated below
         try:
             super().__init__(args, times)
         finally:
             args.generator_replay = synthetic
         self.generator_replay = synthetic
         if synthetic:
-            # Isolated: E00/E10 consume the same global RNG stream as E01/E11 (same task-0 trajectory).
-            with isolated_rng():
+            with isolated_rng():  # G00/G10 consume the same global RNG stream as G01/G11
                 self.global_generator = build_generator(getattr(args, "gen_type", "advanced"), self.nz,
                                                         self.img_size, args.num_classes, self.device)
             self.optimizer_g = optim.Adam(self.global_generator.parameters(),
                                           lr=float(getattr(args, "generator_optimizer_lr", 2e-4)), betas=(0.5, 0.999))
             if not args.v2_consolidation:
                 self.samples_per_class = 0  # GenReplayServer.consolidate then skips classifier consolidation
-        self.local_eval_clients = getattr(args, "v2_local_eval_clients", "all")
-        self.local_eval_per_class = int(getattr(args, "v2_local_eval_per_class", 200))
-        for c in self.clients:
-            if self.local_eval_clients == "all" or int(c.id) in set(self.local_eval_clients):
-                c.eval_fn = self._local_eval
-        self.assignment_log, self.round_log = [], []
-        self.summary_floats = 0
-        self.steward_log = None
+        self.matrices = {"all": {"pre": [], "post": []}, "seen": {"pre": [], "post": []}}
+        self.assignment_log, self.rec_log, self.upload_bytes = [], [], {"assignment": 0, "reconstruction": 0}
+        self._where = (0, 0, 0)
+        self.rows_log = None
 
-    # ------------------------------------------------------------- logging
+    # ------------------------------------------------------------- helpers
     def _jsonl(self, name, record):
         if self.offlog:
             os.makedirs(self.save_folder, exist_ok=True)
@@ -113,14 +131,8 @@ class FedDMSv2Server(GenReplayServer):
 
     def _wandb(self, metrics, step):
         if self.tracker is not None:
-            self.tracker.log({k: v for k, v in metrics.items() if isinstance(v, (int, float)) and v is not None},
-                             step=step)
-
-    def _class_sets(self, task):
-        cpt = self.args.cpt
-        order = self._order()
-        seen = [int(c) for c in order[:(task + 1) * cpt]]
-        return seen, seen[:task * cpt], seen[task * cpt:]
+            self.tracker.log({k: v for k, v in metrics.items() if isinstance(v, (int, float)) and v is not None
+                              and math.isfinite(v)}, step=step)
 
     def _order(self):
         if not hasattr(self, "_class_order"):
@@ -128,227 +140,240 @@ class FedDMSv2Server(GenReplayServer):
             self._class_order = o[0] if o.ndim == 2 else o
         return self._class_order
 
-    def _test_data(self, task, per_class=None):
-        out = []
-        for t in range(task + 1):
-            x, y = self.global_eval._task_data(t)
-            if per_class:
-                idx = torch.cat([(y == c).nonzero().view(-1)[:per_class] for c in torch.unique(y)])
-                x, y = x[idx], y[idx]
-            out.append((x, y))
-        return out
+    def _class_sets(self, task):
+        """(C_seen^t, C_old^t, C_new^t) from the shared class order (protocol-global)."""
+        cpt = self.args.cpt
+        seen = [int(c) for c in self._order()[:(task + 1) * cpt]]
+        return seen, seen[:task * cpt], seen[task * cpt:]
+
+    def _test_data(self, task):
+        return [self.global_eval._task_data(t) for t in range(task + 1)]
 
     # --------------------------------------------------------------- rounds
     def _prepare_client(self, client, task, round_in_task, global_round):
         super()._prepare_client(client, task, round_in_task, global_round)
         client.round_in_task, client.global_round = int(round_in_task), int(global_round)
+        seen, old, _ = self._class_sets(task)
+        client.seen_classes, client.old_classes = seen, old
+        self._where = (int(task), int(round_in_task), int(global_round))
 
-    def _local_eval(self, client, model, tag):
-        task = client.current_task
-        seen, old, new = self._class_sets(task)
-        rec = D.eval_metrics(model, self._test_data(task, self.local_eval_per_class), seen, old, new, self.device)
-        rec.update(client=int(client.id), tag=tag, task=int(task), round_in_task=client.round_in_task,
-                   global_round=client.global_round, scope="local")
-        self._jsonl("v2_local_eval.jsonl", rec)
-        return rec
+    def receive_models(self, keep_uploads=True):
+        """Accepted set (Codex R2 #5): the framework filters + finite float buffers; weights renormalised over
+        the accepted clients with n_k^new = len(train_data) [A.1]; teacher cache restricted to accepted ids."""
+        super().receive_models(keep_uploads)
+        keep = [i for i, m in enumerate(self.uploaded_models)
+                if all(torch.isfinite(b).all() for b in m.buffers() if b.is_floating_point())]
+        if len(keep) < len(self.uploaded_models):
+            print(f"[Aggregation] dropping {len(self.uploaded_models) - len(keep)} upload(s) with non-finite buffers")
+            self.uploaded_ids = [self.uploaded_ids[i] for i in keep]
+            self.uploaded_models = [self.uploaded_models[i] for i in keep]
+            n = [len(self.clients[cid].train_data) for cid in self.uploaded_ids]
+            if not sum(n):
+                raise RuntimeError("receive_models: no accepted upload with finite parameters and buffers")
+            self.uploaded_weights = [v / sum(n) for v in n]
+        if keep_uploads:
+            accepted = set(self.uploaded_ids)
+            self.client_info_dict = {k: v for k, v in self.client_info_dict.items() if k in accepted}
 
     def aggregate_parameters(self):
-        prev_W = self.global_model.head.weight.detach().clone()
-        prev_b = self.global_model.head.bias.detach().clone() if self.global_model.head.bias is not None else None
-        super().aggregate_parameters()  # T0: FedAvg of every parameter and float buffer
-        self.steward_log = None
-        if self.v2["v2_aggregation"] == "T1":
-            task = self.clients[0].current_task
-            _, hist, cur = self._class_sets(task)
-            uploads = []
-            for cid, model in zip(self.uploaded_ids, self.uploaded_models):
-                client = self.clients[cid]
-                uploads.append({"id": cid, "W": model.head.weight.detach(),
-                                "b": model.head.bias.detach() if model.head.bias is not None else None,
-                                "retained": {c: m for c, m in client.memory.counts().items() if c in set(hist)},
-                                "current": client.current_counts()})
-            self.steward_log = steward_gated_head(self.global_model.head, prev_W, prev_b, uploads, hist, cur)
+        task, r, gr = self._where
+        head = self.global_model.head
+        prev_W, prev_b = head.weight.detach().clone(), head.bias.detach().clone()
+        super().aggregate_parameters()  # FedAvg of every parameter and float buffer [A.1]
+        seen, old, new = self._class_sets(task)
+        uploads = [{"id": cid, "W": m.head.weight.detach(), "b": m.head.bias.detach(),
+                    "m": self.clients[cid].memory.counts(), "assigned": set(self.clients[cid].retained()),
+                    "n_new": self.clients[cid].current_counts()}
+                   for cid, m in zip(self.uploaded_ids, self.uploaded_models)]
+        self.rows_log = aggregate_rows(head, prev_W, prev_b, uploads, old, new, self.v2["v2_aggregation"])
+        self.rec_record = None
+        if RC.due(self.v2["v2_reconstruction"], r, self.global_rounds, int(self.v2["v2_rec_every"])):
+            self._v2_eval("pre_rec", task, gr)
+            self.rec_record = self.reconstruct(task, gr)
+
+    def reconstruct(self, task, global_round):
+        """[R.1]-[R.7] on the aggregated encoder (eval mode, its BN buffers), fixed accepted cohort."""
+        seen, _, _ = self._class_sets(task)
+        head = self.global_model.head
+        started = time.perf_counter()
+        buffers = [b.detach().clone() for b in self.global_model.base.buffers()]
+        params = [p.detach().clone() for p in self.global_model.base.parameters()]
+        terms = [self.clients[cid].reconstruction_term(self.global_model) for cid in self.uploaded_ids]
+        W0 = torch.cat([head.weight.detach().double().cpu(), head.bias.detach().double().cpu()[:, None]], 1)
+        W, log = RC.reconstruct(W0, terms, seen, mu=float(self.v2["v2_rec_mu"]), iters=int(self.v2["v2_rec_iters"]),
+                                lr_scale=float(self.v2["v2_rec_lr_scale"]), weighting=self.v2["v2_rec_weighting"],
+                                freeze_missing=bool(self.v2["v2_rec_freeze_missing"]))
+        if not all(torch.equal(a, b) for a, b in zip(buffers, self.global_model.base.buffers())) or \
+                not all(torch.equal(a, b) for a, b in zip(params, self.global_model.base.parameters())):
+            raise AssertionError("reconstruction changed the encoder")
+        if W is not None:
+            with torch.no_grad():  # commit only after a successful solve
+                head.weight.copy_(W[:, :-1].to(head.weight))
+                head.bias.copy_(W[:, -1].to(head.bias))
+            d1 = W.shape[1]
+            per_iter = 2 * len(log["free"]) * d1 * 4  # fp32 classifier down + gradient up, per client
+            log["bytes"] = len(terms) * (int(self.v2["v2_rec_iters"]) * per_iter + 2 * len(seen) * 8)
+            self.upload_bytes["reconstruction"] += log["bytes"]
+        log.update(task=int(task), global_round=int(global_round), seconds=time.perf_counter() - started)
+        self.rec_log.append(log)
+        self._jsonl("v2_reconstruction.jsonl", log)
+        if W is not None:
+            self._wandb({"v2_rec/F_first": log["F"][0], "v2_rec/F_last": log["F"][-1],
+                         "v2_rec/grad_norm_last": log["grad_norm"][-1], "v2_rec/eta": log["eta"],
+                         "v2_rec/seconds": log["seconds"], "v2_rec/descent_violations": log["descent_violations"],
+                         "v2_rec/missing_classes": len(log["missing"])}, global_round)
+        return log
+
+    # ----------------------------------------------------------- evaluation
+    def _v2_eval(self, phase, task, global_round):
+        seen, old, _ = self._class_sets(task)
+        rec = D.eval_metrics(self.global_model, self._test_data(task), seen, old, self.device)
+        rec.update(phase=phase, task=int(task), global_round=int(global_round))
+        if phase in ("pre", "post"):
+            for kind in ("all", "seen"):
+                M = self.matrices[kind][phase]
+                M.append(rec[f"task_acc_{kind}"])
+                rec[f"AA_{kind}"] = D.average_accuracy(M[-1])
+                rec[f"forgetting_{kind}"] = D.forgetting(M)
+        self._jsonl("v2_global_eval.jsonl", rec)
+        keys = ("acc_all_pooled", "acc_seen_pooled", "old_acc", "new_acc", "H", "old_to_new", "AA_all", "AA_seen",
+                "forgetting_all", "forgetting_seen")
+        self._wandb({f"v2_{phase}/{k}": rec.get(k) for k in keys}, global_round)
+        return rec
 
     def _global_eval(self, phase, task, global_round):
-        super()._global_eval(phase, task, global_round)
-        seen, old, new = self._class_sets(task)
-        rec = D.eval_metrics(self.global_model, self._test_data(task), seen, old, new, self.device)
-        rec.update(phase=phase, task=int(task), global_round=int(global_round), scope="global")
-        metrics = {f"v2_global_{phase}/{k}": rec[k] for k in ("acc_seen", "acc_all_outputs", "old_acc", "new_acc",
-                                                             "old_only_acc", "old_to_new", "new_to_old")}
-        metrics.update({f"v2_global_{phase}/class_{c}": a for c, a in rec["per_class"].items()})
+        super()._global_eval(phase, task, global_round)  # common evaluator (all outputs), unchanged
+        rec = self._v2_eval(phase, task, global_round)
         if phase == "round":
-            rec["clients"] = self._round_client_record(task)
-            metrics.update(self._round_metrics(rec["clients"]))
-        else:  # boundary: calibration split, the selection signal for Stage 2 (never the test split)
-            from flcore.common import diagnostics as common_diag
-            xc, yc = common_diag.load_rows(self.args.data_dir, seen, common_diag.CALIB_ROWS)
-            cal = D.eval_metrics(self.global_model, [(xc, yc)], seen, old, new, self.device)
-            rec["calibration"] = cal
-            metrics.update({f"v2_calib_{phase}/{k}": cal[k] for k in ("acc_seen", "acc_all_outputs", "old_acc",
-                                                                    "new_acc", "old_to_new")})
-        self._jsonl("v2_global_eval.jsonl", rec)
-        self._wandb(metrics, global_round)
+            self._jsonl("v2_rounds.jsonl", {"task": task, "global_round": global_round,
+                                            "accepted": [int(i) for i in self.uploaded_ids],
+                                            "rows": self.rows_log, "clients": {int(c): self.clients[c].log
+                                                                               for c in self.uploaded_ids}})
+        return rec
 
-    def _round_client_record(self, task):
-        """Accepted uploads' local logs and the post-aggregation retention on each client's exemplars."""
-        out = {"accepted": [int(i) for i in self.uploaded_ids], "steward_rows": self.steward_log, "per_client": {}}
-        for cid in self.uploaded_ids:
-            c = self.clients[cid]
-            log = dict(c.log)
-            log["global_retention"] = c.retention(self.global_model) if c.memory.occupied() else None
-            out["per_client"][int(cid)] = log
-        return out
+    def eval(self, task, glob_iter, flag):
+        with isolated_rng():  # legacy client-replica scoring must not consume training RNG (Codex R2 #7)
+            return super().eval(task, glob_iter, flag)
 
-    @staticmethod
-    def _round_metrics(rec):
-        m = {}
-        loc = {"n": 0, "correct": 0}
-        glo = {"n": 0, "correct": 0, "certified": 0, "margin_sum": 0.0, "kl_sum": 0.0, "kl_n": 0}
-        loc_margin = 0.0
-        for log in rec["per_client"].values():
-            for scope, acc in (("local_retention", loc), ("global_retention", glo)):
-                for c, v in (log.get(scope) or {}).items():
-                    acc["n"] += v["n"]
-                    acc["correct"] += v["correct"]
-                    if scope == "global_retention":
-                        glo["certified"] += v["certified"]
-                        glo["margin_sum"] += v["margin_sum"]
-                        if v["kl_sum"] is not None:
-                            glo["kl_sum"] += v["kl_sum"]
-                            glo["kl_n"] += v["n"]
-                    else:
-                        loc_margin += v["margin_sum"]
-        if loc["n"]:
-            m["v2_retention/local_pre_upload"] = loc["correct"] / loc["n"]
-            m["v2_retention/local_margin_mean"] = loc_margin / loc["n"]
-        if glo["n"]:
-            m["v2_retention/global_post_aggregation"] = glo["correct"] / glo["n"]
-            m["v2_retention/global_certificate_rate"] = glo["certified"] / glo["n"]
-            m["v2_retention/global_margin_mean"] = glo["margin_sum"] / glo["n"]
-            m["v2_retention/violation_rate"] = 1 - glo["certified"] / glo["n"]
-            if glo["kl_n"]:
-                m["v2_retention/global_kl_to_teacher_mean"] = glo["kl_sum"] / glo["kl_n"]
-        if loc["n"] and glo["n"]:
-            m["v2_retention/aggregation_damage"] = loc["correct"] / loc["n"] - glo["correct"] / glo["n"]
-        proj = [log["projection"] for log in rec["per_client"].values() if log.get("projection")]
-        if proj:
-            m["v2_projection/feasible_rate"] = float(np.mean([p["status"] == "FEASIBLE" for p in proj]))
-            costs = [p["cost"] for p in proj if p.get("cost") is not None]
-            if costs:
-                m["v2_projection/cost_mean"] = float(np.mean(costs))
-        rows = rec.get("steward_rows") or {}
-        if rows:
-            m["v2_aggregation/fallback_rows"] = sum(1 for r in rows.values() if r.get("fallback"))
-            hist = [r["eligible"] for r in rows.values() if r["kind"] == "historical"]
-            if hist:
-                m["v2_aggregation/min_stewards_participating"] = min(hist)
-        for name in ("new_ce", "replay_ce", "kd"):
-            vals = [log["loss_terms_mean"][name] for log in rec["per_client"].values() if log.get("loss_terms_mean")]
-            if vals:
-                m[f"v2_loss/{name}"] = float(np.mean(vals))
-        for block in ("backbone", "historical_rows", "current_rows", "absent_rows"):
-            vals = [log["update_norms"][block] for log in rec["per_client"].values()
-                    if log.get("update_norms") and log["update_norms"].get(block) is not None]
-            if vals:
-                m[f"v2_update_norm/{block}"] = float(np.mean(vals))
-        return m
+    def eval_task(self, task, glob_iter, flag):
+        with isolated_rng():
+            return super().eval_task(task, glob_iter, flag)
 
     # ------------------------------------------------------------- boundary
     def server_boundary_step(self, task):
         rec = {}
         if self.generator_replay:
-            with isolated_rng():  # generator training must not shift the clients' RNG stream
+            with isolated_rng():
                 rec.update(self.consolidate(task))
         if self.v2["v2_replay_source"] == "real":
-            rec["memory"] = self.update_memory(task)
-        if self.v2["v2_weight_align"] and task > 0:
-            _, old, new = self._class_sets(task)
-            rec["weight_align_gamma"] = weight_align(self.global_model.head, old, new)
+            with isolated_rng():
+                rec["memory"] = self.update_memory(task)
         return rec
 
     def update_memory(self, task):
         if task == self.num_tasks - 1:
-            for c in self.clients:
-                c.memory.discard_pool()
             return {"skipped": "final task: no later task replays this memory"}
         started = time.perf_counter()
         for c in self.clients:
-            c.memory.offer(task, c.train_data.X, c.train_data.Y)
+            c.stage_candidates(task)
+        seen, _, _ = self._class_sets(task)  # C_old of task t+1
         avail = {int(c.id): c.memory.availability() for c in self.clients}
-        seen, _, _ = self._class_sets(task)
-        unary = pair = None
-        summary = None
-        if self.v2["v2_assignment"] == "O":
-            unary, pair, summary = {}, {}, {"n_problems": 0, "infeasible": 0, "client_seconds": []}
-            per = int(getattr(self.args, "v2_summary_exemplars_per_class", 10))
+        policy = self.v2["v2_assignment"]
+        U, penalty, geo_log = None, None, {}
+        if policy in ("conflict", "aggregation"):
+            U, penalty, geo_log = self._geometry(seen, policy)
+        try:
+            res = A.solve(policy, avail, seen, {int(c.id): int(self.v2["v2_memory_budget"]) for c in self.clients},
+                          q=int(self.v2["v2_redundancy"]), m_min=int(self.v2["v2_m_min"]),
+                          fraction=float(self.v2["v2_concentration"]), U=U, penalty=penalty,
+                          seed=int(self.args.seed), boundary=int(task), solver=self.v2["v2_solver"])
+        except A.AssignmentError:
             for c in self.clients:
-                u, p, st = c.conflict_summary(self.global_model, seen, per,
-                                              float(getattr(self.args, "v2_infeasible_cost", 1e3)))
-                unary[int(c.id)], pair[int(c.id)] = u, p
-                summary["n_problems"] += st["n_problems"]
-                summary["infeasible"] += st.get("infeasible", 0)
-                summary["client_seconds"].append(st.get("seconds", 0.0))
-                self.summary_floats += len(u) + len(p)
-            summary["uplink_floats"] = sum(len(unary[k]) + len(pair[k]) for k in unary)
-        res = A.solve(self.v2["v2_assignment"], avail, float(self.v2["v2_concentration"]), int(self.v2["v2_redundancy"]),
-                      int(self.v2["v2_m_min"]), {int(c.id): int(self.v2["v2_memory_budget"]) for c in self.clients},
-                      unary, pair, seed=int(self.args.seed), boundary=task,
-                      solver=str(getattr(self.args, "v2_solver", "exact")),
-                      compare_exact=bool(getattr(self.args, "v2_compare_exact", False)))
-        prev = self.assignment_log[-1]["assign"] if self.assignment_log else {}
-        evicted = {}
-        for c in self.clients:
-            r = c.memory.apply(res["alloc"][int(c.id)])
-            evicted[int(c.id)] = r["evicted"]
+                c.memory.discard_pool()  # nothing committed; the run stops here
+            raise
+        for c in self.clients:  # verified above; commit irreversible eviction [M1.3]
+            c.memory.apply(res["alloc"][int(c.id)], task)
         acct = [c.memory.accounting() for c in self.clients]
-        fed_per_class = {}
+        fed = {}
         for a in acct:
             for cl, m in a["per_class"].items():
-                fed_per_class[cl] = fed_per_class.get(cl, 0) + m
-        n_elig = {k: sum(1 for n in v.values() if n >= int(self.v2["v2_m_min"])) for k, v in avail.items()}
-        rec = {"boundary": int(task), "assign": res["assign"], "alloc": res["alloc"], "report": res["report"],
-               "conflict_summary": summary, "evicted": evicted,
-               "changes": {k: sorted(set(v) ^ set(prev.get(k, []))) for k, v in res["assign"].items()} if prev else None,
-               "occupied": [a["occupied"] for a in acct], "unused": [a["unused"] for a in acct],
-               "unique_exemplars": sum(a["unique_exemplars"] for a in acct),
-               "federation_per_class": fed_per_class, "bytes_as_stored": sum(a["bytes_as_stored"] for a in acct),
-               "concentration_factor": float(np.mean([n_elig[k] / max(1, len(v)) for k, v in res["assign"].items()])),
+                fed[cl] = fed.get(cl, 0) + m
+        rp = res["report"]
+        rec = {"boundary": int(task), "assign": res["assign"], "alloc": res["alloc"], "report": rp,
+               "geometry": geo_log, "occupied": [a["occupied"] for a in acct],
+               "federation_per_class": fed, "evicted_total": sum(a["evicted_total"] for a in acct),
+               "permanently_unavailable": [c for c in seen if fed.get(c, 0) == 0],
+               "concentration_chi": (len(seen) / max(rp["caps"].values())) if policy != "uniform" else 1.0,
                "seconds": time.perf_counter() - started}
         self.assignment_log.append(rec)
         self._jsonl("v2_memory.jsonl", rec)
-        rp = res["report"]
-        self._wandb({"v2_memory/coverage": rp["phase1_values"]["coverage"],
-                     "v2_memory/redundancy_value": rp["phase1_values"]["redundancy"],
-                     "v2_memory/uncovered_classes": len(rp["uncovered_classes"]),
+        self._jsonl("v2_memory_manifest.jsonl", {"boundary": int(task), "clients": {
+            int(c.id): c.memory.manifest_records() for c in self.clients}})
+        self._wandb({"v2_memory/zeta": rp["zeta"], "v2_memory/D": rp["D"],
+                     "v2_memory/uncovered": len(rp["uncovered_classes"]),
                      "v2_memory/below_redundancy": len(rp["below_redundancy"]),
-                     "v2_memory/redundancy_feasible": int(rp["redundancy_feasible"]),
-                     "v2_memory/min_stewards": min(rp["stewards_per_class"].values()),
+                     "v2_memory/min_stewards": min(rp["stewards_per_class"].values()) if seen else 0,
                      "v2_memory/occupied_mean": float(np.mean(rec["occupied"])),
-                     "v2_memory/unique_exemplars": rec["unique_exemplars"],
-                     "v2_memory/concentration_factor": rec["concentration_factor"],
-                     "v2_memory/evicted": sum(sum(v.values()) for v in evicted.values()),
+                     "v2_memory/evicted_total": rec["evicted_total"],
                      "v2_memory/solver_seconds": rp["runtime_s"],
-                     "v2_memory/phase2_cost": rp.get("phase2_cost") or 0.0},
-                    (task + 1) * self.global_rounds - 1)
-        return {k: rec[k] for k in ("occupied", "unique_exemplars", "concentration_factor", "seconds")} | {
-            "status": rp["status"], "redundancy_feasible": rp["redundancy_feasible"]}
+                     "v2_memory/objective_J": rp.get("objective_J"),
+                     "v2_memory/accepted_moves": rp.get("accepted_moves")}, (task + 1) * self.global_rounds - 1)
+        return {"status": rp["status"], "zeta": rp["zeta"], "D": rp["D"], "seconds": rec["seconds"]}
+
+    def _geometry(self, seen, policy):
+        """Client summaries on the frozen global model [G.*]; utility U and interference penalty for Phase II."""
+        with_grads = policy == "aggregation"
+        summ = {int(c.id): c.geometry_summary(self.global_model, seen, with_grads, float(self.v2["v2_rho_r"]))
+                for c in self.clients}
+        lam = float(self.v2["v2_lambda_I"])
+        log = {"undefined_cosines": sum(len(s["undefined"]) for s in summ.values())}
+        if policy == "conflict":
+            U = {k: dict(s["Q"]) for k, s in summ.items()}
+        else:
+            align, missing = G.loo_alignment({k: s["grads"] for k, s in summ.items()})
+            a, b = float(self.v2["v2_alpha"]), float(self.v2["v2_beta"])
+            U = {k: {c: a * s["Q"][c] + b * (align[k].get(c) or 0.0) for c in s["Q"]} for k, s in summ.items()}
+            log["undefined_alignment"] = sum(v is None for d in align.values() for v in d.values())
+            log["missing_reference"] = {k: v for k, v in missing.items() if v}
+        if self.v2["v2_interference"] == "pairwise":
+            penalty = A.pairwise_penalty({k: s["I"] for k, s in summ.items()}, lam)
+        else:
+            def penalty(k, S, _s=summ):
+                cs = _s[k]["gram_classes"]
+                idx = [cs.index(c) for c in sorted(S)]
+                out = P.loss_qp(_s[k]["gram"].numpy()[np.ix_(idx, idx)], np.array([_s[k]["r"][c] for c in sorted(S)]))
+                return lam * (out["cost"] if out["status"] == P.FEASIBLE else math.inf)
+        # bytes actually uploaded per client (fp32 scalars / vectors): n, Q, cosines; grads; Gram + residuals
+        nbytes = 0
+        for s in summ.values():
+            nc = len(s["n"])
+            nbytes += 4 * (2 * nc + nc * (nc - 1) // 2)
+            nbytes += sum(4 * g.numel() for g, _ in s["grads"].values())
+            if self.v2["v2_interference"] == "dualqp":
+                nbytes += 4 * (nc * nc + nc)
+        self.upload_bytes["assignment"] += nbytes
+        log["upload_bytes"] = nbytes
+        return U, penalty, log
 
     # ------------------------------------------------------------- summary
     def _summary_extra(self):
+        exemplar = sum(c.memory.accounting()["bytes_as_stored"] for c in self.clients)
         model_bytes = sum(p.numel() * p.element_size() for p in self.global_model.parameters()) + \
             sum(b.numel() * b.element_size() for b in self.global_model.buffers())
-        exemplar = sum(c.memory.accounting()["bytes_as_stored"] for c in self.clients)
         teachers = model_bytes * self.num_clients if float(self.v2["v2_kd_weight"]) > 0 else 0
-        out = {"v2_switches": self.v2, "historical_exemplar_bytes_as_stored": exemplar,
-               "historical_exemplar_bytes_uint8_equivalent": sum(c.memory.occupied() for c in self.clients) *
-               int(np.prod(self.global_eval._task_data(0)[0].shape[1:])),
-               "historical_teacher_bytes": teachers,
-               "assignment_summary_uplink_floats": self.summary_floats,
-               "assignment_solver_seconds": [r["report"]["runtime_s"] for r in self.assignment_log]}
         gen = sum(p.numel() * p.element_size() for p in self.global_generator.parameters()) \
             if self.global_generator is not None else 0
-        out["total_auxiliary_bytes"] = exemplar + teachers + gen
+        out = {"v2_switches": self.v2, "historical_exemplar_bytes_as_stored": exemplar,
+               "historical_teacher_bytes": teachers, "generator_bytes": gen,
+               "v2_extra_upload_bytes": self.upload_bytes,
+               "assignment_solver_seconds": [r["report"]["runtime_s"] for r in self.assignment_log],
+               "reconstruction_seconds": [r.get("seconds") for r in self.rec_log],
+               "total_auxiliary_bytes": exemplar + teachers + gen}
+        for kind in ("all", "seen"):
+            M = self.matrices[kind]["post"]
+            if M:
+                out[f"final_AA_{kind}"] = D.average_accuracy(M[-1])
+                out[f"final_forgetting_{kind}"] = D.forgetting(M)
         return out
 
     def _dump_extra(self):
@@ -361,8 +386,10 @@ def _jsonable(o):
         return int(o)
     if isinstance(o, (np.floating,)):
         return float(o)
-    if isinstance(o, set):
-        return sorted(o)
+    if isinstance(o, (set, tuple)):
+        return sorted(o) if isinstance(o, set) else list(o)
     if torch.is_tensor(o):
         return o.tolist()
+    if isinstance(o, float) and not math.isfinite(o):
+        return str(o)
     return str(o)

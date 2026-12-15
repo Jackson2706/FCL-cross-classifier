@@ -1,49 +1,47 @@
-"""Local objective of FedDMS v2 (docs/FedDMS_V2_MATHEMATICAL_FORMULATION.md §4).
+"""Local objective of FedDMS v2 [L.1]-[L.6] (docs/FedDMS_V2_MATHEMATICAL_FORMULATION.md §4).
 
-    L_k = mean_{new} CE  +  lambda_r * mean_{replay} CE  +  lambda_d * T^2 * mean_{replay} KL(p_T^teacher || p_T^student)
+    L_k = mean_{new} CE_A  +  lambda_r * mean_{replay} CE_A  +  lambda_d * T^2 * mean_{replay} KL(p_T^teacher || p_T^student)
 
-One forward over the mixed batch (as the existing pipeline: BatchNorm sees current and replay samples
-together); the two CE terms are separate means, so the effective weights do not depend on how many replay
-samples a batch happens to contain (when a batch has none, the replay terms are 0 for that batch).
-
-Absent-class masking (``mask_absent``): historical classes with no locally retained exemplar ("absent") get
-logit -inf in both CE terms, so they receive no direct CE gradient and do not enter the softmax normaliser.
-Every ground-truth label is asserted to be eligible. Evaluation never uses this mask.
-KD class set (``v2_kd_classes``): all historical classes by default (masking applies to the CE terms only, so the
-teacher's relations to absent classes are still distilled on replay samples); "retained" restricts it to the locally
-retained historical classes (degenerate when only one is retained). Teacher and student use the same set.
-Masking does NOT keep absent rows fixed (Adam/momentum/weight decay still move them); ``RowFreezer`` does.
+CE_A: softmax restricted to the class set ``support`` (A_k = S_k u C_new,k for mode ``active``, C_seen for ``seen``,
+None = every output row for the legacy mode ``all``): logits outside get -inf, so they get no direct CE gradient
+[L.2]. Every label must lie in the support (ValueError). The two CE terms are separate means; a part with no items
+in the batch is omitted (0), never divided by zero [L.3]. KD [L.5]: replay items only, teacher and student softmax
+over ``kd_classes`` = all of C_old (protocol-global), KL(teacher || student) * T^2, batch mean.
+Masking does NOT keep inactive rows fixed (Adam moments, other terms, backbone drift); ``RowFreezer`` does [L.6].
 """
 
 import torch
 import torch.nn.functional as F
 
 
-def class_mask(n_classes, classes, device):
+def support_mask(n_classes, support, device):
+    """Boolean [C] mask of the support (None -> all rows)."""
+    if support is None:
+        return torch.ones(n_classes, dtype=torch.bool, device=device)
     m = torch.zeros(n_classes, dtype=torch.bool, device=device)
-    if classes:
-        m[torch.as_tensor(sorted(int(c) for c in classes), device=device)] = True
+    if len(support):
+        m[torch.as_tensor(sorted(int(c) for c in support), device=device)] = True
     return m
 
 
-def loss_terms(logits, y, is_replay, teacher_logits=None, absent=(), kd_classes=(), temperature=2.0):
+def masked_ce(logits, y, support):
+    """[L.2] mean_i (logsumexp_{c in support} z_ic - z_iy) ; ValueError if a label is outside the support."""
+    m = support_mask(logits.shape[1], support, logits.device)
+    if not bool(m[y].all()):
+        raise ValueError("a target label is outside the CE support")
+    return F.cross_entropy(logits.float().masked_fill(~m[None, :], float("-inf")), y)
+
+
+def loss_terms(logits, y, is_replay, support=None, teacher_logits=None, kd_classes=(), temperature=2.0):
     """Unweighted terms {"new_ce", "replay_ce", "kd"} (zero-dim tensors; 0 when the part is empty).
-    ``teacher_logits``: logits of the frozen teacher on the replay samples (same order)."""
+    ``teacher_logits``: frozen-teacher logits on the replay items (same order)."""
     logits = logits.float()
-    C = logits.shape[1]
     zero = logits.new_zeros(())
-    if absent:
-        am = class_mask(C, absent, logits.device)
-        if am[y].any():
-            raise AssertionError("a ground-truth label is masked as absent")
-        logits_ce = logits.masked_fill(am[None, :], float("-inf"))
-    else:
-        logits_ce = logits
     new, rep = ~is_replay, is_replay
-    terms = {"new_ce": F.cross_entropy(logits_ce[new], y[new]) if new.any() else zero,
-             "replay_ce": F.cross_entropy(logits_ce[rep], y[rep]) if rep.any() else zero,
+    terms = {"new_ce": masked_ce(logits[new], y[new], support) if new.any() else zero,
+             "replay_ce": masked_ce(logits[rep], y[rep], support) if rep.any() else zero,
              "kd": zero}
-    if teacher_logits is not None and rep.any() and kd_classes:
+    if teacher_logits is not None and rep.any() and len(kd_classes) > 1:
         idx = torch.as_tensor(sorted(int(c) for c in kd_classes), device=logits.device)
         T = float(temperature)
         s = F.log_softmax(logits[rep][:, idx] / T, 1)
@@ -98,32 +96,3 @@ class RowFreezer:
                         if k in st and torch.is_tensor(st[k]) and st[k].dim() > 0:
                             st[k][rows] = 0
         return False
-
-
-# ------------------------------------------------------- optional classifier safeguards (off by default)
-class CosineLinear(torch.nn.Module):
-    """Cosine classifier: logits = sigma * cos(h, w_c) (learnable scalar sigma, no bias)."""
-
-    def __init__(self, in_features, out_features, sigma=10.0):
-        super().__init__()
-        self.weight = torch.nn.Parameter(torch.empty(out_features, in_features))
-        torch.nn.init.kaiming_uniform_(self.weight, a=5 ** 0.5)
-        self.sigma = torch.nn.Parameter(torch.tensor(float(sigma)))
-        self.bias = None
-
-    def forward(self, h):
-        return self.sigma * F.linear(F.normalize(h, dim=1), F.normalize(self.weight, dim=1))
-
-
-@torch.no_grad()
-def weight_align(head, old, new):
-    """Weight aligning (Zhao et al., CVPR 2020): scale new-class weight rows by mean||w_old|| / mean||w_new||.
-    Biases are left unchanged (documented deviation: the original head has no bias)."""
-    if not old or not new:
-        return None
-    w = head.weight
-    n_old = w[torch.as_tensor(sorted(old), device=w.device)].norm(dim=1).mean()
-    n_new = w[torch.as_tensor(sorted(new), device=w.device)].norm(dim=1).mean()
-    gamma = float(n_old / n_new)
-    w[torch.as_tensor(sorted(new), device=w.device)] *= gamma
-    return gamma

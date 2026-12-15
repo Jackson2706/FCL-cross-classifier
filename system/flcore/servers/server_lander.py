@@ -200,18 +200,17 @@ class LANDERServer(GenReplayServer):
         student = copy.deepcopy(self.global_model).to(self.device)
         student.apply(official_weight_init)
         student.eval()  # official: eval during synthesis, train only inside the student steps
-        s_opt = torch.optim.SGD(student.parameters(), lr=float(required(a, "lander_student_lr")), momentum=0.9,
-                                weight_decay=2e-4)
         G = NLGenerator(lte, img_size=self.img_size, nl=int(required(a, "lander_nl")),
                         le_emb_size=int(required(a, "lander_nz")), sbz=sbz).to(self.device).train()
         hooks = [BNHook(m, float(required(a, "lander_bn_mmt"))) for m in teacher.modules() if isinstance(m, nn.BatchNorm2d)]
         pool, losses = [], []
         n = len(seen)
         targets = torch.cat([seen.repeat(sbz // n), seen[torch.randint(n, (sbz % n,), generator=gen)]]).to(self.device)
+        mean = torch.full((3,), 0.5, device=self.device, requires_grad=True)  # official: learned across rounds
+        std = torch.full((3,), 0.2, device=self.device, requires_grad=True)
+        cap = int(required(a, "lander_pool_max"))
         for ep in range(1, rounds + warmup + 1):
             G.re_init_le(gen)
-            mean = torch.full((3,), 0.5, device=self.device, requires_grad=True)
-            std = torch.full((3,), 0.2, device=self.device, requires_grad=True)
             opt = torch.optim.Adam([{"params": G.parameters()}, {"params": [mean, std], "lr": 0.01}],
                                    lr=float(required(a, "lander_lr_g")), betas=(0.5, 0.999))
             best, best_cost = None, float("inf")
@@ -237,11 +236,15 @@ class LANDERServer(GenReplayServer):
                 h.update_mmt()
             losses.append(best_cost)
             if warmup <= ep:
-                pool.append(best.half().cpu())
+                room = cap - sum(len(b) for b in pool)  # official nums: the replay pool never exceeds cap
+                if room > 0:
+                    pool.append(best.half().cpu()[:room])
+                s_opt = torch.optim.SGD(student.parameters(), lr=float(required(a, "lander_student_lr")),
+                                        momentum=0.9, weight_decay=2e-4)  # official: fresh SGD per student_train
                 self._student_step(student, teacher, s_opt, torch.cat(pool), gen, ltc)
         for h in hooks:
             h.remove()
-        self.pool = torch.cat(pool)[:int(required(a, "lander_pool_max"))]
+        self.pool = torch.cat(pool)
         return {"best_loss_per_round": losses, "pool_size": int(len(self.pool))}
 
     def _student_step(self, student, teacher, opt, pool, gen, ltc):

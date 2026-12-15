@@ -18,7 +18,7 @@ import math
 import torch
 import torch.nn.functional as F
 from flcore.clients.client_genreplay import clientGenReplay
-from flcore.clients.client_pro import required
+from flcore.clients.client_pro import normalise, required
 
 
 def alphas(task, cpt, base_cur, base_pre):
@@ -132,3 +132,15 @@ class clientCAN(clientGenReplay):
                 self.buffer_task = task
             self._steps(self.model, self.optimizer, loader, self.buffer, task, gen)
         self.train_time_cost["num_rounds"] += 1
+
+    @torch.no_grad()
+    def class_accuracy(self, model, task):
+        """{class: (correct, total)} of ``model`` on this client's current-task shard (CAN Eq. 2)."""
+        data = self.load_train_data(task=task).dataset
+        if len(data.X) == 0:
+            return {}
+        model.eval()
+        preds = torch.cat([model(normalise(data.X[i:i + 500]).to(self.device)).argmax(1).cpu()
+                           for i in range(0, len(data.X), 500)])
+        y = torch.as_tensor(data.Y).long()
+        return {c: (int((preds[y == c] == c).sum()), int((y == c).sum())) for c in torch.unique(y).tolist()}

@@ -27,6 +27,11 @@ methods:
            set: {v2_assignment: conflict, v2_aggregation: ordinary}}
   V2-A21: {group: v2_memory_factorial, desc: "conflict-aware concentrated, steward-gated",
            set: {v2_assignment: conflict, v2_aggregation: steward}}
+  # paper E03 FedAvg arm (true FedAvg, as V2-F00) for the concentrated assignments
+  V2-F10: {group: v2_memory_factorial, desc: "random concentrated, TRUE FedAvg",
+           set: {v2_assignment: random, v2_aggregation: fedavg}}
+  V2-F20: {group: v2_memory_factorial, desc: "conflict-aware concentrated, TRUE FedAvg",
+           set: {v2_assignment: conflict, v2_aggregation: fedavg}}
   # ---- 17.3 reconstruction factorial (steward aggregation throughout; boundary reconstruction) ----
   V2-R00: {group: v2_reconstruction_factorial, alias_of: V2-A01, desc: "uniform, no reconstruction (= V2-A01)",
            set: {v2_assignment: uniform, v2_aggregation: steward}}
@@ -40,6 +45,8 @@ methods:
            set: {v2_assignment: conflict, v2_aggregation: steward}}
   V2-R21: {group: v2_reconstruction_factorial, desc: "conflict-aware, joint CE reconstruction",
            set: {v2_assignment: conflict, v2_aggregation: steward, v2_reconstruction: boundary}}
+  V2-R30: {group: v2_reconstruction_factorial, desc: "aggregation-aware, no reconstruction (paper E04 R30)",
+           set: {v2_assignment: aggregation, v2_aggregation: steward}}
   V2-R31: {group: v2_reconstruction_factorial, desc: "aggregation-aware, joint CE reconstruction",
            set: {v2_assignment: aggregation, v2_aggregation: steward, v2_reconstruction: boundary}}
   # ---- 17.5 named methods ----

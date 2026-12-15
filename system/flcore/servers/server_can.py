@@ -25,7 +25,7 @@ import copy
 import torch
 import torch.nn.functional as F
 from flcore.clients.client_can import clientCAN, kd
-from flcore.clients.client_pro import normalise, required
+from flcore.clients.client_pro import required
 from flcore.servers.server_genreplay import GenReplayServer
 from torch import nn
 from torch.nn.utils import spectral_norm
@@ -84,6 +84,8 @@ class CANServer(GenReplayServer):
         client.old_model = self.old_model
 
     def server_boundary_step(self, task):
+        if task >= self.num_tasks - 1:  # a pool made after the last task is never replayed
+            return {}
         experts = self.expertise_map(task)
         log = self.synthesize(task, experts) if experts else {"skipped": "no classes"}
         self.old_model = copy.deepcopy(self.global_model).eval()
@@ -95,13 +97,9 @@ class CANServer(GenReplayServer):
     def expertise_map(self, task):
         best = {}  # y -> (acc, client id)
         for cid, (model, _labels) in self.teachers().items():
-            data = self.clients[cid].load_train_data(task=task).dataset
-            model.eval()
-            preds = torch.cat([model(normalise(data.X[i:i + 500]).to(self.device)).argmax(1).cpu()
-                               for i in range(0, len(data.X), 500)])
-            y = torch.as_tensor(data.Y).long()
-            for c in torch.unique(y).tolist():
-                acc = float((preds[y == c] == c).float().mean())
+            # Eq. 2 scored on the client (raw images stay local); only (correct, total) per class come back
+            for c, (correct, total) in self.clients[cid].class_accuracy(model, task).items():
+                acc = correct / total
                 if c not in best or acc > best[c][0]:
                     best[c] = (acc, cid)
         self.expertise_log.append({int(c): [a, int(k)] for c, (a, k) in best.items()})

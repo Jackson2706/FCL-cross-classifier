@@ -17,7 +17,7 @@ from flcore.servers.server_can import CANServer
 from flcore.servers.server_lander import LANDERServer
 from flcore.servers.server_feddms import SWITCHES as FEDDMS_SWITCHES, FedDMSServer
 from flcore.servers.server_feddms_v2 import NUMERIC as FEDDMS_V2_NUMERIC, SWITCHES as FEDDMS_V2_SWITCHES, FedDMSv2Server
-from flcore.servers.server_exemplar import FedCBDRServer, FeDMRAServer
+from flcore.servers.server_exemplar import CLIFServer, FEATServer, FedCBDRServer, FeDMRAServer
 from flcore.servers.server_pro import PROServer
 from flcore.servers.server_rescene import ReSCENEServer
 from flcore.common import protocol as feddms_protocol
@@ -53,7 +53,7 @@ warnings.simplefilter("ignore")
 
 # Algorithms of the FedDMS framework; their configs go through the protocol checks.
 FEDDMS_ALGORITHMS = {"GenReplay": GenReplayServer, "PRO": PROServer, "CAN": CANServer,
-                     "FeDMRA": FeDMRAServer, "FedCBDR": FedCBDRServer, "ReSCENE": ReSCENEServer,
+                     "FeDMRA": FeDMRAServer, "FedCBDR": FedCBDRServer, "FEAT": FEATServer, "CLIF": CLIFServer, "ReSCENE": ReSCENEServer,
                      "LANDER": LANDERServer, "FedDMS": FedDMSServer,
                      "FedDMSv2": FedDMSv2Server}
 

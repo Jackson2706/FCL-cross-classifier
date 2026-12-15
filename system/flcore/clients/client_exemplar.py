@@ -1,5 +1,6 @@
-"""Real-exemplar reference baselines (separate reference table, not data-free):
-FeDMRA (B10; Wang et al., arXiv 2603.28455) and FedCBDR (B13; Qi et al., NeurIPS 2025).
+"""Real-exemplar baselines: FeDMRA (B10; Wang et al., arXiv 2603.28455), FedCBDR (B13; Qi et al.,
+NeurIPS 2025), FEAT-F (B14; FEAT on FedCBDR replay, CVPR 2026) and CLIF-F (B15; Cross-View Lewis
+weight Fusion on the FedCBDR global view, ICML 2026).
 
 Exemplars are rows of the client's own training shard (rows 0-449 of each class file);
 calibration and test rows never enter, because only ``load_train_data`` feeds the cache.
@@ -9,6 +10,7 @@ The cache is replayed with the same training transform as current data.
 import copy
 
 import torch
+import torch.nn as nn
 import torch.nn.functional as F
 from flcore.clients.client_genreplay import clientGenReplay
 from flcore.clients.client_pro import normalise, required
@@ -24,6 +26,13 @@ class clientExemplar(clientGenReplay):
         self.local_seed = 0
         self.teacher = None  # previous-task global model (set by the server)
         self.old_classes = set()
+        self.active = None  # classes seen by the federation so far (set by the server)
+
+    def grow(self, logits):
+        """Growing head of the official FedCBDR / CLIF IncrementalNet: unseen-class logits leave the loss."""
+        off = torch.ones(logits.size(1), dtype=torch.bool, device=logits.device)
+        off[list(self.active)] = False
+        return logits.masked_fill(off, float("-inf"))
 
     def current_data(self, task):
         return self.load_train_data(task=task).dataset
@@ -33,13 +42,14 @@ class clientExemplar(clientGenReplay):
         x, y = data.X, torch.as_tensor(data.Y).float()
         if self.cache_x is not None and len(self.cache_y):
             x, y = torch.cat([x, self.cache_x]), torch.cat([y, self.cache_y.float()])
+        # empty Dirichlet shards must not reach RandomSampler; partial batches train (single rows skipped in train)
         return DataLoader(Transform_dataset(x, y, transform=data.transform), batch_size=self.batch_size,
-                          shuffle=True, drop_last=True)
+                          shuffle=len(y) > 0, drop_last=False)
 
     def set_cache(self, x, y):
         self.cache_x, self.cache_y = x.clone(), y.long().clone()
 
-    def loss_fn(self, logits, y, task, x):
+    def loss_fn(self, logits, y, task, x, h):
         return self.loss(logits, y)
 
     def train(self, task=None):
@@ -51,7 +61,8 @@ class clientExemplar(clientGenReplay):
                     continue
                 x, y = x.to(self.device), y.to(self.device).long()
                 self.optimizer.zero_grad()
-                self.loss_fn(self.model(x), y, task, x).backward()
+                h = self.model.base(x)  # == model(x) for BaseHeadSplit; FEAT's GSA needs the features
+                self.loss_fn(self.model.head(h), y, task, x, h).backward()
                 self.optimizer.step()
         self.train_time_cost["num_rounds"] += 1
 
@@ -68,7 +79,7 @@ def head_grad_norm(logits, h, y):
 class clientFeDMRA(clientExemplar):
     """Eq. 11-13: L = CE + KL(S(F(x; w_g,t-1)) || S(F(x; w_c))) + delta * log(1 + ||F(x)||^2)."""
 
-    def loss_fn(self, logits, y, task, x):
+    def loss_fn(self, logits, y, task, x, h):
         loss = self.loss(logits, y) + float(required(self.args, "fedmra_delta")) * torch.log1p(
             logits.pow(2).sum(1)).mean()
         if self.teacher is not None:
@@ -140,7 +151,8 @@ def tts_loss(logits, y, old_classes, tau_old, tau_new, w_old, w_new):
 
 
 class clientFedCBDR(clientExemplar):
-    def loss_fn(self, logits, y, task, x):
+    def loss_fn(self, logits, y, task, x, h):
+        logits = self.grow(logits)
         if not self.old_classes:  # Stage 1: plain CE (Eq. 8)
             return self.loss(logits, y)
         a = self.args
@@ -159,5 +171,124 @@ class clientFedCBDR(clientExemplar):
     def features(self, task, model):
         data = self.current_data(task)
         model.eval()
+        if len(data.X) == 0:  # empty Dirichlet shard
+            return torch.zeros(0, model.head.in_features, dtype=torch.float64)
         return torch.cat([model.base(normalise(data.X[i:i + 500]).to(self.device)).double().cpu()
                           for i in range(0, len(data.X), 500)])
+
+
+# ------------------------------------------------------------------------------ FEAT
+class ETFHead(nn.Module):
+    """Fixed simplex-ETF classifier over the seen classes (FEAT Eq. 1-2) with the EGC inference
+    correction (Eq. 8, 11-14). Class c owns column c of one seeded orthonormal U; W_t is rebuilt
+    from the class count alone when a task arrives. Logits are scale * <f/||f||, w_c>.
+    shortcut: the official ETF network (utils/inc_net.py) is unreleased, so the normalised
+    feature and the logit scale (official --tau default 16) are assumptions; see configs."""
+
+    def __init__(self, in_features, num_classes, scale, seed):
+        super().__init__()
+        if in_features < num_classes:
+            raise ValueError(f"ETF needs feature dim >= classes ({in_features} < {num_classes})")
+        gen = torch.Generator().manual_seed(int(seed))
+        U, _ = torch.linalg.qr(torch.randn(in_features, num_classes, generator=gen, dtype=torch.float64))
+        self.in_features, self.scale = in_features, float(scale)
+        self.register_buffer("U", U.float())
+        self.register_buffer("W", torch.zeros(in_features, num_classes))
+        self.register_buffer("seen", torch.zeros(num_classes, dtype=torch.bool))
+        self.register_buffer("PH", torch.zeros(in_features, in_features))
+        self.register_buffer("PT", torch.zeros(in_features, in_features))
+        self.register_buffer("egc", torch.zeros(4))  # [on, prior e_H^G, r_H, r_T]
+
+    @torch.no_grad()
+    def set_classes(self, seen, old):
+        seen, old = sorted(seen), sorted(old)
+        C = len(seen)
+        S = torch.tensor(seen, device=self.W.device)
+        self.W.zero_()
+        self.seen.zero_()
+        self.seen[S] = True
+        center = torch.eye(C, device=self.W.device) - 1.0 / C
+        self.W[:, S] = (C / (C - 1)) ** 0.5 * self.U[:, S] @ center  # Eq. 1
+        head = [c for c in seen if c not in set(old)]
+        self.egc.zero_()
+        if old and head:
+            self.PH.copy_(projector(self.W[:, head]))  # Eq. 8
+            self.PT.copy_(projector(self.W[:, old]))
+            self.egc[2], self.egc[3] = max(len(head) - 1, 1), max(len(old) - 1, 1)  # Eq. 7 ranks
+
+    def energies(self, f):
+        """Eq. 11: rank-normalised projection energies of unit features (P is an orthogonal projector)."""
+        return (f @ self.PH * f).sum(1) / self.egc[2], (f @ self.PT * f).sum(1) / self.egc[3]
+
+    def forward(self, h):
+        f = F.normalize(h, dim=1)
+        if not self.training and self.egc[0] > 0:
+            e_h, e_t = self.energies(f)
+            g = ((e_h - self.egc[1]) / (e_h + e_t + 1e-8)).clamp(min=0).unsqueeze(1)  # Eq. 12
+            f = F.normalize(f - g * (f @ self.PH) + g * (f @ self.PT), dim=1)  # Eq. 13
+        return (self.scale * f @ self.W).masked_fill(~self.seen, -1e4)  # Eq. 14 over C_t
+
+
+def projector(Wp):
+    """P = W (W^T W)^+ W^T (Eq. 8), symmetrised against round-off."""
+    P = Wp @ torch.linalg.pinv(Wp.T @ Wp) @ Wp.T
+    return 0.5 * (P + P.T)
+
+
+def gsa_loss(h, y, W, tau):
+    """Eq. 3-5: row-softmax of feature cosines vs. ETF-prototype cosines, KL(PF || PP) per row,
+    averaged within each present class and then over classes."""
+    f = F.normalize(h, dim=1)
+    w = F.normalize(W[:, y].T, dim=1)
+    log_pf = F.log_softmax(f @ f.T / tau, 1)
+    log_pp = F.log_softmax(w @ w.T / tau, 1).detach()
+    row = (log_pf.exp() * (log_pf - log_pp)).sum(1)
+    classes, inv = torch.unique(y, return_inverse=True)
+    per_class = torch.zeros(len(classes), device=h.device).index_add_(0, inv, row)
+    return (per_class / torch.bincount(inv, minlength=len(classes))).mean()
+
+
+class clientFEAT(clientFedCBDR):
+    """FEAT-F client: L = L_CLS on task 1, L_CLS + lambda * L_GSA afterwards (Eq. 6, 15); after
+    local training it uploads the EMA tail energies of Eq. 9 (the cache holds the tail samples)."""
+
+    def __init__(self, args, id, train_data, **kwargs):
+        super().__init__(args, id, train_data, **kwargs)
+        self.egc_stats = None
+
+    def loss_fn(self, logits, y, task, x, h):
+        loss = self.loss(logits, y)
+        if self.old_classes:
+            loss = loss + float(required(self.args, "feat_lambda")) * gsa_loss(
+                h, y, self.model.head.W, float(required(self.args, "feat_tau")))
+        return loss
+
+    def train(self, task=None):
+        super().train(task)
+        self.egc_stats = self.tail_energies() if self.old_classes and self.cache_x is not None else None
+
+    @torch.no_grad()
+    def tail_energies(self):
+        """Eq. 9 over the replayed tail samples, one EMA step per batch, from zero; batches in a seeded shuffled
+        order (the release filters shuffled joint batches to tail rows), so no cached task dominates by position."""
+        rho = float(required(self.args, "feat_ema"))
+        head = self.model.head
+        self.model.eval()
+        e_h = e_t = 0.0
+        order = torch.randperm(len(self.cache_x), generator=torch.Generator().manual_seed(int(self.local_seed)))
+        for i in range(0, len(order), self.batch_size):
+            idx = order[i:i + self.batch_size]
+            f = F.normalize(self.model.base(normalise(self.cache_x[idx]).to(self.device)), dim=1)
+            bh, bt = head.energies(f)
+            e_h, e_t = (1 - rho) * e_h + rho * float(bh.mean()), (1 - rho) * e_t + rho * float(bt.mean())
+        return e_h, e_t, len(self.cache_x)
+
+
+# ------------------------------------------------------------------------------ CLIF
+class clientCLIF(clientFedCBDR):
+    """CLIF-F client: plain CE (as the official CLIF_F local update). Exemplars drawn several times
+    are stored once per draw, so each counts in the loss in proportion to its selection frequency
+    (FWT; official IndexedDataset keeps repeated indices) while the budget counts distinct rows."""
+
+    def loss_fn(self, logits, y, task, x, h):
+        return self.loss(self.grow(logits), y)

@@ -208,17 +208,23 @@ def evidence_problem(attempt, cfg, phase):
         def finite_list(v, n=None):
             return isinstance(v, list) and len(v) > 0 and (n is None or len(v) == n) and \
                 all(isinstance(a, (int, float)) and math.isfinite(a) for a in v)
-        post = {r.get("task"): r for r in _jsonl(os.path.join(res, "v2_global_eval.jsonl")) if r.get("phase") == "post"}
-        if sorted(post) != list(range(T)) or not all(finite_list(post[t].get("task_acc_all"), t + 1) and
-                                                     finite_list(post[t].get("task_acc_seen"), t + 1) for t in post):
+        R_ = int(cfg["global_rounds"])
+        posts = [r for r in _jsonl(os.path.join(res, "v2_global_eval.jsonl")) if r.get("phase") == "post"]
+        post = {r.get("task"): r for r in posts}  # unique tasks, each at its boundary round (Codex R6)
+        if len(posts) != T or sorted(post) != list(range(T)) or \
+                not all(post[t].get("global_round") == t * R_ + R_ - 1 and finite_list(post[t].get("task_acc_all"), t + 1)
+                        and finite_list(post[t].get("task_acc_seen"), t + 1) for t in post):
             return "FAILED", f"v2_global_eval: post-boundary tasks {sorted(post)} (need 0..{T - 1}, finite, t+1 each)"
         if cfg["v2_replay_source"] == "real":
-            mem = {r.get("boundary"): r for r in _jsonl(os.path.join(res, "v2_memory.jsonl")) if "assign" in r}
-            K = int(cfg["num_clients"])
+            mems = [r for r in _jsonl(os.path.join(res, "v2_memory.jsonl")) if "assign" in r]
+            mem = {r.get("boundary"): r for r in mems}
+            ids = sorted(str(k) for k in range(int(cfg["num_clients"])))  # JSON object keys are strings
             man = _jsonl(os.path.join(res, "v2_memory_manifest.jsonl"))
-            if sorted(mem) != list(range(T - 1)) or any(len(r.get("alloc") or {}) != K for r in mem.values()) or \
-                    sorted(r.get("boundary") for r in man) != list(range(T - 1)):
-                return "FAILED", f"v2_memory: boundaries {sorted(mem)} / manifest incomplete (need 0..{T - 2}, {K} clients)"
+            if len(mems) != T - 1 or sorted(mem) != list(range(T - 1)) or \
+                    any(not isinstance(r.get("alloc"), dict) or sorted(r["alloc"]) != ids for r in mems) or \
+                    sorted(r.get("boundary") for r in man) != list(range(T - 1)) or \
+                    any(not isinstance(r.get("clients"), dict) or sorted(r["clients"]) != ids for r in man):
+                return "FAILED", f"v2_memory: boundaries {sorted(mem)} / manifest incomplete (need 0..{T - 2}, {len(ids)} clients)"
         if cfg["v2_reconstruction"] != "off":
             recs = _jsonl(os.path.join(res, "v2_reconstruction.jsonl"))
             got = {(r.get("task"), r.get("global_round")) for r in recs

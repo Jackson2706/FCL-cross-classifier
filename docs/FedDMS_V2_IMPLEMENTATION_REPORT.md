@@ -30,7 +30,8 @@ New (v2 is a separate, identifiable method `FedDMSv2`; no v1 file is overwritten
 | `docs/FedDMS_V2_*.md` | the 12 required documents | — |
 
 Modified (additive; v1 behaviour unchanged):
-- `system/main.py`: registers `FedDMSv2` and requires its switches and numeric keys to be explicit.
+- `system/main.py`: registers `FedDMSv2` and requires its switches and numeric keys to be explicit; when training
+  raises, the W&B run is finished with exit code 1 before re-raising (`flcore/tracking/wandb_logger.py`: `finish(exit_code=0)`).
 - `scripts/feddms_launch.py`: `launch(..., resolver=None)` defaults to the v1 `resolve`. The attempt name is read from
   `cfg["note"]`, which every v1 config sets to `run_name(...)`.
 - `run.sh`: routes v2 arguments to `scripts/feddms_v2_launch.py`; no v1 method name matches the patterns.
@@ -49,7 +50,8 @@ No dependency on removed FedRUA code; no new package dependency (numpy, scipy, c
 | `7a25c7b` | documents |
 | `ebafd94`, `8e94e9c` | Codex code review R3 (12 findings, all accepted and fixed, each with a regression test) |
 | `91306ca` | Codex final audit R4 (verdict BLOCKED; 9 findings, all accepted and fixed) |
-| next commit | Codex verification R5 (verdict BLOCKED on one HIGH; 6 findings, fixed or documented) |
+| `c489ccd` | Codex verification R5 (verdict BLOCKED on one HIGH; 6 findings, fixed or documented) |
+| next commit | Codex verification R6 (verdict READY_WITH_DOCUMENTED_LIMITATIONS; 3 non-blocking items fixed) |
 
 Bugs found by the tests (not by review):
 1. Stage I historical rows were written into the head that FedAvg then replaced, so steward aggregation had no effect.
@@ -58,7 +60,7 @@ Bugs found by the tests (not by review):
 
 ## Tests
 
-`CUDA_VISIBLE_DEVICES="" python -B -m pytest -q -p no:cacheprovider tests/test_feddms_v2.py` → **83 passed** (~45 s,
+`CUDA_VISIBLE_DEVICES="" python -B -m pytest -q -p no:cacheprovider tests/test_feddms_v2.py` → **85 passed** (with `test_no_secrets.py` and `test_feddms_online_imports.py`) (~45 s,
 CPU). Mapping to formula IDs: `FedDMS_V2_MATH_CODE_TRACEABILITY.md`.
 
 Other suites: `test_no_secrets.py` and `test_feddms_online_imports.py` pass. Five tests in `test_feddms_launcher.py`

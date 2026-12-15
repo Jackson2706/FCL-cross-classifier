@@ -1026,6 +1026,8 @@ def test_60_singular_gradient_configurations():
     out = P.loss_qp(H_, r_)
     assert out["status"] == P.FEASIBLE and (H_ @ out["mu"] >= r_ - 1e-9).all()
     assert out["cost"] == pytest.approx(0.5 + 0.5 * 0.005 ** 2 / 1e12, rel=1e-9)
+    out = P.loss_qp(np.diag([1.0, 1e-19]), np.array([1.0, 9e-9]))  # Codex R6: feasible in both units
+    assert out["cost"] == pytest.approx(0.5 + 0.5 * 9e-9 ** 2 / 1e-19, rel=1e-9)
 
 
 def test_61_restricted_gram_matches_direct():
@@ -1278,10 +1280,16 @@ def test_77b_completed_attempts_must_match_config_and_evidence(monkeypatch, tmp_
     write("v2_global_eval.jsonl", [{"phase": "post", "task": t, "task_acc_all": [], "task_acc_seen": []}
                                    for t in range(5)])
     assert "post-boundary" in V.evidence_problem(str(att), cfg, "exploratory")[1]  # empty vectors (Codex R5 #1)
-    write("v2_global_eval.jsonl", [{"phase": "post", "task": t, "task_acc_all": [0.5] * (t + 1),
-                                    "task_acc_seen": [0.6] * (t + 1)} for t in range(5)])
+    post = [{"phase": "post", "task": t, "global_round": 5 * t + 4, "task_acc_all": [0.5] * (t + 1),
+             "task_acc_seen": [0.6] * (t + 1)} for t in range(5)]
+    write("v2_global_eval.jsonl", post + [post[0]])
+    assert "post-boundary" in V.evidence_problem(str(att), cfg, "exploratory")[1]  # duplicate record (Codex R6)
+    write("v2_global_eval.jsonl", post)
     write("v2_memory.jsonl", [{"boundary": b, "assign": {}, "alloc": {k: {} for k in range(20)}} for b in range(4)])
     write("v2_memory_manifest.jsonl", [{"boundary": b, "clients": {}} for b in range(4)])
+    write("v2_reconstruction.jsonl", [{"task": t, "global_round": 5 * t + 4, "F": [1.0]} for t in range(5)])
+    assert "v2_memory" in V.evidence_problem(str(att), cfg, "exploratory")[1]  # manifest without clients
+    write("v2_memory_manifest.jsonl", [{"boundary": b, "clients": {k: [] for k in range(20)}} for b in range(4)])
     ok_rec = [{"task": t, "global_round": 5 * t + 4, "F": [1.0, 0.9]} for t in range(5)]
     write("v2_reconstruction.jsonl", ok_rec[:4] + [{"task": 4, "global_round": 24, "failed": "x"}])
     assert "reconstruction ran 4/5" in V.evidence_problem(str(att), cfg, "exploratory")[1]

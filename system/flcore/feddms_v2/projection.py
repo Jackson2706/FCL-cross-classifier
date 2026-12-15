@@ -82,7 +82,9 @@ def _loss_qp_unit(H, r, tol):
             slack, t = H @ mu - r, row_tol(mu)
             # KKT: active rows tight, all rows feasible, complementarity mu_i * slack_i = 0
             # normalised rows for conditioning; primal feasibility is accepted only in original units (Codex R5 #6)
-            if (np.abs(slack[A]) <= t[A]).all() and (slack * d >= -1e-8 * np.maximum(1.0, np.abs(r_orig))).all() \
+            # feasible in both normalised and original units (Codex R5 #6, R6)
+            if (np.abs(slack[A]) <= t[A]).all() and (slack >= -t).all() \
+                    and (slack * d >= -1e-8 * np.maximum(1.0, np.abs(r_orig))).all() \
                     and (np.abs(mu * slack) <= t * (1 + mu)).all():
                 return {"status": FEASIBLE, "cost": 0.5 * float(mu @ H @ mu), "mu": mu / d}  # mu of the original rows
     # Farkas: primal infeasible iff exists mu >= 0 with G mu = 0 (H mu = 0) and r^T mu > 0

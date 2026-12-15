@@ -278,8 +278,10 @@ def run(args):
             legacy_protocol.attach(server)  # same global evaluation as the clean methods
         try:
             server.train()
-        finally:
-            tracker.finish()
+        except BaseException:
+            tracker.finish(exit_code=1)  # the dashboard must agree with the launcher's FAILED status
+            raise
+        tracker.finish()
 
         time_list.append(time.time()-start)
 

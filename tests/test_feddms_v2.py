@@ -356,6 +356,7 @@ def make_client(task=1, capacity=12, mask="active", freeze=False, kd=0.0, retain
         for p in c.teacher.parameters():
             p.requires_grad_(False)
     c.round_in_task, c.global_round, c.replay_seed, c.generator, c.nz = 0, 5, 123, None, 100
+    c.syn_cursor = 0
     c.train_time_cost = {"num_rounds": 0, "total_cost": 0.0}
     c.learning_rate_scheduler, c.log, c.partition_path, c.assigned = None, {}, None, set()
     return c
@@ -422,12 +423,13 @@ def test_26_replay_counts_match_exposure(local_loader):
     CM.synthesize = lambda gen, plan, nz, dev, seed: (torch.zeros(sum(n for _, n in plan), 1),
                                                      torch.tensor([cl for cl, n in plan for _ in range(n)]))
     try:
-        for step in range(8):
-            for v in c._replay_batch(3, step)[1].tolist():
-                got[v] = got.get(v, 0) + 1
+        for rnd in range(4):  # the cursor persists across rounds (Codex R4 #3): 4 rounds x 2 batches of 3
+            for step in range(2):
+                for v in c._replay_batch(3, step)[1].tolist():
+                    got[v] = got.get(v, 0) + 1
     finally:
         CM.synthesize = orig
-    assert got == {k: 3 for k in range(8)}  # 8 batches of 3 -> each old class exactly 3 times
+    assert got == {k: 3 for k in range(8)}  # 24 items over 8 old classes -> exactly 3 each
 
 
 def test_26b_empty_and_singleton_shards(local_loader, monkeypatch):
@@ -439,12 +441,15 @@ def test_26b_empty_and_singleton_shards(local_loader, monkeypatch):
     assert list(c.load_train_data(task=1)) == []  # the inherited train_metrics pass iterates nothing
     c.train(task=1)
     assert c.log["steps"] == 0 and c.log["processed_new"] == 0
-    c = make_client(task=1, current=(2,))
-    c.train_data = Transform_dataset(*rows(1, 2), None)
+    # a one-row shard takes no step whatever the replay source, so paired gate cells stay matched (Codex R4 #1)
     monkeypatch.setattr(clientbase.Client, "load_train_data",
                         lambda self, task, batch_size=None: DataLoader(self.train_data, batch_size=8))
-    c.train(task=1)
-    assert c.log["steps"] == 1 and c.log["processed_new"] == 1 and c.log["processed_replay"] == 1
+    for source in ("real", "none"):
+        c = make_client(task=1, current=(2,))
+        c.replay_source = source
+        c.train_data = Transform_dataset(*rows(1, 2), None)
+        c.train(task=1)
+        assert c.log["steps"] == 0 and c.log["processed_new"] == 0 and c.log["processed_replay"] == 0
 
 
 def test_27_task_zero_no_replay_or_kd(local_loader):
@@ -680,6 +685,11 @@ def test_42_global_evaluation_uses_actual_global_model():
     got = s._v2_eval("post", 1, 2)
     ref = D.eval_metrics(s.global_model, data, [0, 1, 2, 3], [0, 1], "cpu")
     assert got["task_acc_seen"] == ref["task_acc_seen"] and s.matrices["seen"]["post"] == [ref["task_acc_seen"]]
+    bad = tiny_model(0)
+    with torch.no_grad():
+        bad.head.bias[0] = float("nan")
+    with pytest.raises(FloatingPointError):  # Codex R4 #5: NaN logits never become an accuracy
+        D.eval_metrics(bad, data, [0, 1, 2, 3], [0, 1], "cpu")
     m = tiny_model(0)
     data = [torch_rows((0, 1), 8), torch_rows((2, 3), 8)]
     r1 = D.eval_metrics(m, data, [0, 1, 2, 3], [0, 1], "cpu")
@@ -776,12 +786,12 @@ def test_47_distributed_gradient_equals_centralized():
     cfg = RC.setup([c.stats() for c in clients], seen)
     W = W0 + 0.05
     _, g = RC.objective([c.term(W, seen, cfg["coef"], cfg["free"]) for c in clients], W, W0, cfg["free"], 0.01)
+    C_rec = sorted(set(y.tolist()))  # by hand: classes with data, class-balanced weights, missing rows frozen
 
     def pooled(Wv):
         logp = torch.log_softmax(H @ Wv[seen].T, 1)
-        rows_ = torch.as_tensor(cfg["free"])
-        return float(sum(cfg["omega"][c] * -logp[y == c, seen.index(c)].mean() for c in cfg["C_rec"])
-                     + 0.005 * ((Wv - W0)[rows_] ** 2).sum())
+        return float(sum(-logp[y == c, seen.index(c)].mean() for c in C_rec) / len(C_rec)
+                     + 0.005 * ((Wv - W0)[torch.as_tensor(C_rec)] ** 2).sum())
     for (i, j) in [(0, 0), (2, 3), (3, 5), (1, 1)]:
         e = torch.zeros_like(W)
         e[i, j] = 1e-6
@@ -881,12 +891,17 @@ def test_55_reconstruction_disabled_matches_reference():
     serverbase.Server.receive_models(ref)
     serverbase.Server.aggregate_parameters(ref)
     prev = tiny_model(9).head
-    aggregate_rows(ref.global_model.head, prev.weight.detach().clone(), prev.bias.detach().clone(),
-                   [{"id": i, "W": m.head.weight.detach(), "b": m.head.bias.detach(), "m": {}, "assigned": set(),
-                     "n_new": {2: n // 2, 3: n - n // 2}} for i, (m, n) in enumerate(zip(models, [10, 30]))],
-                   [0, 1], [2, 3], "steward")
-    assert off.rec_record is None and all(
-        torch.equal(a, b) for a, b in zip(off.global_model.state_dict().values(), ref.global_model.state_dict().values()))
+    with torch.no_grad():  # by hand: no stewards -> historical rows keep the previous head; new rows by n_new;
+        h = ref.global_model.head  # unseen rows keep the previous weight and bias
+        for c in (0, 1, 4, 5):
+            h.weight[c], h.bias[c] = prev.weight[c], prev.bias[c]
+        for c in (2, 3):
+            n = [10 // 2, 30 // 2] if c == 2 else [10 - 10 // 2, 30 - 30 // 2]
+            h.weight[c] = sum(nk * m.head.weight[c] for nk, m in zip(n, models)) / sum(n)
+            h.bias[c] = sum(nk * m.head.bias[c] for nk, m in zip(n, models)) / sum(n)
+    assert off.rec_record is None and all(torch.allclose(a.float(), b.float(), atol=1e-6) for a, b in
+                                          zip(off.global_model.state_dict().values(),
+                                              ref.global_model.state_dict().values()))
     # schedule on (last round): reconstruction runs on the server's own aggregated model, changes seen rows only
     on, seenby = _agg_server("steward", models, [10, 30], rec="boundary", where=(1, 1, 3))
     assert on.rec_record and "failed" not in on.rec_record and seenby == {id(on.global_model)}
@@ -894,6 +909,26 @@ def test_55_reconstruction_disabled_matches_reference():
     assert not torch.equal(on.global_model.head.weight[:4], off.global_model.head.weight[:4])
     assert all(torch.equal(a, b) for a, b in zip(on.global_model.base.state_dict().values(),
                                                   off.global_model.base.state_dict().values()))
+
+
+def test_55b_reconstruction_failures_keep_stage_one(monkeypatch):
+    # Codex R4 #5: a client exception or a descent violation never commits; the round continues with the Stage I head
+    models = [tiny_model(1), tiny_model(2)]
+    off = _agg_server("steward", models, [10, 30], rec="off")
+    for fault in ("client", "descent"):
+        orig = RC.reconstruct
+        if fault == "client":
+            monkeypatch.setattr(RC, "reconstruct", lambda *a, **k: (_ for _ in ()).throw(IndexError("bad row")))
+        else:
+            def violating(W0, *a, **k):
+                W, log = orig(W0, *a, **k)
+                return W + 1.0, dict(log, descent_violations=1)
+            monkeypatch.setattr(RC, "reconstruct", violating)
+        on, _ = _agg_server("steward", models, [10, 30], rec="boundary", where=(1, 1, 3))
+        monkeypatch.setattr(RC, "reconstruct", orig)
+        assert "failed" in on.rec_record, fault
+        assert all(torch.allclose(a, b) for a, b in zip(on.global_model.state_dict().values(),
+                                                         off.global_model.state_dict().values())), fault
 
 
 def test_56_memory_round_trip_reproduces_reconstruction():
@@ -972,6 +1007,9 @@ def test_60_singular_gradient_configurations():
     assert P.loss_qp(np.zeros((1, 1)), np.array([-1.0]))["cost"] == 0.0
     out = P.loss_qp(np.diag([1e12, 1.0]), np.array([1.0, 1.0]))  # Codex R3 #6: per-row feasibility tolerance
     assert out["cost"] == pytest.approx(0.5 + 0.5e-12, rel=1e-12)
+    assert P.loss_qp(np.diag([1.0, 0.0]), np.array([1.0, 5e-9]))["status"] == P.INFEASIBLE  # zero gradient, r > 0
+    out = P.loss_qp(np.diag([1e12, 1e-6]), np.array([1.0, 1.0]))  # Codex R4 #6: badly scaled but feasible
+    assert out["status"] == P.FEASIBLE and out["cost"] == pytest.approx(0.5e-12 + 0.5e6, rel=1e-9)
 
 
 def test_61_restricted_gram_matches_direct():
@@ -1198,23 +1236,37 @@ def test_76_dry_run_starts_nothing(monkeypatch, capsys):
 
 
 def test_77b_completed_attempts_must_match_config_and_evidence(monkeypatch, tmp_path):
-    # Codex R3 #8: a completed attempt counts only for the same scientific config, phase and v2 evidence
+    # Codex R3 #8, R4 #2: a completed attempt counts only for the same config, protocol and phase, and only if the
+    # v2 logs show every intervention ran
+    import json as _j
+
     import feddms_results as Rm
+    import yaml as _y
     V, _ = _launcher(monkeypatch)
     cfg = V.resolve("cifar10", "iid", "V2-R21__M50", 0, "exploratory", "t")
-    att = tmp_path / "attempt"
-    (att / "res").mkdir(parents=True)
-    (att / "res" / "run_summary.json").write_text("{}")
-    import yaml as _y
-    rec = dict(cfg, launch={"scientific_config_sha256": Rm.scientific_hash(cfg), "phase": "exploratory"})
+    att, res = tmp_path / "attempt", tmp_path / "attempt" / "res"
+    res.mkdir(parents=True)
+    (res / "run_summary.json").write_text("{}")
+    proto = V.L.sha256_file(os.path.join(REPO, cfg["protocol_dir"], "protocol.json"))
+    rec = dict(cfg, launch={"scientific_config_sha256": Rm.scientific_hash(cfg), "phase": "exploratory",
+                            "protocol_json_sha256": proto})
     (att / "resolved_config.yaml").write_text(_y.safe_dump(rec))
-    assert V.evidence_problem(str(att), cfg, "exploratory")[0] == "FAILED"  # v2 logs missing
-    for f in ("v2_global_eval.jsonl", "v2_reconstruction.jsonl", "v2_memory.jsonl"):
-        (att / "res" / f).write_text("")
+
+    def write(name, rows_):
+        (res / name).write_text("".join(_j.dumps(r) + "\n" for r in rows_))
+    for f in ("v2_global_eval.jsonl", "v2_reconstruction.jsonl", "v2_memory.jsonl", "v2_memory_manifest.jsonl"):
+        write(f, [])
+    assert V.evidence_problem(str(att), cfg, "exploratory")[0] == "FAILED"  # empty logs are not evidence
+    write("v2_global_eval.jsonl", [{"phase": "post", "task_acc_all": [0.5] * (t + 1)} for t in range(5)])
+    write("v2_memory.jsonl", [{"assign": {}} for _ in range(4)])
+    write("v2_reconstruction.jsonl", [{"F": [1.0]} for _ in range(4)] + [{"failed": "x"}])
+    assert "reconstruction ran 4/5" in V.evidence_problem(str(att), cfg, "exploratory")[1]
+    write("v2_reconstruction.jsonl", [{"F": [1.0]} for _ in range(5)])
     assert V.evidence_problem(str(att), cfg, "exploratory") == (None, None)
     assert V.evidence_problem(str(att), cfg, "final")[0] == "STALE"
-    changed = dict(cfg, v2_rec_mu=0.1)
-    assert V.evidence_problem(str(att), changed, "exploratory")[0] == "STALE"
+    assert V.evidence_problem(str(att), dict(cfg, v2_rec_mu=0.1), "exploratory")[0] == "STALE"
+    (att / "resolved_config.yaml").write_text(": not yaml :")
+    assert V.evidence_problem(str(att), cfg, "exploratory")[0] == "FAILED"  # unreadable -> invalid, no crash
 
 
 def test_77_resume_does_not_overwrite_completed(monkeypatch, capsys):

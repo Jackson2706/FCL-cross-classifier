@@ -81,6 +81,11 @@ bash run.sh --suite feddms_v2_memory_factorial --protocol dir05,dir01 --memory-b
   appends the run id.
 - **Results:** `outputs/feddms_v2_runs/<dataset>/<protocol>/<key>/seed_<s>/<run_id>/`. `--resume` relaunches only
   FAILED or INTERRUPTED keys. `--rerun` adds a new attempt folder. A completed attempt is never overwritten.
+- **Validity.** Planning and `--status` re-check every COMPLETED attempt against the current config and protocol
+  hashes (else STALE, needs `--rerun`) and against its v2 logs: one post-boundary evaluation per task, one memory
+  record per non-final boundary, and every scheduled reconstruction successful (else FAILED). The process-level
+  `status.json` may say COMPLETED for such a run; trust `bash run.sh --v2 --status`. Bump `config_version` in
+  `base.yaml` when code semantics change, so older attempts become STALE.
 
 ## 6. What each run writes
 
@@ -94,7 +99,8 @@ bash run.sh --suite feddms_v2_memory_factorial --protocol dir05,dir01 --memory-b
 | `v2_reconstruction.jsonl` | F per iteration, gradient norm, η, L̂, κ bound, descent violations, row change |
 | `run_summary.json` | final AA and forgetting (all and seen), memory bytes, teacher bytes, generator bytes, extra upload bytes, solver and reconstruction seconds |
 
-W&B receives scalars and the small summary files only. Raw images, embeddings, gradients and the manifest stay on disk.
+W&B receives scalars and the small summary files only (`resolved_config.json`, which holds local paths, is not
+uploaded; `WANDB_CONSOLE=off` keeps console lines local). Raw images, embeddings, gradients and the manifest stay on disk.
 
 ## 7. Smoke run (optional; your call, uses the GPU)
 

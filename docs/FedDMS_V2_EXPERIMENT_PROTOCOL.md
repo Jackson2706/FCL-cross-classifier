@@ -47,7 +47,7 @@ Uniform memory, true FedAvg of the whole model, seen-class CE.
 | G10 | synthetic | replay-only KD |
 | G11 | private real | replay-only KD |
 
-Replay counts, steps, architecture and optimizer are matched: one replay sample per current sample. Task 0 has no
+Steps, architecture and optimizer are matched: participation depends on current data only (a current batch of size < 2 is skipped in every cell), and each step adds one replay sample per current sample when replay is available. Remaining exposure differences (a real-replay client with no memory replays nothing) are part of the comparison and are logged per client (`processed_replay`). Task 0 has no
 replay or KD, so all four cells train the same task-0 model from the same seed. The generator is built under an
 isolated RNG so that it does not shift the task-0 stream. No checkpoint is shared between runs; compare the task-0 rows
 of the accuracy matrices to confirm they match. Real replay is a privileged comparison relative to exemplar-free
@@ -55,7 +55,7 @@ methods, not an upper bound.
 
 ### 3.2 Memory × aggregation factorial (`feddms_v2_memory_factorial`)
 
-Active mask, KD off, no reconstruction, M = 50. Backbone and new-class rows are aggregated identically in all cells [A.1], [A.3].
+Active mask, KD off, no reconstruction, M = 50. Backbone aggregation is identical in all cells [A.1]; new-class rows use the n_new rule [A.3] in every cell **except V2-F00**, whose whole classifier is FedAvg (n_k weights). These coincide under IID and differ under non-IID.
 
 | ID | Allocation | Historical rows |
 |---|---|---|

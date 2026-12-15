@@ -26,6 +26,8 @@ def eval_metrics(model, data_by_task, seen, old, device, batch=500):
             for s in range(0, len(y), batch):
                 xb, yb = x[s:s + batch].to(device).float(), y[s:s + batch].to(device)
                 out = model(xb).float()
+                if not torch.isfinite(out).all():  # argmax would turn NaN logits into ordinary-looking accuracy
+                    raise FloatingPointError("non-finite logits in global evaluation: the model is invalid")
                 p_seen = seen_t[out[:, seen_t].argmax(1)]
                 hit_all, hit_seen = out.argmax(1) == yb, p_seen == yb
                 ok_all += int(hit_all.sum())

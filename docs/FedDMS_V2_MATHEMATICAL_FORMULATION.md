@@ -58,7 +58,7 @@ J(a) = Σ_{k,c} a_{k,c} U_{k,c} f(m_{k,c}(S_k)) − λ_I Σ_k Σ_{c<d} a_{k,c} a
 
 **[M1.8] Solvers.**
 - `exact`: Phase I by MILP; Phase II by enumeration over all a with the pinned Phase-I values (small instances only; refuses above a size limit).
-- `heuristic`: Phase I by MILP. Phase II by seeded local search (moves: add, drop or swap one class at one client, **and the two-client exchange** k:c→d, j:d→c, which single-client moves cannot reach (Codex R1 #5)). A move is accepted only if it (i) keeps every constraint of [M1.5], including B̃_k, (ii) keeps both Phase-I values exactly, and (iii) strictly increases J; first improvement, in a seeded order. The result is a **neighbourhood optimum** and is reported as such. Reported: status, ζ*, D*, J, accepted moves, runtime, seed. The exact gap is reported where enumeration is possible.
+- `heuristic`: Phase I by MILP. Phase II by seeded local search (moves: add, drop or swap one class at one client, **and the two-client exchange** k:c→d, j:d→c, which single-client moves cannot reach (Codex R1 #5)). A move is accepted only if it (i) keeps every constraint of [M1.5], including B̃_k, (ii) keeps both Phase-I values exactly, and (iii) strictly increases J; first improvement, in a seeded order. The result is a **neighbourhood optimum** and is reported as such (`HEURISTIC_NEIGHBOURHOOD_OPTIMUM`); a stop at the 10,000-move budget is reported separately as `HEURISTIC_MOVE_CAP` and carries no optimality claim (Codex R4 #9). Reported: status, ζ*, D*, J, accepted moves, runtime, seed. The exact gap is reported where enumeration is possible.
 - `random`: seeded **random-objective** optimisation. u_{k,c} ~ U(0,1) i.i.d. (fp64, `rng([seed, 31337, boundary])`) is maximised by MILP over the pinned Phase-I optimum set, respecting B̃_k. The result is feasible and reproducible but **not** uniform over the optimum set (Codex R1 #4 gives a biased example), and is described that way.
 - `uniform`: a_{k,c} = eligibility.
 
@@ -88,8 +88,10 @@ Empty conventions (Codex R1 #6): geometry is computed only for classes with n_{k
 **[G.7]** U^align_{k,c} = ⟨G_ref^{(−k)}, g_{k,c}⟩ / (‖G_ref^{(−k)}‖‖g_{k,c}‖); undefined under the same threshold rule (U^align := 0, logged).
 
 **[G.8] Information transmitted** (per client per boundary):
-- Conflict-aware: Q (|C|·4 B) plus the cosine matrix s (|C_old^{t+1}|²·4 B).
-- Aggregation-aware: additionally n_{k,c} and g_{k,c} ∈ ℝ^{|C_seen|×513} (fp32) per candidate class.
+- Conflict-aware: n and Q (2|C| scalars) plus the cosine and interference triangles (2·|C|(|C|−1)/2 scalars).
+- Aggregation-aware: additionally g_{k,c} ∈ ℝ^{|C_seen|×513} per candidate class.
+- Dual-QP cost: additionally the Gram H_k (|C|²) and residuals r_k (|C|).
+- Accounting (`upload_bytes.assignment`) counts these fields as computed, in fp64: a simulator payload, not an optimized wire format.
 
 Raw images and individual features are never sent. Gradients can leak information: **no privacy claim is made.**
 
@@ -111,7 +113,7 @@ Raw images and individual features are never sent. Gradients can leak informatio
 
 Accepted set 𝒦_r = `uploaded_ids` after the drop/time/finite filters (`serverbase.py:522`).
 
-**[A.1] Backbone and BN.** α_k = n_k^new / Σ_{j∈𝒦_r} n_j^new (= `len(train_data)`). φ_g = Σ α_k φ_k. Float BN buffers use the same α, and `num_batches_tracked` keeps the first upload's value (existing `fedavg_buffers` policy). A zero denominator raises.
+**[A.1] Backbone and BN.** α_k = n_k^new / Σ_{j∈𝒦_r} n_j^new (= `len(train_data)`). φ_g = Σ α_k φ_k. Float BN buffers use the same α, and `num_batches_tracked` keeps the first upload's value (existing `fedavg_buffers` policy). A zero denominator raises. **Stage I cohort** 𝒦_r: accepted uploads (framework filters, finite parameters and float buffers) that took at least one successful optimizer step; a client with no step (e.g. an empty Dir 0.1 shard) would upload the unchanged global model and is excluded (Codex R3 #1, R4 #4). Participation depends on current data only (a current batch of size < 2 is skipped whatever the replay source), so the real and synthetic gate cells take the same steps.
 
 **[A.2] Historical row c** (aggregation `steward`): E_{c,r} = {k ∈ 𝒦_r : a_{k,c} = 1, m_{k,c} > 0}, β_{k,c} = m_{k,c}/Σ_{E} m, w̄_{g,c} = Σ β w̄_{k,c} (the weight and bias share β). If E_{c,r} = ∅, the previous global row and bias are kept and the fallback is logged.
 
@@ -125,7 +127,7 @@ Accepted set 𝒦_r = `uploaded_ids` after the drop/time/finite filters (`server
 
 **[R.1] Common encoder.** The broadcast (φ_g, W̄_g^{(0)}) is frozen. Each reconstruction client computes h̄_i = h̄_{φ_g}(x_i) in eval mode (global BN buffers) from the deterministic test transform, under `torch.no_grad`. Encoder parameters and buffers are checked unchanged.
 
-**[R.2] Data.** Q_{k,c} = B_{k,c} (assigned retained memory) for c ∈ C_old^t, and D_{k,c}^t for c ∈ C_new^t. N_c = Σ_{k∈𝒦_rec} |Q_{k,c}|, and C_rec = {c ∈ C_seen : N_c > 0}.
+**[R.2] Data.** Q_{k,c} = B_{k,c} (assigned retained memory) for c ∈ C_old^t, and D_{k,c}^t for c ∈ C_new^t. N_c = Σ_{k∈𝒦_rec} |Q_{k,c}|, and C_rec = {c ∈ C_seen : N_c > 0}. **Stage II cohort** 𝒦_rec: every selected client with a finite upload, **including memory-only clients that took no local step** (their retained memory is valid data). 𝒦_rec ⊇ 𝒦_r.
 
 **[R.3] Objective.**
 F(W̄) = Σ_{c∈C_rec} ω_c R_c(W̄) + (μ/2)‖W̄_S − W̄_S^{(0)}‖_F², where:
@@ -153,7 +155,7 @@ F_k(W̄) = Σ_c (ω_c/N_c) Σ_{x∈Q_{k,c}} ℓ_CE. Then ∇F = Σ_k ∇F_k + μ
 
 **[R.8]** The reconstructed (φ_g, W̄^{(j_stop)}) is the global model: it is evaluated and broadcast. The pre-reconstruction global accuracy is also logged, so Δ_rec,old and Δ_rec,new can be computed [E.4].
 
-**Communication** (per reconstruction): per client, per iteration, |S|·513 fp32 down and up, plus one count/norm message of 2|C_seen| scalars.
+**Communication** (per reconstruction): per client and per objective evaluation (iterations + 1, counted as `evaluations`), the full head down and (F_k, ∇F_k) up, plus one statistics message of 2 scalars per class the client holds. Accounting uses fp64 as exchanged in the simulator (`bytes_up`, `bytes_down`); a compact fp32 free-row protocol would send |free|·513 values instead.
 
 ## 7. Optional extensions (Q) — off by default
 

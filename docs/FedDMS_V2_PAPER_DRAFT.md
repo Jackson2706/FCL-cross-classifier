@@ -55,8 +55,8 @@ allocation follows a deterministic fill rule. With s_c = #stewards of class c:
 
 - Phase I: minimize the uncovered count ζ = Σ_c [s_c = 0], then the redundancy deficit D = Σ_c max(0, q − s_c),
   both exactly (MILP).
-- Phase II: with (ζ, D) pinned, maximize Σ_k [Σ_{c∈S_k} w_{k,c} − λ_I Σ_{c<d∈S_k} I_{k,c,d}], where w is competence or
-  aggregation-aware utility and I is the clipped negative class-gradient cosine on the boundary model.
+- Phase II: with (ζ, D) pinned, maximize Σ_k [Σ_{c∈S_k} U_{k,c} f(m_{k,c}) − λ_I Σ_{c<d∈S_k} I_{k,c,d}] with f(m) = log(1+m)/log(1+M_k), where U
+  is competence or aggregation-aware utility and I is the clipped negative class-gradient cosine on the boundary model.
 - Policies: uniform (every eligible class), random (seeded random-objective MILP), conflict-aware, aggregation-aware.
 
 ### 4.2 Local learning ([L.1]–[L.6])
@@ -67,13 +67,13 @@ global model.
 
 ### 4.3 Steward-gated aggregation ([A.1]–[A.5])
 
-Encoder and BN: FedAvg. New-class rows: weighted by current per-class counts. Historical row c: averaged over the
+Encoder and BN: FedAvg over clients that took a local step. New-class rows: weighted by current per-class counts. Historical row c: averaged over the
 accepted stewards of c with weights β_{k,c} = m_{k,c}/Σ m; the previous row is kept if no steward is accepted.
 Unseen rows keep their previous weight and bias.
 
 ### 4.4 Joint reconstruction ([R.1]–[R.8])
 
-With φ frozen, minimize
+With φ frozen and over all clients holding data (including memory-only clients), minimize
 F(W̄) = Σ_{c∈C_rec} ω_c (1/N_c) Σ_{(x,c)} ℓ_CE(W̄ φ̄(x), c; C_seen) + (μ/2)‖W̄ − W̄_0‖²_free.
 The gradient is Σ_k ∇F_k plus the proximal term, added once. A step η = s/L̂ with s ∈ (0, 2) and L̂ = ½ Σ_{c∈C_rec} (ω_c/N_c) Σ_{x of class c} ‖φ̄(x)‖² + μ (an upper bound on the Lipschitz constant of ∇F, using λ_max(diag p − ppᵀ) ≤ ½)
 guarantees monotone decrease; for s ≤ 1, F decreases by at least (η/2)‖∇F‖². The reconstructed head becomes the

@@ -41,11 +41,30 @@ def loss_qp(H, r, tol=1e-9):
     enumerating active sets A (H_AA mu_A = r_A, mu_A >= 0, H_iA mu_A >= r_i for all i); with H PSD the first KKT point
     is optimal. No KKT point: INFEASIBLE if certified by Farkas (mu >= 0, H mu = 0, r^T mu > 0), else
     NUMERICAL_FAILURE. Practical for s <= ~12."""
-    H, r = np.asarray(H, np.float64), np.asarray(r, np.float64)
+    H0, r0 = np.asarray(H, np.float64), np.asarray(r, np.float64)
+    if len(r0) == 0 or (r0 <= tol).all():
+        return {"status": FEASIBLE, "cost": 0.0, "mu": np.zeros(len(r0))}
+    # Zero gradients (||g_i|| < tau_g, as in [G.3]) cannot move: r_i > tol is infeasible, else the row is vacuous.
+    # The remaining rows are normalised to unit gradients, so tolerances are per constraint (Codex R4 #6).
+    zero = np.diag(H0) < 1e-20
+    if (r0[zero] > tol).any():
+        return {"status": INFEASIBLE, "cost": math.inf, "mu": None}
+    live = np.flatnonzero(~zero)
+    out = _loss_qp_unit(H0[np.ix_(live, live)], r0[live], tol)
+    if out["mu"] is not None:
+        mu = np.zeros(len(r0))
+        mu[live] = out["mu"]
+        out["mu"] = mu
+    return out
+
+
+def _loss_qp_unit(H, r, tol):
+    d = np.sqrt(np.diag(H))
+    H, r = H / np.outer(d, d), r / d
     s = len(r)
-    if s == 0 or (r <= tol).all():
+    if (r <= tol).all():
         return {"status": FEASIBLE, "cost": 0.0, "mu": np.zeros(s)}
-    scale = max(1.0, np.abs(H).max(), np.abs(r).max())
+    scale = 1.0
 
     def row_tol(mu):  # per-constraint scale: a huge entry of one row must not loosen another (Codex R3 #6)
         return 1e-8 * np.maximum.reduce([np.ones(s), np.abs(r), np.abs(H) @ np.abs(mu)])
@@ -62,7 +81,7 @@ def loss_qp(H, r, tol=1e-9):
             slack, t = H @ mu - r, row_tol(mu)
             # KKT: active rows tight, all rows feasible, complementarity mu_i * slack_i = 0
             if (np.abs(slack[A]) <= t[A]).all() and (slack >= -t).all() and (np.abs(mu * slack) <= t * (1 + mu)).all():
-                return {"status": FEASIBLE, "cost": 0.5 * float(mu @ H @ mu), "mu": mu}
+                return {"status": FEASIBLE, "cost": 0.5 * float(mu @ H @ mu), "mu": mu / d}  # mu of the original rows
     # Farkas: primal infeasible iff exists mu >= 0 with G mu = 0 (H mu = 0) and r^T mu > 0
     lp = linprog(-r, A_eq=H, b_eq=np.zeros(s), bounds=[(0, 1)] * s, method="highs")
     if lp.status == 0 and -lp.fun > 1e-9 * scale:

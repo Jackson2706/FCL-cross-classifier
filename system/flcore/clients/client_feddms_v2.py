@@ -40,6 +40,7 @@ class clientFedDMSv2(clientGenReplay):
         self.seen_classes, self.old_classes, self.assigned = [], [], set()
         self.round_in_task, self.global_round = 0, 0
         self.teacher = None
+        self.syn_cursor = 0  # synthetic label rotation, persists across the rounds of a task (Codex R4 #3)
         self.log = {}
 
     # --------------------------------------------------------------- data guard
@@ -55,6 +56,7 @@ class clientFedDMSv2(clientGenReplay):
         super().next_task(train, label_info, if_label)
         # KD teacher [L.5]: the inherited completion snapshot (= the received global model), frozen.
         self.teacher = None
+        self.syn_cursor = 0
         if self.kd_weight > 0 and self.last_copy is not None:
             self.teacher = self.last_copy.eval()
             for p in self.teacher.parameters():
@@ -165,10 +167,12 @@ class clientFedDMSv2(clientGenReplay):
         old = sorted(set(self.old_classes) - set(self.current_labels))
         if not old:
             return None, None
-        # 1:1 balanced over old classes; the remainder rotates with the step so no class is starved (Codex R3 #5).
+        # 1:1 balanced over old classes; the remainder rotates with a cursor that persists across the task's rounds,
+        # so no class is starved even on a one-row shard (Codex R3 #5, R4 #3).
         counts = [b // len(old)] * len(old)
         for i in range(b % len(old)):
-            counts[(step + i) % len(old)] += 1
+            counts[(self.syn_cursor + i) % len(old)] += 1
+        self.syn_cursor += b % len(old)
         plan = [(c, n) for c, n in zip(old, counts) if n > 0]
         imgs, labels = synthesize(self.generator, plan, self.nz, self.device,
                                   seed=(int(self.replay_seed) * 1000003 + step) % (2 ** 63))
@@ -193,17 +197,19 @@ class clientFedDMSv2(clientGenReplay):
         start = time.time()
         scaler = GradScaler()
         sums, n_batches, n_new, n_rep, losses = {"new_ce": 0.0, "replay_ce": 0.0, "kd": 0.0}, 0, 0, 0, []
-        step = 0
+        step, opt_steps = 0, 0
         for _ in range(self.local_epochs):
             for x, y in loader:
+                if x.size(0) < 2:
+                    # Participation depends on current data only, never on the replay source, so the paired gate cells
+                    # (real vs synthetic) take the same steps (Codex R4 #1). Batch size 1 also breaks train-mode BN.
+                    continue
                 xr, yr = self._replay_batch(x.size(0), step)
                 step += 1
                 is_rep = torch.zeros(len(y), dtype=torch.bool)
                 if xr is not None:
                     x, y = torch.cat([x, xr]), torch.cat([y, yr])
                     is_rep = torch.cat([is_rep, torch.ones(len(yr), dtype=torch.bool)])
-                if x.size(0) < 2:
-                    continue  # train-mode BN at 1x1 spatial (ResNet layer4) rejects a combined batch of size 1
                 x, y, is_rep = x.to(self.device, non_blocking=True), y.to(self.device), is_rep.to(self.device)
                 n_new += int((~is_rep).sum())
                 n_rep += int(is_rep.sum())
@@ -221,9 +227,11 @@ class clientFedDMSv2(clientGenReplay):
                     sums[k] += float(v.detach())
                 n_batches += 1
                 scaler.scale(loss).backward()
+                scale0 = scaler.get_scale()
                 with RowFreezer(self.model.head, self.optimizer, inactive):
                     scaler.step(self.optimizer)
                 scaler.update()
+                opt_steps += int(not scaler.is_enabled() or scaler.get_scale() >= scale0)  # AMP skip lowers the scale
             if getattr(self, "learning_rate_scheduler", None):
                 self.learning_rate_scheduler.step()
         self.optimizer.zero_grad(set_to_none=True)
@@ -232,7 +240,8 @@ class clientFedDMSv2(clientGenReplay):
         inact = sorted(set(range(self.model.head.weight.shape[0])) - set(self.active()))
         self.log = {"round_in_task": self.round_in_task, "global_round": self.global_round, "support": support,
                     "current_counts": cur, "retained": self.memory.counts(), "kd": kd_on, "frozen_rows": inactive,
-                    "processed_new": n_new, "processed_replay": n_rep, "steps": n_batches,
+                    "processed_new": n_new, "processed_replay": n_rep, "steps": opt_steps,
+                    "batches": n_batches,
                     "replay_draws": self.memory.draws - draws0, "replay_repeats": self.memory.repeats - rep0,
                     "loss_terms_mean": {k: v / max(1, n_batches) for k, v in sums.items()},
                     "update_norms": D.update_norms(before, self.model, {"inactive_rows": inact})}

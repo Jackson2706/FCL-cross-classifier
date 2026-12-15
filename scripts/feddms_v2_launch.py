@@ -8,6 +8,8 @@ Run key = method [__M<budget>] [__B<concentration>], e.g. V2-A21__M50; alias cel
 """
 
 import argparse
+import json
+import math
 import os
 import sys
 import types
@@ -134,7 +136,7 @@ def resolve(dataset, protocol, key, seed, phase, run_id, smoke=False, snapshots=
         entity=os.environ.get("WANDB_ENTITY", "jackson2706"), project=os.environ.get("WANDB_PROJECT", "FedDMS"),
         name=name, group=group, id=f"{name}__{run_id}".replace(".", "").lower()[:120],
         tags=[dataset, protocol, "feddms_v2", group, phase, key] + (["smoke"] if smoke else []),
-        job_type=phase, artifact_files=L.ARTIFACT_FILES)
+        job_type=phase, artifact_files=[f for f in L.ARTIFACT_FILES if f != "resolved_config.json"])  # local paths
     return cfg
 
 
@@ -171,20 +173,53 @@ def uniform_capacity_problem(cfg):
     return None
 
 
+def _jsonl(path):
+    with open(path) as handle:
+        return [json.loads(line) for line in handle if line.strip()]
+
+
+def expected_reconstructions(cfg):
+    sys.path.insert(0, os.path.join(REPO, "system"))
+    from flcore.feddms_v2.reconstruction import due  # the server's own schedule, not a copy
+    T, R_ = int(cfg["num_tasks"]), int(cfg["global_rounds"])
+    return T * sum(due(cfg["v2_reconstruction"], r, R_, int(cfg["v2_rec_every"])) for r in range(R_))
+
+
 def evidence_problem(attempt, cfg, phase):
-    """A COMPLETED attempt counts only for the same scientific config and phase, with the strict-v2 logs present
-    (Codex R3 #8)."""
-    rec = yaml.safe_load(open(os.path.join(attempt, "resolved_config.yaml"))) or {}
-    launch = rec.get("launch", {})
-    if launch.get("scientific_config_sha256") != R.scientific_hash(cfg):
-        return "STALE", "config changed since this attempt (scientific hash differs)"
-    if phase == "final" and launch.get("phase") != "final":
-        return "STALE", "completed as exploratory; --phase final needs a final attempt"
-    res = R.find_result_dir(attempt)
-    need = ["v2_global_eval.jsonl"] + (["v2_reconstruction.jsonl"] if cfg["v2_reconstruction"] != "off" else []) + \
-        (["v2_memory.jsonl"] if cfg["v2_replay_source"] == "real" else [])
-    missing = [f for f in need if not (res and os.path.isfile(os.path.join(res, f)))]
-    return ("FAILED", f"missing v2 evidence {missing}") if missing else (None, None)
+    """The single v2 validity check behind planning and --status (Codex R3 #8, R4 #2). A COMPLETED attempt counts only
+    if it was run with the same scientific config, protocol and phase, and its v2 logs show every intervention
+    actually ran: one post-boundary evaluation per task with finite accuracies, one memory record per non-final
+    boundary, and every scheduled reconstruction succeeded. Unreadable evidence makes the attempt FAILED."""
+    try:
+        rec = yaml.safe_load(open(os.path.join(attempt, "resolved_config.yaml"))) or {}
+        launch = rec.get("launch", {})
+        if launch.get("scientific_config_sha256") != R.scientific_hash(cfg):
+            return "STALE", "config changed since this attempt (scientific hash differs; bump config_version " \
+                            "when code semantics change)"
+        proto = os.path.join(REPO, cfg["protocol_dir"], "protocol.json")
+        if launch.get("protocol_json_sha256") != L.sha256_file(proto):
+            return "STALE", "protocol changed since this attempt"
+        if phase == "final" and launch.get("phase") != "final":
+            return "STALE", "completed as exploratory; --phase final needs a final attempt"
+        res = R.find_result_dir(attempt)
+        T = int(cfg["num_tasks"])
+        post = [r for r in _jsonl(os.path.join(res, "v2_global_eval.jsonl")) if r.get("phase") == "post"]
+        if len(post) != T or not all(all(isinstance(a, (int, float)) and math.isfinite(a) for a in r["task_acc_all"])
+                                     for r in post):
+            return "FAILED", f"v2_global_eval: {len(post)} post-boundary records with finite accuracies, need {T}"
+        if cfg["v2_replay_source"] == "real":
+            mem = [r for r in _jsonl(os.path.join(res, "v2_memory.jsonl")) if "assign" in r]
+            if len(mem) != T - 1 or not os.path.isfile(os.path.join(res, "v2_memory_manifest.jsonl")):
+                return "FAILED", f"v2_memory: {len(mem)} boundary records (need {T - 1}) or manifest missing"
+        if cfg["v2_reconstruction"] != "off":
+            recs = _jsonl(os.path.join(res, "v2_reconstruction.jsonl"))
+            bad = [r for r in recs if "failed" in r or "skipped" in r]
+            if len(recs) != expected_reconstructions(cfg) or bad:
+                return "FAILED", f"reconstruction ran {len(recs) - len(bad)}/{expected_reconstructions(cfg)} times " \
+                                 f"successfully"
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, yaml.YAMLError) as err:
+        return "FAILED", f"unreadable evidence ({type(err).__name__}: {err})"
+    return None, None
 
 
 def validate_config(cfg):
@@ -369,6 +404,7 @@ def main(argv=None):
         if input(f"launch {len(todo)} FedDMS v2 run(s), {a.jobs} at a time, on GPU {gpu}? [y/N] ").strip().lower() != "y":
             print("aborted; nothing started.")
             return 1
+    os.environ.setdefault("WANDB_CONSOLE", "off")  # console lines (client ids, label counts) stay local
     return L.launch(todo, root, max(1, a.jobs), gpu, hw, phase, commit, dirty, a.smoke, resolver=resolve)
 
 
@@ -388,7 +424,10 @@ def print_status(root, runs):
     for d, p, k, s in rows:
         st, det = L.key_status(d, p, k, s, 5, {}, root)
         att = det.get("attempt")
-        print(f"  {st:12s} {d}/{p}/{k}/seed_{s}  {os.path.relpath(att, REPO) if att else ''}")
+        if st == "COMPLETED" and att:  # the same v2 check as planning, not only the shared result files
+            bad, why = evidence_problem(att, resolve(d, p, k, s, "exploratory", "check"), "exploratory")
+            st, det = (bad, dict(det, reason=why)) if bad else (st, det)
+        print(f"  {st:12s} {d}/{p}/{k}/seed_{s}  {os.path.relpath(att, REPO) if att else ''}  {det.get('reason', '')}")
     return 0
 
 

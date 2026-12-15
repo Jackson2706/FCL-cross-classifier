@@ -53,21 +53,24 @@ projections (cf. GEM); the KL flip barrier (elementary derivation, formulation [
 ## Limitations of the implementation
 
 1. **Solvers.** `exact` enumerates assignments; use it only on small instances (tests, sanity checks). The production
-   default is the seeded local search (add / drop / swap / two-client exchange), which can miss the Phase II optimum.
+   default is the seeded local search (add / drop / swap / two-client exchange), which can miss the Phase II optimum; a stop at the move budget is labelled `HEURISTIC_MOVE_CAP`.
 2. **Geometry at the boundary only.** Competence, interference and alignment are computed once per boundary from the
    candidates under the boundary model. Features change afterwards.
 3. **Pairwise surrogate.** The interference penalty is pairwise; the coupled dual-QP cost (FedDMS-v2-QP) is optional,
    uses ρ_r = 0.1 a priori, and costs more CPU at each boundary.
-4. **Reconstruction scope.** Only the linear head moves; the encoder and BN are frozen. Seen classes without
+4. **Cohorts.** Stage I averages only clients that took a successful optimizer step; reconstruction uses every client
+   with a finite upload, including memory-only clients. A reconstruction with any failure or descent violation is not
+   committed (Stage I head kept) and makes the run invalid for screening (launcher check).
+5. **Reconstruction scope.** Only the linear head moves; the encoder and BN are frozen. Seen classes without
    reconstruction data are frozen by default (ablation: competitor-only update). Reconstruction uses the test
    transform on training rows, never calibration or test rows.
-5. **Selection.** Seeded random prefixes, identical across cells; herding is not implemented.
-6. **Gate matching.** The replay gate does not share a task-0 checkpoint across runs; task-0 equality relies on
+6. **Selection.** Seeded random prefixes, identical across cells; herding is not implemented.
+7. **Gate matching.** The replay gate does not share a task-0 checkpoint across runs; task-0 equality relies on
    seeding and RNG isolation and must be checked from the matrices.
-7. **No mid-run resume.** A failed run restarts. Memory serialization exists and is tested (test 56), but no run-level
+8. **No mid-run resume.** A failed run restarts. Memory serialization exists and is tested (test 56), but no run-level
    resume uses it. `--resume` relaunches failed keys from the start and never overwrites completed attempts.
-8. **v1 launcher.** Commit `a9eda65` removed `configs/feddms_v1/`, so the v1 launcher's resolve path (and five tests
+9. **v1 launcher.** Commit `a9eda65` removed `configs/feddms_v1/`, so the v1 launcher's resolve path (and five tests
    in `tests/test_feddms_launcher.py`) fail with FileNotFoundError. v2 does not depend on it: v2 reads the
    materialized A01 configs. Not repaired here, to avoid changing v1.
-9. **Validation coverage.** Every suite dry-runs on CIFAR-10 IID seed 0. Dir 0.5 / 0.1 configs resolve through the same
-   path; CIFAR-100 and ImageNet-100 have not been exercised. No training run has been made with this code.
+10. **Validation coverage.** The 15-cell screen dry-runs on CIFAR-10 IID, Dir 0.5 and Dir 0.1 (seed 0); CIFAR-100 and
+   ImageNet-100 have not been exercised. No training run has been made with this code.

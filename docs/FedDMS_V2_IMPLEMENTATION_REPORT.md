@@ -48,6 +48,7 @@ No dependency on removed FedRUA code; no new package dependency (numpy, scipy, c
 | `eabe315` | configs, launcher, routing; tests 74–77 |
 | `7a25c7b` | documents |
 | `ebafd94`, `8e94e9c` | Codex code review R3 (12 findings, all accepted and fixed, each with a regression test) |
+| next commit | Codex final audit R4 (verdict BLOCKED; 9 findings, all accepted and fixed) |
 
 Bugs found by the tests (not by review):
 1. Stage I historical rows were written into the head that FedAvg then replaced, so steward aggregation had no effect.
@@ -56,7 +57,7 @@ Bugs found by the tests (not by review):
 
 ## Tests
 
-`CUDA_VISIBLE_DEVICES="" python -B -m pytest -q -p no:cacheprovider tests/test_feddms_v2.py` → **80 passed** (~45 s,
+`CUDA_VISIBLE_DEVICES="" python -B -m pytest -q -p no:cacheprovider tests/test_feddms_v2.py` → **81 passed** (~45 s,
 CPU). Mapping to formula IDs: `FedDMS_V2_MATH_CODE_TRACEABILITY.md`.
 
 Other suites: `test_no_secrets.py` and `test_feddms_online_imports.py` pass. Five tests in `test_feddms_launcher.py`
@@ -64,20 +65,20 @@ fail with `FileNotFoundError: configs/feddms_v1/a01_dir05_diag.yaml`; the cause 
 `configs/feddms_v1/`), not this branch. `test_baseline_pinning.py` ran longer than 10 minutes and was stopped, so it
 is unverified here.
 
-## Dry runs (commit `ebafd94`)
+## Dry runs
 
-All six suites resolve and validate on CIFAR-10 IID seed 0 at M = 50: replay gate 4, memory factorial 7,
-reconstruction factorial 7 (4 new), screen 15, projection ablation 2, ablations 8. The memory factorial validates on
-Dir 0.5 and Dir 0.1 as well. Each check runs `main.py`'s protocol and switch validation, `check_v2`, the
+All six suites resolve and validate at M = 50, seed 0: replay gate 4, memory factorial 7, reconstruction factorial 7
+(4 new), screen 15, projection ablation 2, ablations 8. The 15-cell screen validates on IID, Dir 0.5 and Dir 0.1. Each check runs `main.py`'s protocol and switch validation, `check_v2`, the
 inherited-settings check and the uniform-capacity check. Aliases deduplicate to their target's run key.
 
 ## Design decisions to know before reading results
 
-1. **Empty and tiny shards (Dir 0.1).** A client with no current rows takes no step and its upload is excluded from
-   Stage I. Shards with 1–63 rows still train: the v2 loader does not drop the last batch, matching the GenReplay
-   loader. A combined (current + replay) batch of size 1 is skipped (BatchNorm).
-2. **Reconstruction cohort** = the accepted, updating clients of the round. A failed reconstruction keeps the Stage I
-   head and logs `failed`.
+1. **Empty and tiny shards (Dir 0.1).** A current batch of size < 2 is skipped whatever the replay source (BatchNorm,
+   and matched participation across gate cells). A client with no successful optimizer step is excluded from Stage I.
+   Shards with 2–63 rows still train: the v2 loader does not drop the last batch, matching the GenReplay loader.
+2. **Reconstruction cohort** = every selected client with a finite upload, including memory-only clients. A failed
+   reconstruction (client error, non-finite value, any descent violation) keeps the Stage I head and logs `failed`;
+   the launcher then marks the run FAILED for screening.
 3. **Replay gate.** All four cells use seen-class CE and true FedAvg. G00 and G10 turn off the generator's server
    classifier consolidation so that the cells are matched; they are therefore not bit-identical to the A01 runs.
 4. **Global margin-QP and KL barrier** are offline tools, not used in training (`mechanisms.global_margin_qp: false`).

@@ -161,6 +161,11 @@ class FedDMSv2Server(GenReplayServer):
         """Accepted set (Codex R2 #5): the framework filters + finite float buffers; weights renormalised over
         the accepted clients with n_k^new = len(train_data) [A.1]; teacher cache restricted to accepted ids."""
         super().receive_models(keep_uploads)
+        self.submitted_ids = list(self.uploaded_ids)
+        # Stage II cohort [R.2]: every selected client with a finite upload, including memory-only clients that took
+        # no local step this round (their retained memory is valid reconstruction data; Codex R4 #4).
+        self.rec_ids = [cid for cid, m in zip(self.uploaded_ids, self.uploaded_models)
+                        if all(torch.isfinite(t).all() for t in (*m.parameters(), *m.buffers()) if t.is_floating_point())]
         # A client that took no local step (empty shard, Dir 0.1) uploads the unchanged global model: excluded,
         # otherwise its stale historical rows would enter the steward average with weight m (Codex R3 #1).
         keep = [i for i, m in enumerate(self.uploaded_models)
@@ -204,15 +209,17 @@ class FedDMSv2Server(GenReplayServer):
         params = [p.detach().clone() for p in self.global_model.base.parameters()]
         W0 = torch.cat([head.weight.detach().double().cpu(), head.bias.detach().double().cpu()[:, None]], 1)
         try:  # [R.3] on failure the Stage I head is kept and the round continues (Codex R3 #3)
-            terms = [self.clients[cid].reconstruction_term(self.global_model) for cid in self.uploaded_ids]
+            terms = [self.clients[cid].reconstruction_term(self.global_model) for cid in self.rec_ids]
             W, log = RC.reconstruct(W0, terms, seen, mu=float(self.v2["v2_rec_mu"]),
                                     iters=int(self.v2["v2_rec_iters"]), lr_scale=float(self.v2["v2_rec_lr_scale"]),
                                     weighting=self.v2["v2_rec_weighting"],
                                     freeze_missing=bool(self.v2["v2_rec_freeze_missing"]))
-        except (RuntimeError, ValueError, FloatingPointError) as err:
+        except Exception as err:  # any client-side failure is recoverable; the encoder check below stays fatal
             terms, W, log = [], None, {"failed": f"{type(err).__name__}: {err}"}
         if W is not None and not torch.isfinite(W.to(head.weight.dtype)).all():
             W, log = None, dict(log, failed="non-finite head after the cast back")
+        if W is not None and log.get("descent_violations"):  # [R.6] certified descent or no commit (Codex R4 #5)
+            W, log = None, dict(log, failed=f"{log['descent_violations']} descent violation(s)")
         if "failed" in log:
             print(f"[Reconstruction] FAILED at task {task} round {global_round}: {log['failed']}; Stage I head kept")
         if not all(torch.equal(a, b) for a, b in zip(buffers, self.global_model.base.buffers())) or \
@@ -222,10 +229,11 @@ class FedDMSv2Server(GenReplayServer):
             with torch.no_grad():  # commit only after a successful solve
                 head.weight.copy_(W[:, :-1].to(head.weight))
                 head.bias.copy_(W[:, -1].to(head.bias))
-        if "evaluations" in log:  # simulator payload as exchanged: fp64 full head down, fp64 gradient + F up
-            per_call = 2 * W0.numel() * 8 + 8
-            log["bytes"] = len(terms) * (log["evaluations"] * per_call + 2 * len(seen) * 8)
-            self.upload_bytes["reconstruction"] += log["bytes"]
+        if "evaluations" in log:  # simulator payload, fp64 as exchanged; up = client -> server, down = server -> client
+            n_stats = sum(len(t.stats()) for t in terms)  # 2 scalars per class a client actually holds
+            log["bytes_up"] = len(terms) * log["evaluations"] * (W0.numel() * 8 + 8) + n_stats * 2 * 8
+            log["bytes_down"] = len(terms) * log["evaluations"] * W0.numel() * 8
+            self.upload_bytes["reconstruction"] += log["bytes_up"]
         log.update(task=int(task), global_round=int(global_round), seconds=time.perf_counter() - started)
         self.rec_log.append(log)
         self._jsonl("v2_reconstruction.jsonl", log)
@@ -258,9 +266,10 @@ class FedDMSv2Server(GenReplayServer):
         rec = self._v2_eval(phase, task, global_round)
         if phase == "round":
             self._jsonl("v2_rounds.jsonl", {"task": task, "global_round": global_round,
+                                            "submitted": [int(i) for i in getattr(self, "submitted_ids", [])],
                                             "accepted": [int(i) for i in self.uploaded_ids],
-                                            "rows": self.rows_log, "clients": {int(c): self.clients[c].log
-                                                                               for c in self.uploaded_ids}})
+                                            "rows": self.rows_log, "clients": {int(c.id): c.log
+                                                                               for c in self.selected_clients}})
         return rec
 
     def eval(self, task, glob_iter, flag):
@@ -365,11 +374,11 @@ class FedDMSv2Server(GenReplayServer):
                 if out["status"] == P.NUMERICAL_FAILURE:  # not a certified infeasibility: fail loudly (R3 #6)
                     raise A.AssignmentError(f"client {k}: dual-QP cost of {sorted(S)} failed numerically")
                 return lam * (out["cost"] if out["status"] == P.FEASIBLE else math.inf)
-        # bytes of the fields each summary actually carries (fp64 as computed): n, Q, cosines; grads; Gram + r
+        # bytes of the fields each summary actually carries (fp64 as computed): n, Q, cosines and I; grads; Gram + r
         nbytes = 0
         for s in summ.values():
             nc = len(s["n"])
-            nbytes += 8 * (2 * nc + nc * (nc - 1) // 2)
+            nbytes += 8 * (2 * nc + 2 * (nc * (nc - 1) // 2))
             nbytes += sum(8 * g.numel() for g, _ in s["grads"].values())
             if s["gram"] is not None:
                 nbytes += 8 * (s["gram"].numel() + len(s["r"]))

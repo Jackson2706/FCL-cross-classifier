@@ -307,7 +307,8 @@ def solve(policy, avail, classes, M, q=2, m_min=1, fraction=0.5, nu=None, U=None
             start = pinned_linear(elig, caps, classes, q, nu, pinned, U or {})
             assign, accepted = local_search(start, elig, caps, avail, M, m_min, classes, q, nu, U or {}, penalty,
                                             seed)
-            report["status"] = "HEURISTIC_NEIGHBOURHOOD_OPTIMUM"
+            # the move cap is a budget stop, not a certified neighbourhood optimum (Codex R4 #9)
+            report["status"] = "HEURISTIC_NEIGHBOURHOOD_OPTIMUM" if accepted < 10000 else "HEURISTIC_MOVE_CAP"
         else:
             raise ValueError(f"unknown solver {solver!r}")
     alloc = {k: fill(assign[k], avail[k], M[k], m_min) for k in sorted(assign)}

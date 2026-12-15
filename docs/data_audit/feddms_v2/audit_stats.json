@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-15 10:29:16",
+ "generated": "2026-12-15 11:11:14",
  "datasets": {
   "cifar10": {
    "spec": {
@@ -39,10 +39,9 @@
    },
    "runs": {
     "iid_s0": {
-     "protocol_dir": "outputs/feddms_v1_protocols/cifar10_T5_K20_shared_iid_n4500_seed0",
+     "protocol": "iid",
      "sha256_class_order": "0f1a8c35ac6b0506f45cf4dcb8c2573bf6bb798d255cef7cd5bd88d1620ad330",
      "sha256_train_assign": "6289c141d27f70e6e57b7583668f191775a5e87097dcb0191ffdaf1f55b30320",
-     "protocol_json_sha256": "6b9fe5870155e0c7909fa3e9a5569ba4bf69486070a01a9db952dfe656d0fd7b",
      "pinned_methods": [
       "A01",
       "A02",
@@ -69,7 +68,7 @@
       "FedDMS"
      ],
      "pins_match": true,
-     "on_disk": true,
+     "runtime_matches": true,
      "shared_order": true,
      "tasks": [
       [
@@ -282,10 +281,9 @@
      }
     },
     "iid_s1": {
-     "protocol_dir": "outputs/feddms_v1_protocols/cifar10_T5_K20_shared_iid_n4500_seed1",
+     "protocol": "iid",
      "sha256_class_order": "9a22612c312c36aeacd2f83530ea6b065c52e5decbdf4a61a4b0831938da7790",
      "sha256_train_assign": "dfa888976183fb7fae949c8c7d05a55d623924eb4f78bb9e5089e758d61afe40",
-     "protocol_json_sha256": "b95d55a7a530c7002e471a1f10bc95e3e86b4a38f6ac9bda9e0fc47e8cd78138",
      "pinned_methods": [
       "A01",
       "A02",
@@ -312,7 +310,7 @@
       "FedDMS"
      ],
      "pins_match": true,
-     "on_disk": true,
+     "runtime_matches": true,
      "shared_order": true,
      "tasks": [
       [
@@ -525,10 +523,9 @@
      }
     },
     "iid_s2": {
-     "protocol_dir": "outputs/feddms_v1_protocols/cifar10_T5_K20_shared_iid_n4500_seed2",
+     "protocol": "iid",
      "sha256_class_order": "b280cf37204b51600299f3b863a4d79ecd85b7138c556cc2c5b6490582ae5e11",
      "sha256_train_assign": "d85707c567fc08bb4200daeff8a0794967a96882a12040e4aef651be37efd1f0",
-     "protocol_json_sha256": "065be164b849ce32735eee8eeb24e97516201a1b8ab7489d95933dc666049e00",
      "pinned_methods": [
       "A01",
       "A02",
@@ -555,7 +552,7 @@
       "FedDMS"
      ],
      "pins_match": true,
-     "on_disk": true,
+     "runtime_matches": true,
      "shared_order": true,
      "tasks": [
       [
@@ -768,10 +765,9 @@
      }
     },
     "dir05_s0": {
-     "protocol_dir": "outputs/feddms_v1_protocols/cifar10_T5_K20_shared_dir0.5_n4500_seed0",
+     "protocol": "dir05",
      "sha256_class_order": "0f1a8c35ac6b0506f45cf4dcb8c2573bf6bb798d255cef7cd5bd88d1620ad330",
      "sha256_train_assign": "ad2e601faae42b4ef29aca241a9d68eb5bb2b0a9f08d5eea37aac75ad543542f",
-     "protocol_json_sha256": "08adf6fe2e6ac3f48c83232ce564dabc3f7f51f1bf7010f9dfb7cd8948b52f3e",
      "pinned_methods": [
       "A01",
       "A02",
@@ -798,7 +794,7 @@
       "FedDMS"
      ],
      "pins_match": true,
-     "on_disk": true,
+     "runtime_matches": true,
      "shared_order": true,
      "tasks": [
       [
@@ -1011,10 +1007,9 @@
      }
     },
     "dir05_s1": {
-     "protocol_dir": "outputs/feddms_v1_protocols/cifar10_T5_K20_shared_dir0.5_n4500_seed1",
+     "protocol": "dir05",
      "sha256_class_order": "9a22612c312c36aeacd2f83530ea6b065c52e5decbdf4a61a4b0831938da7790",
      "sha256_train_assign": "63e39ecf649ca0d577376ef465c5c36c502ec960d220946718520ffda67d4681",
-     "protocol_json_sha256": "53d3b62130c608b03e272d5ce6831779af0dbab5d37b5132f80deec09698ffc1",
      "pinned_methods": [
       "A01",
       "A02",
@@ -1041,7 +1036,7 @@
       "FedDMS"
      ],
      "pins_match": true,
-     "on_disk": true,
+     "runtime_matches": true,
      "shared_order": true,
      "tasks": [
       [
@@ -1254,10 +1249,9 @@
      }
     },
     "dir05_s2": {
-     "protocol_dir": "outputs/feddms_v1_protocols/cifar10_T5_K20_shared_dir0.5_n4500_seed2",
+     "protocol": "dir05",
      "sha256_class_order": "b280cf37204b51600299f3b863a4d79ecd85b7138c556cc2c5b6490582ae5e11",
      "sha256_train_assign": "a8ed0ecd77cd6d533fecc2f083b3a6083d79ceda648e6a6820ea3fab22950cec",
-     "protocol_json_sha256": "fe8f5740be8b31f4fb7c9800c0f10b97c503b6eb99107acae17f83eb804ba55d",
      "pinned_methods": [
       "A01",
       "A02",
@@ -1284,7 +1278,7 @@
       "FedDMS"
      ],
      "pins_match": true,
-     "on_disk": true,
+     "runtime_matches": true,
      "shared_order": true,
      "tasks": [
       [
@@ -1497,10 +1491,9 @@
      }
     },
     "dir01_s0": {
-     "protocol_dir": "outputs/feddms_v1_protocols/cifar10_T5_K20_shared_dir0.1_n4500_seed0",
+     "protocol": "dir01",
      "sha256_class_order": "0f1a8c35ac6b0506f45cf4dcb8c2573bf6bb798d255cef7cd5bd88d1620ad330",
      "sha256_train_assign": "37a4533a804a068f5f531eaa9c36d30c76b2299217277f0cf5b539ce3dfcadaa",
-     "protocol_json_sha256": "b22641b524d45f138d4f231daa94556e2b570a87fee6664e88dc8ea0c9acf3da",
      "pinned_methods": [
       "A01",
       "A02",
@@ -1527,7 +1520,7 @@
       "FedDMS"
      ],
      "pins_match": true,
-     "on_disk": true,
+     "runtime_matches": true,
      "shared_order": true,
      "tasks": [
       [
@@ -1740,10 +1733,9 @@
      }
     },
     "dir01_s1": {
-     "protocol_dir": "outputs/feddms_v1_protocols/cifar10_T5_K20_shared_dir0.1_n4500_seed1",
+     "protocol": "dir01",
      "sha256_class_order": "9a22612c312c36aeacd2f83530ea6b065c52e5decbdf4a61a4b0831938da7790",
      "sha256_train_assign": "3ce740f1ea21246b0bb41d3a1fdc36089ed84783ec262916309aac6d0f8ec277",
-     "protocol_json_sha256": "5252f8a7b1f271c7709833c73f35fdb2996d4a096d920443d16ebe1e87e167c7",
      "pinned_methods": [
       "A01",
       "A02",
@@ -1770,7 +1762,7 @@
       "FedDMS"
      ],
      "pins_match": true,
-     "on_disk": true,
+     "runtime_matches": true,
      "shared_order": true,
      "tasks": [
       [
@@ -1983,10 +1975,9 @@
      }
     },
     "dir01_s2": {
-     "protocol_dir": "outputs/feddms_v1_protocols/cifar10_T5_K20_shared_dir0.1_n4500_seed2",
+     "protocol": "dir01",
      "sha256_class_order": "b280cf37204b51600299f3b863a4d79ecd85b7138c556cc2c5b6490582ae5e11",
      "sha256_train_assign": "d66c1fc48f5b2f0195c5a1313197f8f26098c24e309334efbf2c06995e31e48e",
-     "protocol_json_sha256": "94d9c7189c4897fcee05061f27d2e5fce7a869dcb3089ef0906fd1aae1e69661",
      "pinned_methods": [
       "A01",
       "A02",
@@ -2013,7 +2004,7 @@
       "FedDMS"
      ],
      "pins_match": true,
-     "on_disk": true,
+     "runtime_matches": true,
      "shared_order": true,
      "tasks": [
       [
@@ -2292,10 +2283,9 @@
    },
    "runs": {
     "iid_s0": {
-     "protocol_dir": "outputs/feddms_v1_protocols/cifar100_T5_K20_shared_iid_n450_seed0",
+     "protocol": "iid",
      "sha256_class_order": "7c388d2be5e1ad3fc6b0a549acf508f138adfccac968a5e705bb810e83b29775",
      "sha256_train_assign": "ad60b42619500f0404894b51e5f0ab4ce68d7e93e3aec15ad31e60f467c52f45",
-     "protocol_json_sha256": "8e1b239323704a7ce10f4e539ea45177fc9367232ed0292fc0c0b03246dad42b",
      "pinned_methods": [
       "A01",
       "A02",
@@ -2322,7 +2312,7 @@
       "FedDMS"
      ],
      "pins_match": true,
-     "on_disk": true,
+     "runtime_matches": true,
      "shared_order": true,
      "tasks": [
       [
@@ -3075,10 +3065,9 @@
      }
     },
     "iid_s1": {
-     "protocol_dir": "outputs/feddms_v1_protocols/cifar100_T5_K20_shared_iid_n450_seed1",
+     "protocol": "iid",
      "sha256_class_order": "a0df1fa5a49719eae6e342f0496b5b3eda40c11db94e147865f463e553344485",
      "sha256_train_assign": "ba415225c655b7ca77411a7c3baececd255c1fa322c76bd853ef306f1fca8139",
-     "protocol_json_sha256": "fedc381308a0e9a51b694aea1167742db8c92befae168130cd3ee4cece4dd783",
      "pinned_methods": [
       "A01",
       "A02",
@@ -3105,7 +3094,7 @@
       "FedDMS"
      ],
      "pins_match": true,
-     "on_disk": true,
+     "runtime_matches": true,
      "shared_order": true,
      "tasks": [
       [
@@ -3858,10 +3847,9 @@
      }
     },
     "iid_s2": {
-     "protocol_dir": "outputs/feddms_v1_protocols/cifar100_T5_K20_shared_iid_n450_seed2",
+     "protocol": "iid",
      "sha256_class_order": "4c8cc7e0f324f7adb94ce6a4a341e2b753e5f553cde18757d495c1c6f87f5e9f",
      "sha256_train_assign": "df254d7e8d115b1f5a09857ee2fea1b39e2e025bac110553c7d5401e0a2f3511",
-     "protocol_json_sha256": "9e4345b296ed98ee8df4d0cc86c77761949ca5583377f7ce61e280eed60fe90b",
      "pinned_methods": [
       "A01",
       "A02",
@@ -3888,7 +3876,7 @@
       "FedDMS"
      ],
      "pins_match": true,
-     "on_disk": true,
+     "runtime_matches": true,
      "shared_order": true,
      "tasks": [
       [
@@ -4641,10 +4629,9 @@
      }
     },
     "dir05_s0": {
-     "protocol_dir": "outputs/feddms_v1_protocols/cifar100_T5_K20_shared_dir0.5_n450_seed0",
+     "protocol": "dir05",
      "sha256_class_order": "7c388d2be5e1ad3fc6b0a549acf508f138adfccac968a5e705bb810e83b29775",
      "sha256_train_assign": "b54647a89afdc99b2bd521e156fd709e23216600d723ab31d9a13980e7067ed3",
-     "protocol_json_sha256": "bd451850227d2e850b2f808fa98d445f76c6e8c8028aece2cc62db5a75e23288",
      "pinned_methods": [
       "A01",
       "A02",
@@ -4671,7 +4658,7 @@
       "FedDMS"
      ],
      "pins_match": true,
-     "on_disk": true,
+     "runtime_matches": true,
      "shared_order": true,
      "tasks": [
       [
@@ -5424,10 +5411,9 @@
      }
     },
     "dir05_s1": {
-     "protocol_dir": "outputs/feddms_v1_protocols/cifar100_T5_K20_shared_dir0.5_n450_seed1",
+     "protocol": "dir05",
      "sha256_class_order": "a0df1fa5a49719eae6e342f0496b5b3eda40c11db94e147865f463e553344485",
      "sha256_train_assign": "5a748cd8da31d6e66533b258da76f665483649537d17ede37cb80776d99ab365",
-     "protocol_json_sha256": "889583ff350baf86c66f75e89ad4908ab9a19d22e8a01a9827ec8c59479ae041",
      "pinned_methods": [
       "A01",
       "A02",
@@ -5454,7 +5440,7 @@
       "FedDMS"
      ],
      "pins_match": true,
-     "on_disk": true,
+     "runtime_matches": true,
      "shared_order": true,
      "tasks": [
       [
@@ -6207,10 +6193,9 @@
      }
     },
     "dir05_s2": {
-     "protocol_dir": "outputs/feddms_v1_protocols/cifar100_T5_K20_shared_dir0.5_n450_seed2",
+     "protocol": "dir05",
      "sha256_class_order": "4c8cc7e0f324f7adb94ce6a4a341e2b753e5f553cde18757d495c1c6f87f5e9f",
      "sha256_train_assign": "7cdcca99a7efdb05f6321d17a97ae6c1ceceb0a83245677be913a7923b8c0aff",
-     "protocol_json_sha256": "9604ee8fe8f9381bb4e4e727a668e2c864e89c13e3704e62f28c51b94f29777e",
      "pinned_methods": [
       "A01",
       "A02",
@@ -6237,7 +6222,7 @@
       "FedDMS"
      ],
      "pins_match": true,
-     "on_disk": true,
+     "runtime_matches": true,
      "shared_order": true,
      "tasks": [
       [
@@ -6990,10 +6975,9 @@
      }
     },
     "dir01_s0": {
-     "protocol_dir": "outputs/feddms_v1_protocols/cifar100_T5_K20_shared_dir0.1_n450_seed0",
+     "protocol": "dir01",
      "sha256_class_order": "7c388d2be5e1ad3fc6b0a549acf508f138adfccac968a5e705bb810e83b29775",
      "sha256_train_assign": "edc1d1482433adc5ab271b40f618dca9fe82640069409bdf1cb3bf16d0a80e4a",
-     "protocol_json_sha256": "b01538e76ff7acc970c26ba9279105ecd6dd61f58d35b5cf0aab46a88cf3afee",
      "pinned_methods": [
       "A01",
       "A02",
@@ -7020,7 +7004,7 @@
       "FedDMS"
      ],
      "pins_match": true,
-     "on_disk": true,
+     "runtime_matches": true,
      "shared_order": true,
      "tasks": [
       [
@@ -7773,10 +7757,9 @@
      }
     },
     "dir01_s1": {
-     "protocol_dir": "outputs/feddms_v1_protocols/cifar100_T5_K20_shared_dir0.1_n450_seed1",
+     "protocol": "dir01",
      "sha256_class_order": "a0df1fa5a49719eae6e342f0496b5b3eda40c11db94e147865f463e553344485",
      "sha256_train_assign": "209304279c6e91b6f178388c8810bb9d6c571d670fbff61fbf3d8026d0d7477f",
-     "protocol_json_sha256": "b45c4402dc653fe082e3d5bb09f9d9537a7779e52cc2a29304b176f4e0c01289",
      "pinned_methods": [
       "A01",
       "A02",
@@ -7803,7 +7786,7 @@
       "FedDMS"
      ],
      "pins_match": true,
-     "on_disk": true,
+     "runtime_matches": true,
      "shared_order": true,
      "tasks": [
       [
@@ -8556,10 +8539,9 @@
      }
     },
     "dir01_s2": {
-     "protocol_dir": "outputs/feddms_v1_protocols/cifar100_T5_K20_shared_dir0.1_n450_seed2",
+     "protocol": "dir01",
      "sha256_class_order": "4c8cc7e0f324f7adb94ce6a4a341e2b753e5f553cde18757d495c1c6f87f5e9f",
      "sha256_train_assign": "4d83e5853aa8c3fcca0a2e909a0d42ee36724e6de7040e6a762f5b8b24d4e1ad",
-     "protocol_json_sha256": "7d1a2ad719874668d9b27faa1b3b8e7de8207ec7a61226f2e4cc460609f7ad85",
      "pinned_methods": [
       "A01",
       "A02",
@@ -8586,7 +8568,7 @@
       "FedDMS"
      ],
      "pins_match": true,
-     "on_disk": true,
+     "runtime_matches": true,
      "shared_order": true,
      "tasks": [
       [
@@ -9466,10 +9448,9 @@
    },
    "runs": {
     "iid_s0": {
-     "protocol_dir": "outputs/feddms_v1_protocols/imagenet100_T5_K20_shared_iid_n817_seed0",
+     "protocol": "iid",
      "sha256_class_order": "7c388d2be5e1ad3fc6b0a549acf508f138adfccac968a5e705bb810e83b29775",
      "sha256_train_assign": "154985e171197edce9f22e961eefc174a1d808d632eef3b75c4689ce1a043ab0",
-     "protocol_json_sha256": "075c261656c215e3907c6bce56491a6f033a80b82034accd709cd3b354508410",
      "pinned_methods": [
       "A01",
       "A02",
@@ -9496,7 +9477,7 @@
       "FedDMS"
      ],
      "pins_match": true,
-     "on_disk": true,
+     "runtime_matches": true,
      "shared_order": true,
      "tasks": [
       [
@@ -10249,10 +10230,9 @@
      }
     },
     "iid_s1": {
-     "protocol_dir": "outputs/feddms_v1_protocols/imagenet100_T5_K20_shared_iid_n817_seed1",
+     "protocol": "iid",
      "sha256_class_order": "a0df1fa5a49719eae6e342f0496b5b3eda40c11db94e147865f463e553344485",
      "sha256_train_assign": "43b392f1554e5c7b95c33d4061ac452d083006a80592dd9fd6c162c57a3bd465",
-     "protocol_json_sha256": "e8f7ff817cc9b15cb9f862b57bfd7853d65045c6486b327137faab4431ec418e",
      "pinned_methods": [
       "A01",
       "A02",
@@ -10279,7 +10259,7 @@
       "FedDMS"
      ],
      "pins_match": true,
-     "on_disk": true,
+     "runtime_matches": true,
      "shared_order": true,
      "tasks": [
       [
@@ -11032,10 +11012,9 @@
      }
     },
     "iid_s2": {
-     "protocol_dir": "outputs/feddms_v1_protocols/imagenet100_T5_K20_shared_iid_n817_seed2",
+     "protocol": "iid",
      "sha256_class_order": "4c8cc7e0f324f7adb94ce6a4a341e2b753e5f553cde18757d495c1c6f87f5e9f",
      "sha256_train_assign": "6288ff22f518770fb5662555ffc0f3783d35f203207d02ab8e7720d5213aa257",
-     "protocol_json_sha256": "ca99dcd70c9aff4d1767264345a327940b28f5421737a8d3cb798022ea836235",
      "pinned_methods": [
       "A01",
       "A02",
@@ -11062,7 +11041,7 @@
       "FedDMS"
      ],
      "pins_match": true,
-     "on_disk": true,
+     "runtime_matches": true,
      "shared_order": true,
      "tasks": [
       [
@@ -11815,10 +11794,9 @@
      }
     },
     "dir05_s0": {
-     "protocol_dir": "outputs/feddms_v1_protocols/imagenet100_T5_K20_shared_dir0.5_n817_seed0",
+     "protocol": "dir05",
      "sha256_class_order": "7c388d2be5e1ad3fc6b0a549acf508f138adfccac968a5e705bb810e83b29775",
      "sha256_train_assign": "f601a82a98757ed8882391503fe4fb11db1cb8402f62030c2f0fa0d6a36afb05",
-     "protocol_json_sha256": "267da57df44e1b9452c40803786fa1b69e407165ac339a2a729c03acef3f58a4",
      "pinned_methods": [
       "A01",
       "A02",
@@ -11845,7 +11823,7 @@
       "FedDMS"
      ],
      "pins_match": true,
-     "on_disk": true,
+     "runtime_matches": true,
      "shared_order": true,
      "tasks": [
       [
@@ -12598,10 +12576,9 @@
      }
     },
     "dir05_s1": {
-     "protocol_dir": "outputs/feddms_v1_protocols/imagenet100_T5_K20_shared_dir0.5_n817_seed1",
+     "protocol": "dir05",
      "sha256_class_order": "a0df1fa5a49719eae6e342f0496b5b3eda40c11db94e147865f463e553344485",
      "sha256_train_assign": "2aecb4083ec21628a563cba68760e15888f94ae8216d9f0cd9111dc3ca64e303",
-     "protocol_json_sha256": "f2972e4e3cfc55212ca3f0f53c31c20d2a0ec84ef2140fff41c12adda6e39cba",
      "pinned_methods": [
       "A01",
       "A02",
@@ -12628,7 +12605,7 @@
       "FedDMS"
      ],
      "pins_match": true,
-     "on_disk": true,
+     "runtime_matches": true,
      "shared_order": true,
      "tasks": [
       [
@@ -13381,10 +13358,9 @@
      }
     },
     "dir05_s2": {
-     "protocol_dir": "outputs/feddms_v1_protocols/imagenet100_T5_K20_shared_dir0.5_n817_seed2",
+     "protocol": "dir05",
      "sha256_class_order": "4c8cc7e0f324f7adb94ce6a4a341e2b753e5f553cde18757d495c1c6f87f5e9f",
      "sha256_train_assign": "0bcc05cde5800b90e9d6746cd5189b2a0121a31a8d35b9555b4dd8434516bbe5",
-     "protocol_json_sha256": "bab7d1f2ee0a511a33243aedabc3e84ca8b6273736e0e637955dbc8481809885",
      "pinned_methods": [
       "A01",
       "A02",
@@ -13411,7 +13387,7 @@
       "FedDMS"
      ],
      "pins_match": true,
-     "on_disk": true,
+     "runtime_matches": true,
      "shared_order": true,
      "tasks": [
       [
@@ -14164,10 +14140,9 @@
      }
     },
     "dir01_s0": {
-     "protocol_dir": "outputs/feddms_v1_protocols/imagenet100_T5_K20_shared_dir0.1_n817_seed0",
+     "protocol": "dir01",
      "sha256_class_order": "7c388d2be5e1ad3fc6b0a549acf508f138adfccac968a5e705bb810e83b29775",
      "sha256_train_assign": "8b277eb2c24d3ab79ebe67b951a263b4db2ef1e319eba34a9c1825db0bcbb9e5",
-     "protocol_json_sha256": "b64ae5d73aa8bb29f4dd7b945f59d430fdb8733b476e7eac08320eb866a895c4",
      "pinned_methods": [
       "A01",
       "A02",
@@ -14194,7 +14169,7 @@
       "FedDMS"
      ],
      "pins_match": true,
-     "on_disk": true,
+     "runtime_matches": true,
      "shared_order": true,
      "tasks": [
       [
@@ -14947,10 +14922,9 @@
      }
     },
     "dir01_s1": {
-     "protocol_dir": "outputs/feddms_v1_protocols/imagenet100_T5_K20_shared_dir0.1_n817_seed1",
+     "protocol": "dir01",
      "sha256_class_order": "a0df1fa5a49719eae6e342f0496b5b3eda40c11db94e147865f463e553344485",
      "sha256_train_assign": "9d923aad48605d87af36daa61e658af0db28a00e40f742f1d3b0e7c2a604d03c",
-     "protocol_json_sha256": "d4d7cfd4e12cfa694e18e3019cd768b3aa4d28691da9d9c288232b93cc0b8a54",
      "pinned_methods": [
       "A01",
       "A02",
@@ -14977,7 +14951,7 @@
       "FedDMS"
      ],
      "pins_match": true,
-     "on_disk": true,
+     "runtime_matches": true,
      "shared_order": true,
      "tasks": [
       [
@@ -15730,10 +15704,9 @@
      }
     },
     "dir01_s2": {
-     "protocol_dir": "outputs/feddms_v1_protocols/imagenet100_T5_K20_shared_dir0.1_n817_seed2",
+     "protocol": "dir01",
      "sha256_class_order": "4c8cc7e0f324f7adb94ce6a4a341e2b753e5f553cde18757d495c1c6f87f5e9f",
      "sha256_train_assign": "b0c2f5a61aab88660e60a32aad8a5c85e5813780ef171204ab614e33999485c9",
-     "protocol_json_sha256": "7cf72c0b0d14c4075644996a5ad163640a020ed63ae42cda7cabb54c384c19fa",
      "pinned_methods": [
       "A01",
       "A02",
@@ -15760,7 +15733,7 @@
       "FedDMS"
      ],
      "pins_match": true,
-     "on_disk": true,
+     "runtime_matches": true,
      "shared_order": true,
      "tasks": [
       [

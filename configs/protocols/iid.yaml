@@ -1,5 +1,6 @@
 # Client data distribution. Shared class order (same 5 task groups on every client), K=20 clients,
-# full participation, T=5 tasks; protocol files: outputs/feddms_v1_protocols/<prefix>_iid_n<n_train>_seed<s>
+# full participation, T=5 tasks; arrays rebuilt in memory at startup
+# (flcore.common.protocol.arrays) from this file + num_classes, required_n_train and seed, checked against the config pins
 id: iid
 tag: iid
 allocation: iid

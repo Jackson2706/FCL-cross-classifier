@@ -140,7 +140,7 @@ def test_all_methods_matrix_resolves():
         names.add(cfg["wandb"]["name"])
         with open(L.materialized_path(d, p, m, s)) as handle:  # committed reference copies are in sync
             assert R.yaml.safe_load(handle) == L.materialized(d, p, m, s), (d, p, m, s)
-        assert os.path.isdir(os.path.join(R.REPO, cfg["protocol_dir"])), cfg["protocol_dir"]
+        assert cfg["protocol"] == p, cfg["protocol"]  # arrays are rebuilt from configs/protocols at startup
     assert len(names) == 594
 
 

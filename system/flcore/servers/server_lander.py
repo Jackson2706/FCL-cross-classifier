@@ -32,6 +32,7 @@ from flcore.clients.client_pro import normalise, required
 from flcore.common.ssl import tensor_view
 from flcore.servers.server_genreplay import GenReplayServer
 from torch import nn
+from flcore.common.protocol import arrays as protocol_arrays
 
 
 class NLGenerator(nn.Module):
@@ -153,7 +154,7 @@ class LANDERServer(GenReplayServer):
         args.model.mapping = nn.Linear(feature_dim, self.lte.size(1)).to(args.device)  # W, Eq. 2-3
         args.model.head = SeenHead(args.model.head)
         super().__init__(args, times)
-        order = np.load(args.class_order_path, allow_pickle=False)
+        order = protocol_arrays(args)[0]
         self.class_order = [int(c) for c in (order[0] if order.ndim == 2 else order)]
         self.pool = None
         self.old_model = None

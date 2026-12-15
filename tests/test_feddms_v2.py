@@ -8,6 +8,7 @@ import itertools
 import math
 import os
 import random
+import re
 import subprocess
 import sys
 import types
@@ -110,9 +111,8 @@ def test_04_retained_samples_have_provenance(tmp_path):
     assert mem.verify()
     # client side: global row ids come from train_assign and are checked against the loaded shard
     assign = np.array([[0, 1, 0, 1, 0], [1, 1, 0, 0, 0]])  # class -> owning shard per training row
-    np.save(tmp_path / "ta.npy", assign)
     c = make_client(task=0, current=(0, 1), retained=(), n=None)
-    c.partition_path, c.args.num_clients, c.id = str(tmp_path / "ta.npy"), 2, 0
+    c.train_assign, c.args.num_clients, c.id = assign, 2, 0
     c.train_data = Transform_dataset(torch.rand(6, D_IN), torch.tensor([0, 0, 0, 1, 1, 1]), None)
     assert c.row_ids().tolist() == [0, 2, 4, 2, 3, 4]
     c.train_data = Transform_dataset(torch.rand(5, D_IN), torch.tensor([0, 0, 0, 1, 1]), None)
@@ -358,7 +358,7 @@ def make_client(task=1, capacity=12, mask="active", freeze=False, kd=0.0, retain
     c.round_in_task, c.global_round, c.replay_seed, c.generator, c.nz = 0, 5, 123, None, 100
     c.syn_cursor = 0
     c.train_time_cost = {"num_rounds": 0, "total_cost": 0.0}
-    c.learning_rate_scheduler, c.log, c.partition_path, c.assigned = None, {}, None, set()
+    c.learning_rate_scheduler, c.log, c.train_assign, c.assigned = None, {}, None, set()
     return c
 
 
@@ -1207,9 +1207,14 @@ def _launcher(monkeypatch, status="PENDING"):
 
 
 def test_74_existing_baseline_configurations_unchanged(monkeypatch):
-    out = subprocess.run(["git", "diff", "--quiet", "a9eda65", "--", "configs/experiments", "configs/datasets",
-                          "configs/protocols", "configs/hardware"], cwd=REPO)
-    assert out.returncode == 0  # v2 never edits v1/baseline configs
+    diff = subprocess.run(["git", "diff", "-U0", "a9eda65", "--", "configs/experiments", "configs/datasets",
+                           "configs/protocols", "configs/hardware"], cwd=REPO, capture_output=True, text=True).stdout
+    changed = [ln for ln in diff.splitlines() if ln[:1] in "+-" and not ln.startswith(("+++", "---"))]
+    # v2 never edits v1/baseline configs; the only changes since a9eda65 (applied to every method alike):
+    # protocol folder path -> protocol id, and 5 -> 20 rounds per task (100 in total)
+    allowed = re.compile(r"^[-+](protocol_dir: outputs/feddms_v1_protocols/\S+|protocol: (iid|dir05|dir01)|"
+                         r"global_rounds: (5|20)|#.*)$")
+    assert all(allowed.match(ln) for ln in changed), [ln for ln in changed if not allowed.match(ln)][:3]
     V, _ = _launcher(monkeypatch)
     for m in V.METHODS:
         cfg = V.resolve("cifar10", "iid", V.run_key(m, 50, V.DEFAULT_CONC), 0, "exploratory", "t")
@@ -1270,10 +1275,11 @@ def test_77b_completed_attempts_must_match_config_and_evidence(monkeypatch, tmp_
     att, res = tmp_path / "attempt", tmp_path / "attempt" / "res"
     res.mkdir(parents=True)
     (res / "run_summary.json").write_text("{}")
-    proto = V.L.sha256_file(os.path.join(REPO, cfg["protocol_dir"], "protocol.json"))
     rec = dict(cfg, launch={"scientific_config_sha256": Rm.scientific_hash(cfg), "phase": "exploratory",
-                            "protocol_json_sha256": proto})
+                            **{k: cfg[k] for k in V.L.PROTOCOL_PINS}})
     (att / "resolved_config.yaml").write_text(_y.safe_dump(rec))
+
+    R = int(cfg["global_rounds"])  # rounds per task
 
     def write(name, rows_):
         (res / name).write_text("".join(_j.dumps(r) + "\n" for r in rows_))
@@ -1283,18 +1289,18 @@ def test_77b_completed_attempts_must_match_config_and_evidence(monkeypatch, tmp_
     write("v2_global_eval.jsonl", [{"phase": "post", "task": t, "task_acc_all": [], "task_acc_seen": []}
                                    for t in range(5)])
     assert "post-boundary" in V.evidence_problem(str(att), cfg, "exploratory")[1]  # empty vectors (Codex R5 #1)
-    post = [{"phase": "post", "task": t, "global_round": 5 * t + 4, "task_acc_all": [0.5] * (t + 1),
+    post = [{"phase": "post", "task": t, "global_round": R * t + R - 1, "task_acc_all": [0.5] * (t + 1),
              "task_acc_seen": [0.6] * (t + 1)} for t in range(5)]
     write("v2_global_eval.jsonl", post + [post[0]])
     assert "post-boundary" in V.evidence_problem(str(att), cfg, "exploratory")[1]  # duplicate record (Codex R6)
     write("v2_global_eval.jsonl", post)
     write("v2_memory.jsonl", [{"boundary": b, "assign": {}, "alloc": {k: {} for k in range(20)}} for b in range(4)])
     write("v2_memory_manifest.jsonl", [{"boundary": b, "clients": {}} for b in range(4)])
-    write("v2_reconstruction.jsonl", [{"task": t, "global_round": 5 * t + 4, "F": [1.0]} for t in range(5)])
+    write("v2_reconstruction.jsonl", [{"task": t, "global_round": R * t + R - 1, "F": [1.0]} for t in range(5)])
     assert "v2_memory" in V.evidence_problem(str(att), cfg, "exploratory")[1]  # manifest without clients
     write("v2_memory_manifest.jsonl", [{"boundary": b, "clients": {k: [] for k in range(20)}} for b in range(4)])
-    ok_rec = [{"task": t, "global_round": 5 * t + 4, "F": [1.0, 0.9]} for t in range(5)]
-    write("v2_reconstruction.jsonl", ok_rec[:4] + [{"task": 4, "global_round": 24, "failed": "x"}])
+    ok_rec = [{"task": t, "global_round": R * t + R - 1, "F": [1.0, 0.9]} for t in range(5)]
+    write("v2_reconstruction.jsonl", ok_rec[:4] + [{"task": 4, "global_round": 5 * R - 1, "failed": "x"}])
     assert "reconstruction ran 4/5" in V.evidence_problem(str(att), cfg, "exploratory")[1]
     write("v2_reconstruction.jsonl", ok_rec[:4] + [ok_rec[3]])  # a duplicate cannot stand in for a missing boundary
     assert V.evidence_problem(str(att), cfg, "exploratory")[0] == "FAILED"

@@ -44,8 +44,7 @@ def run_baseline(name, world, tmp_path, monkeypatch, **overrides):
         num_tasks=T, num_clients=K, global_rounds=1, local_epochs=1, batch_size=8, device="cpu", seed=0,
         wandb=False, offlog=False, log=False, out_folder=str(tmp_path / "out"), note=None, times=1, prev=0,
         cifar_data_mode="partitioned_normalized", data_dir=data_dir,
-        class_order_path=os.path.join(proto_dir, "class_order.npy"),
-        partition_path=os.path.join(proto_dir, "train_assign.npy"),
+        protocol_dir=proto_dir,
         tgm=cfg.get("tgm", True), coreset=cfg.get("coreset", False), nt=None, seval=False, teval=False,
         pca_eval=False, debug=False, generated_samples_per_class=4, gen_type="advanced",
         simulate_bad_clients=False, use_filter=False, filter_threshold=1.5, run_name=None, replay_ratio=1.0)

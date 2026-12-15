@@ -32,6 +32,7 @@ from flcore.common.ssl import ssl_warmup
 from flcore.servers.serverbase import Server
 from torch import optim
 from utils.data_utils import dataset_geometry, read_client_data
+from flcore.common.protocol import arrays as protocol_arrays, setting_name as protocol_setting_name
 
 
 class GenReplayServer(Server):
@@ -71,7 +72,7 @@ class GenReplayServer(Server):
             getattr(args, "snapshot_rounds", ()), base_meta=getattr(args, "run_hashes", {}))
         if self.offlog:
             manifest = {**getattr(args, "run_hashes", {}), "method_id": self.method_id, "seed": int(args.seed),
-                        "setting": os.path.basename(os.path.normpath(getattr(args, "protocol_dir", "") or "")),
+                        "setting": protocol_setting_name(args),
                         "wandb_mode_requested": (getattr(args, "wandb", None) or {}).get("mode")
                         if isinstance(getattr(args, "wandb", None), dict) else None}
             with open(os.path.join(self.save_folder, "run_manifest.json"), "w") as handle:
@@ -186,7 +187,7 @@ class GenReplayServer(Server):
 
     def _recovery_diagnostics(self, task, global_pre):
         """Evaluation-only diagnostics (flcore/common/diagnostics.py); training is untouched."""
-        order = np.load(self.args.class_order_path, allow_pickle=False)
+        order = protocol_arrays(self.args)[0]
         order = order[0] if order.ndim == 2 else order  # shared order required
         started = time.perf_counter()
         rep = diagnostics.boundary_diagnostics(

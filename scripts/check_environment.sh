@@ -66,11 +66,7 @@ for path in sorted(glob.glob("configs/datasets/*.yaml")):
         print(f"  {'FAIL' if wrong else 'ok  '}  {rec['dataset']}: {len(files) - len(wrong)}/{len(files)} class files match sha256"); bad |= bool(wrong)
     else:
         print(f"  ok    {rec['dataset']}: manifest pinned, {len(files)} class files present ({root})")
-m = json.load(open("outputs/feddms_v1_protocols/MANIFEST.json"))["protocols"]
-need = [f"{yaml.safe_load(open(d))['protocol_prefix']}_{yaml.safe_load(open(p))['tag']}_n{yaml.safe_load(open(d))['n_train']}_seed{s}"
-        for d in glob.glob("configs/datasets/*.yaml") for p in glob.glob("configs/protocols/*.yaml") for s in (0, 1, 2)]
-wrong = [n for n in need if n not in m or any(sha(f"outputs/feddms_v1_protocols/{n}/{f}") != h for f, h in m[n]["files"].items())]
-print(f"  {'FAIL' if wrong else 'ok  '}  protocols: {len(need) - len(wrong)}/{len(need)} match MANIFEST.json {wrong[:3] if wrong else ''}"); bad |= bool(wrong)
+# protocols: rebuilt in memory and checked against the config pins at every run start (flcore.common.protocol)
 for j in sorted(glob.glob("assets/lander/*.json")):
     meta = json.load(open(j)); npy = j[:-5] + ".npy"
     good = os.path.isfile(npy) and sha(npy) == meta.get("sha256_npy", sha(npy))

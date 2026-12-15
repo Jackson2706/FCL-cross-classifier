@@ -28,6 +28,7 @@ from flcore.feddms_v2 import reconstruction as RC
 from flcore.feddms_v2.aggregation import MODES as AGG_MODES, aggregate_rows
 from flcore.servers.server_genreplay import GenReplayServer
 from torch import optim
+from flcore.common.protocol import arrays as protocol_arrays
 
 SWITCHES = {
     "v2_replay_source": ("real", "synthetic", "none"),
@@ -136,7 +137,7 @@ class FedDMSv2Server(GenReplayServer):
 
     def _order(self):
         if not hasattr(self, "_class_order"):
-            o = np.load(self.args.class_order_path, allow_pickle=False)
+            o = protocol_arrays(self.args)[0]
             self._class_order = o[0] if o.ndim == 2 else o
         return self._class_order
 

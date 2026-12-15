@@ -22,6 +22,7 @@ from flcore.feddms_v2.memory import ExemplarMemory, ResurrectionError
 from flcore.feddms_v2.reconstruction import ClientTerm
 from torch.cuda.amp import GradScaler, autocast
 from utils.data_utils import PROTOCOL_DATASETS
+from flcore.common.protocol import arrays as protocol_arrays
 
 
 class clientFedDMSv2(clientGenReplay):
@@ -35,7 +36,8 @@ class clientFedDMSv2(clientGenReplay):
         capacity = int(args.v2_memory_budget) if self.replay_source == "real" else 0
         self.memory = ExemplarMemory(capacity, id, int(getattr(args, "seed", 0)))
         self.train_tf, self.test_tf = PROTOCOL_DATASETS[args.dataset]["transforms"][:2]
-        self.partition_path = getattr(args, "partition_path", None)
+        has_protocol = getattr(args, "protocol", None) or getattr(args, "protocol_dir", None)
+        self.train_assign = protocol_arrays(args)[1] if has_protocol else None
         self.seen_classes, self.old_classes, self.assigned = [], [], set()
         self.round_in_task, self.global_round = 0, 0
         self.teacher = None
@@ -83,9 +85,9 @@ class clientFedDMSv2(clientGenReplay):
 
     def row_ids(self):
         """Global row ids (index into <class>.npy) of the current training rows, from train_assign [M1.1]."""
-        if not self.partition_path:
-            raise AssertionError("partition_path (train_assign.npy) is required for the memory manifest")
-        assign = np.load(self.partition_path, allow_pickle=False)
+        if self.train_assign is None:
+            raise AssertionError("the protocol train_assign is required for the memory manifest")
+        assign = self.train_assign
         y = torch.as_tensor(self.train_data.Y).long().view(-1).numpy()
         ids = np.empty(len(y), dtype=np.int64)
         shard = int(self.id) % int(self.args.num_clients)

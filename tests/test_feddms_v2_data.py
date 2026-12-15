@@ -248,7 +248,7 @@ def test_d21_alpha_reaches_the_partition_from_the_configs():
         sp = AUD.spec("cifar10", proto)
         assert sp["alpha"] == alpha and sp["allocation"] == ("iid" if alpha is None else "dirichlet")
         cfg = AUD.effective("cifar10", proto, 0)
-        assert (sp["tag"] in cfg["protocol_dir"]) and cfg["protocol_dir"] == AUD.proto_dir(sp, 0)
+        assert cfg["protocol"] == proto  # the runtime rebuilds the arrays from configs/protocols/<proto>.yaml
 
 
 def test_d23_proportions_nonnegative_and_sum_to_one():
@@ -287,8 +287,6 @@ def test_d29_effective_partition_statistics():
 def test_d30_alpha_specific_cache_identity():
     for ds in ("cifar10", "cifar100", "imagenet100_64"):
         for seed in (0, 1, 2):
-            dirs = {p: AUD.proto_dir(AUD.spec(ds, p), seed) for p in AUD.PROTOCOLS}
-            assert len(set(dirs.values())) == 3
             pins = {p: {v[2] for v in AUD.pins(ds, p, seed).values()} for p in AUD.PROTOCOLS}
             assert all(len(v) == 1 for v in pins.values()) and len(set().union(*pins.values())) == 3
 
@@ -340,8 +338,7 @@ def test_d38_assigned_only_replay():
 def test_d43_no_foreign_rows(tmp_path):
     c = make_client(task=0, retained=(), current=(0,), n=4)
     a = np.ones((6, 16), np.int64)  # every row of class 0 belongs to client 1, not to this client (id 0)
-    np.save(tmp_path / "assign.npy", a)
-    c.partition_path, c.args.num_clients = str(tmp_path / "assign.npy"), 2
+    c.train_assign, c.args.num_clients = a, 2
     with pytest.raises(AssertionError, match="do not match train_assign"):
         c.row_ids()
 
@@ -444,7 +441,7 @@ def test_d60_every_method_uses_the_same_manifest():
     for cell in ("G00", "V2-A11", "V2-R21", "FedDMS-v2-Full"):
         cfg = V.v2_config(cell, "cifar10", "dir01", 0, 50, 0.5)
         a01 = AUD.effective("cifar10", "dir01", 0)
-        assert all(cfg[k] == a01[k] for k in ("protocol_dir", "protocol_sha256_class_order",
+        assert all(cfg[k] == a01[k] for k in ("protocol", "protocol_sha256_class_order",
                                               "protocol_sha256_train_assign", "data_dir", "required_n_train"))
 
 
@@ -465,6 +462,15 @@ def test_d61_manifest_checksum_is_enforced(tmp_path):
     np.save(proto / "train_assign.npy", a)
     with pytest.raises(PR.ProtocolError, match="does not match"):
         PR.validate(args, PR.COMMON_SWITCHES, legacy=True)
+    # real runs: no files; the arrays are rebuilt from configs/protocols and must equal the config pins
+    cfg = types.SimpleNamespace(**AUD.effective("cifar10", "dir01", 0))
+    PR.validate(cfg, sorted(vars(cfg)), legacy=True)
+    cfg.protocol_sha256_train_assign = "0" * 64
+    with pytest.raises(PR.ProtocolError, match="!= pinned"):
+        PR.validate(cfg, sorted(vars(cfg)), legacy=True)
+    cfg = types.SimpleNamespace(**dict(AUD.effective("cifar10", "dir01", 0), protocol="dir05"))  # alpha swapped
+    with pytest.raises(PR.ProtocolError, match="!= pinned"):
+        PR.validate(cfg, sorted(vars(cfg)), legacy=True)
 
 
 def test_d32b_shared_loaders_accept_empty_shards(tmp_path, restore_loader):

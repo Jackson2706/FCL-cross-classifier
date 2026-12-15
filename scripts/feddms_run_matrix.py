@@ -26,12 +26,12 @@ import os
 import subprocess
 import sys
 import time
+import types
 
 import yaml
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = os.path.join(REPO, "configs", "feddms_v1", "a01_dir05_diag.yaml")
-PROTO_ROOT = "outputs/feddms_v1_protocols"
 
 FEDDMS_OFF = {"feddms_assignment": "none", "feddms_projection": "none", "feddms_projection_scope": "personalized",
               "feddms_replay": "uniform", "feddms_transfer": "uploads"}
@@ -86,9 +86,10 @@ PROTOCOLS = {name: _yaml("protocols", name) for name in ("iid", "dir05", "dir01"
 SETTINGS = {f"{d}/{p}": f"{ds['protocol_prefix']}_{ps['tag']}_n{ds['n_train']}_seed{{seed}}"
             for d, ds in DATASETS.items() for p, ps in PROTOCOLS.items()}
 SETTING_DATASET = {key: key.split("/")[0] for key in SETTINGS}
+SETTING_PROTOCOL = {key: key.split("/")[1] for key in SETTINGS}
 # historical CIFAR-100 setting names (exploratory matrices, run names)
 for old, proto in (("shared_dir0.5", "dir05"), ("shared_dir0.1", "dir01"), ("shared_iid", "iid")):
-    SETTINGS[old], SETTING_DATASET[old] = SETTINGS[f"cifar100/{proto}"], "cifar100"
+    SETTINGS[old], SETTING_DATASET[old], SETTING_PROTOCOL[old] = SETTINGS[f"cifar100/{proto}"], "cifar100", proto
 
 
 def dataset_overrides(setting, cfg):
@@ -118,10 +119,12 @@ MATRICES = {
 }
 
 
-def protocol_hashes(proto_dir):
-    with open(os.path.join(REPO, proto_dir, "protocol.json")) as handle:
-        meta = json.load(handle)
-    return meta["sha256_class_order"], meta["sha256_train_assign"]
+def protocol_hashes(cfg):
+    """Pins of the partition rebuilt in memory from configs/protocols/<cfg['protocol']>.yaml (no files)."""
+    sys.path.insert(0, os.path.join(REPO, "system"))
+    from flcore.common import protocol
+    order, assign, _ = protocol.arrays(types.SimpleNamespace(**cfg))
+    return protocol.array_sha256(order), protocol.array_sha256(assign)
 
 
 def run_config(method, setting, seed):
@@ -136,10 +139,8 @@ def run_config(method, setting, seed):
     if not own:
         cfg.update(copy.deepcopy(spec))
     cfg.update(dataset_overrides(setting, cfg))
-    proto = f"{PROTO_ROOT}/{SETTINGS[setting].format(seed=seed)}"
-    cfg["protocol_dir"] = proto
-    cfg["protocol_sha256_class_order"], cfg["protocol_sha256_train_assign"] = protocol_hashes(proto)
-    cfg["seed"] = seed
+    cfg["protocol"], cfg["seed"] = SETTING_PROTOCOL[setting], seed
+    cfg["protocol_sha256_class_order"], cfg["protocol_sha256_train_assign"] = protocol_hashes(cfg)
     name = f"{method}-{setting}_K20_T5-s{seed}"
     cfg["note"] = name
     cfg["wandb"] = dict(cfg.get("wandb", {}), group=f"{method}/{cfg['dataset']}/{setting}_K20_T5", name=name)

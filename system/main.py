@@ -62,9 +62,9 @@ def run(args):
     # Previously only Torch was seeded, leaving NumPy-driven client selection
     # nondeterministic. Seed all training RNGs before any model/server is built.
     args.seed = seed_everything(getattr(args, "seed", 0))
-    if getattr(args, "protocol_dir", None):
-        paths = feddms_protocol.protocol_paths(args.protocol_dir)
-        args.class_order_path, args.partition_path = paths["class_order"], paths["train_assign"]
+    order, assign = None, None
+    if getattr(args, "protocol_dir", None) or getattr(args, "protocol", None):
+        order, assign, _ = feddms_protocol.arrays(args)  # built from configs/protocols, no files
     if args.algorithm in FEDDMS_ALGORITHMS or getattr(args, "common_protocol", False):
         feddms_protocol.validate(args, getattr(args, "explicit_keys", ()),
                                  extra_switches=tuple(FEDDMS_SWITCHES) if args.algorithm == "FedDMS" else
@@ -75,18 +75,16 @@ def run(args):
             setattr(args, key, args.run_hashes[key])  # flat scalars so the W&B config carries them
     if "CIFAR100" in args.dataset:
         data_utils.set_cifar100_data_dir(getattr(args, "data_dir", None))
-        data_utils.set_cifar100_class_order_path(
-            getattr(args, "class_order_path", None)
-        )
+        data_utils.set_cifar100_class_order_path(order)
     if "CIFAR" in args.dataset.upper() or args.dataset in data_utils.PROTOCOL_DATASETS:
         data_utils.set_cifar_data_mode(
             getattr(args, "cifar_data_mode", "legacy_full_raw"),
             getattr(args, "num_clients", None),
-            getattr(args, "partition_path", None),
+            assign,
         )
         if getattr(args, "cifar_data_mode", None) == "partitioned_normalized":
             data_utils.set_protocol_dataset(args.dataset, getattr(args, "data_dir", None),
-                                            getattr(args, "class_order_path", None),
+                                            order,
                                             getattr(args, "train_rows_per_class", None),
                                             getattr(args, "test_images_per_class", None),
                                             getattr(args, "required_n_train", None))

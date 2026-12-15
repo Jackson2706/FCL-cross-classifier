@@ -56,9 +56,10 @@ def set_cifar_data_mode(mode='legacy_full_raw', num_clients=None, partition_path
     # transforms are those of disjoint_normalized.
     _CIFAR_TRAIN_ASSIGN = None
     if mode == 'partitioned_normalized':
-        if not partition_path:
+        if partition_path is None:
             raise ValueError('partition_path is required for partitioned_normalized')
-        _CIFAR_TRAIN_ASSIGN = np.load(partition_path)
+        # the protocol array itself (flcore.common.protocol.arrays) or a train_assign.npy path
+        _CIFAR_TRAIN_ASSIGN = partition_path if isinstance(partition_path, np.ndarray) else np.load(partition_path)
     if mode in {'disjoint_normalized', 'partitioned_normalized'}:
         if num_clients is None or int(num_clients) <= 0:
             raise ValueError(
@@ -198,13 +199,12 @@ def read_client_data_FCL_cifar100(
     """
     datadir = datadir or _CIFAR100_DATA_DIR
     if class_order_path is None:
-        class_order_path = (
-            _CIFAR100_CLASS_ORDER_PATH_OVERRIDE
-            or DEFAULT_CIFAR100_CLASS_ORDER_PATH
-        )
+        class_order_path = DEFAULT_CIFAR100_CLASS_ORDER_PATH if _CIFAR100_CLASS_ORDER_PATH_OVERRIDE is None \
+            else _CIFAR100_CLASS_ORDER_PATH_OVERRIDE
 
     # 1. Load class orders
-    all_class_orders = np.load(class_order_path, allow_pickle=True)
+    all_class_orders = class_order_path if isinstance(class_order_path, np.ndarray) else \
+        np.load(class_order_path, allow_pickle=True)
     
     # 2. FLEXIBILITY: Number of Clients
     # Using modulo operator (%) ensures that if you have more clients than 
@@ -311,7 +311,7 @@ def set_protocol_dataset(dataset, data_dir, class_order_path, train_rows=None, t
     test_rows = int(test_rows or spec["test_rows"])
     if train_rows <= 0:
         raise ValueError(f"{dataset} needs train_rows_per_class in the config (see the data MANIFEST.json)")
-    if not data_dir or not class_order_path:
+    if not data_dir or class_order_path is None:
         raise ValueError("protocol datasets need data_dir and a protocol class order")
     n_train = int(n_train or train_rows - -(-train_rows // 10))  # protocol default: 10% calibration holdout
     if not 0 < n_train < train_rows:

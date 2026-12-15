@@ -114,10 +114,13 @@ def test_real_protocols_only_address_trainable_rows():
         for ppath in glob.glob(os.path.join(repo, "configs", "protocols", "*.yaml")):
             ps = yaml.safe_load(open(ppath))
             for s in ps["seeds"]:
-                pdir = os.path.join(repo, "outputs", "feddms_v1_protocols",
-                                    f"{ds['protocol_prefix']}_{ps['tag']}_n{ds['n_train']}_seed{s}")
-                meta = json.load(open(os.path.join(pdir, "protocol.json")))
-                a = np.load(os.path.join(pdir, "train_assign.npy"), allow_pickle=False)
+                from types import SimpleNamespace
+                from flcore.common import protocol
+                cfg = yaml.safe_load(open(os.path.join(repo, "configs", "experiments", ds["id"], ps["id"],
+                                                       f"A01__s{s}.yaml")))
+                _, a, meta = protocol.arrays(SimpleNamespace(**cfg))  # what main.py builds at startup
+                assert [protocol.array_sha256(x) for x in protocol.arrays(SimpleNamespace(**cfg))[:2]] == \
+                    [cfg["protocol_sha256_class_order"], cfg["protocol_sha256_train_assign"]]
                 assert a.shape == (ds["record"]["num_classes"], ds["n_train"])
                 assert a.min() >= 0 and a.max() < ps["num_clients"] == meta["num_clients"]
                 assert meta["allocation"] == ps["allocation"] and meta["alpha"] == ps["alpha"]

@@ -3,8 +3,9 @@
 
 For every dataset x protocol x seed in configs/experiments it
   1. regenerates the partition with scripts/make_fcl_protocol.build and compares both array hashes with the
-     values pinned in every method config (and with protocol.json on disk, if present);
-  2. optionally writes a missing protocol directory (--write-missing; never overwrites);
+     values pinned in every method config;
+  2. checks that the runtime builder (flcore.common.protocol.arrays, fed the materialised A01 config) gives the
+     same arrays (no protocol files exist: the partition lives in configs/protocols + the config);
   3. pushes every training and test sample through the real loader (utils.data_utils.read_client_data, the
      partitioned_normalized path main.py selects) and checks, by stable sample id (class, row), that the rows a
      client receives are exactly the manifest's rows: no duplicate, missing, unexpected, mislabelled or
@@ -16,13 +17,14 @@ For every dataset x protocol x seed in configs/experiments it
   6. checks file hashes against each dataset MANIFEST.json and scans for exact pixel duplicates across splits.
 Outputs go to docs/data_audit/feddms_v2/ (CSV, JSON, PNG).
 
-  python -B scripts/feddms_v2_data_audit.py [--datasets cifar10] [--write-missing] [--no-figures]
+  python -B scripts/feddms_v2_data_audit.py [--datasets cifar10] [--no-figures]
 """
 
 import argparse
 import csv
 import glob
 import hashlib
+import types
 import json
 import math
 import os
@@ -58,16 +60,12 @@ def spec(ds, proto):
                 manifest_sha256=rec["manifest_sha256"], version=rec.get("version") or rec.get("source"))
 
 
-def proto_dir(sp, seed):
-    return os.path.join("outputs", "feddms_v1_protocols", f"{sp['prefix']}_{sp['tag']}_n{sp['n_train']}_seed{seed}")
-
-
 def pins(ds, proto, seed):
-    """{method: (protocol_dir, sha class_order, sha train_assign, seed)} from every materialised config."""
+    """{method: (protocol id, sha class_order, sha train_assign, seed)} from every materialised config."""
     out = {}
     for f in sorted(glob.glob(os.path.join(REPO, "configs", "experiments", ds, proto, f"*__s{seed}.yaml"))):
         c = _yaml(f)
-        out[os.path.basename(f).split("__")[0]] = (c["protocol_dir"], c["protocol_sha256_class_order"],
+        out[os.path.basename(f).split("__")[0]] = (c["protocol"], c["protocol_sha256_class_order"],
                                                    c["protocol_sha256_train_assign"], c["seed"])
     return out
 
@@ -175,16 +173,15 @@ def mc_effective(alpha, N, K=20, classes=4000, seed=777):
 
 
 # ------------------------------------------------------------------ loader integrity
-def loader_check(sp, seed, assign, pdir):
+def loader_check(sp, seed, order, assign):
     """Every client x task through the real reader; compare with the manifest rows by sample id (class, row)."""
     import torch  # noqa: F401  (data_utils needs it)
     from utils import data_utils as D
     D._class_array.cache_clear()
     d = effective(sp["dataset"], sp["protocol"], seed)
-    D.set_cifar_data_mode("partitioned_normalized", sp["K"], os.path.join(REPO, pdir, "train_assign.npy"))
-    D.set_protocol_dataset(d["dataset"], d["data_dir"], os.path.join(REPO, pdir, "class_order.npy"),
+    D.set_cifar_data_mode("partitioned_normalized", sp["K"], assign)
+    D.set_protocol_dataset(d["dataset"], d["data_dir"], order,
                            d.get("train_rows_per_class"), d.get("test_images_per_class"), d["required_n_train"])
-    order = np.load(os.path.join(REPO, pdir, "class_order.npy"), allow_pickle=False)
     P = sp["C"] // sp["T"]
     owner, problems = {}, []
     seen_task = {}
@@ -218,11 +215,10 @@ def loader_check(sp, seed, assign, pdir):
             "max_row": max(r for _, r in owner) if owner else None, "problems": problems[:20]}
 
 
-def test_split_check(sp, pdir, train_rows, test_rows):
+def test_split_check(sp, order, train_rows, test_rows):
     """Clients' test shards (train=False): union = every official test row of the task's classes, once."""
     from utils import data_utils as D
     d = effective(sp["dataset"], sp["protocol"], 0)
-    order = np.load(os.path.join(REPO, pdir, "class_order.npy"), allow_pickle=False)
     P = sp["C"] // sp["T"]
     problems, total = [], 0
     for t in range(sp["T"]):
@@ -278,7 +274,7 @@ def data_files(sp, train_rows, test_rows, n_train):
 
 
 # ------------------------------------------------------------------ main audit
-def audit(datasets, write_missing, figures):
+def audit(datasets, figures):
     os.makedirs(os.path.join(OUT, "matrices"), exist_ok=True)
     res = {"generated": time.strftime("%Y-%m-%d %H:%M:%S"), "datasets": {}, "dirichlet": {}, "notes": []}
     for ds in datasets:
@@ -306,41 +302,27 @@ def audit(datasets, write_missing, figures):
                 sp = spec(ds, proto)
                 order, assign, meta = G.build(sp["K"], sp["C"], sp["T"], sp["n_train"], sp["allocation"], sp["alpha"],
                                               seed, "shared")
-                pdir = proto_dir(sp, seed)
                 pinned = pins(ds, proto, seed)
                 hashes = (meta["sha256_class_order"], meta["sha256_train_assign"])
-                pin_ok = bool(pinned) and all(v[:3] == (pdir, *hashes) and v[3] == seed for v in pinned.values())
-                disk = os.path.join(REPO, pdir, "protocol.json")
-                on_disk = None
-                if os.path.isfile(disk):
-                    with open(disk) as handle:
-                        m = json.load(handle)
-                    on_disk = (m["sha256_class_order"], m["sha256_train_assign"]) == hashes and all(
-                        G._sha(np.load(os.path.join(REPO, pdir, f"{n}.npy"), allow_pickle=False)) == h
-                        for n, h in zip(("class_order", "train_assign"), hashes))
-                elif write_missing and pin_ok:
-                    os.makedirs(os.path.join(REPO, pdir))
-                    np.save(os.path.join(REPO, pdir, "class_order.npy"), order)
-                    np.save(os.path.join(REPO, pdir, "train_assign.npy"), assign)
-                    with open(disk, "w") as handle:
-                        json.dump(meta, handle, indent=1)
-                    on_disk = "written"
+                pin_ok = bool(pinned) and all(v[:3] == (proto, *hashes) and v[3] == seed for v in pinned.values())
+                from flcore.common import protocol as PR
+                r_order, r_assign, _ = PR.arrays(types.SimpleNamespace(**effective(ds, proto, seed)))
+                runtime_ok = bool(np.array_equal(r_order, order) and np.array_equal(r_assign, assign))
                 counts = counts_matrix(assign, sp["K"])
                 P = sp["C"] // sp["T"]
                 tasks = [order[0][t * P:(t + 1) * P].tolist() for t in range(sp["T"])]
-                run = {"protocol_dir": pdir, "sha256_class_order": hashes[0], "sha256_train_assign": hashes[1],
-                       "protocol_json_sha256": hashlib.sha256(open(disk, "rb").read()).hexdigest() if os.path.isfile(disk) else None,
-                       "pinned_methods": sorted(pinned), "pins_match": pin_ok, "on_disk": on_disk,
+                run = {"protocol": proto, "sha256_class_order": hashes[0], "sha256_train_assign": hashes[1],
+                       "pinned_methods": sorted(pinned), "pins_match": pin_ok, "runtime_matches": runtime_ok,
                        "shared_order": bool((order == order[0]).all()), "tasks": tasks,
                        "integrity_array": {"in_range": bool(((assign >= 0) & (assign < sp["K"])).all()),
                                            "class_conservation": bool((counts.sum(0) == sp["n_train"]).all())},
                        "task_stats": [task_stats(counts[:, tk]) for tk in tasks],
                        "class_stats": class_stats(counts)}
-                if on_disk in (True, "written"):
+                if runtime_ok:
                     t0 = time.time()
-                    run["loader"] = loader_check(sp, seed, assign, pdir)
+                    run["loader"] = loader_check(sp, seed, order, assign)
                     if proto == "iid" and seed == 0:
-                        entry["test_split"] = test_split_check(sp, pdir, train_rows, test_rows)
+                        entry["test_split"] = test_split_check(sp, order, train_rows, test_rows)
                     print(f"[{ds} {proto} s{seed}] loader {time.time() - t0:.0f}s problems {len(run['loader']['problems'])}",
                           flush=True)
                 entry["runs"][f"{proto}_s{seed}"] = run
@@ -611,11 +593,11 @@ def failures(res, datasets):
             bad.append(f"{ds}: identity {e['identity']}")
         for k, r in e["runs"].items():
             L = r.get("loader")
-            ok = r["pins_match"] and r["on_disk"] in (True, "written") and r["shared_order"] and \
+            ok = r["pins_match"] and r["runtime_matches"] and r["shared_order"] and \
                 all(r["integrity_array"].values()) and L is not None and not L["problems"] and \
                 L["duplicates"] == L["missing"] == L["unexpected"] == 0 and L["assigned"] == L["expected"]
             if not ok:
-                bad.append(f"{ds} {k}: pins {r['pins_match']}, on disk {r['on_disk']}, reader {L and L['problems'][:2]}")
+                bad.append(f"{ds} {k}: pins {r['pins_match']}, runtime {r['runtime_matches']}, reader {L and L['problems'][:2]}")
     for a, v in res["dirichlet"].items():
         z = list(v["raw"]["z"].values()) + [v["raw"]["z_mean_components_max"]]
         if max(abs(x) for x in z) >= 5 or not all(e["within"] and e["conserved"] for e in v["effective"]):
@@ -728,7 +710,6 @@ def write_summary(res, tests):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--datasets", default=",".join(DATASETS))
-    ap.add_argument("--write-missing", action="store_true", help="save protocol dirs that are absent (never overwrite)")
     ap.add_argument("--no-figures", action="store_true")
     ap.add_argument("--summary-only", metavar="TESTS_JSON", help="rebuild audit_summary.json from audit_stats.json")
     a = ap.parse_args()
@@ -740,7 +721,7 @@ def main():
         print(json.dumps(out["status_counts"]))
         return 0
     os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
-    res = audit([d for d in a.datasets.split(",") if d], a.write_missing, not a.no_figures)
+    res = audit([d for d in a.datasets.split(",") if d], not a.no_figures)
     bad = failures(res, [d for d in a.datasets.split(",") if d])
     print(json.dumps({"failed_checks": bad}))
     return 1 if bad else 0

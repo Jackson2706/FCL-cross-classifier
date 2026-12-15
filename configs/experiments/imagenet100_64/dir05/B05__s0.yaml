@@ -43,7 +43,7 @@ wandb:
   - metrics_summary.json
   - boundary_log.json
 data_dir: /home/jackson/data/imagenet100_64-classes
-protocol_dir: outputs/feddms_v1_protocols/imagenet100_T5_K20_shared_dir0.5_n817_seed0
+protocol: dir05
 protocol_sha256_class_order: 7c388d2be5e1ad3fc6b0a549acf508f138adfccac968a5e705bb810e83b29775
 protocol_sha256_train_assign: f601a82a98757ed8882391503fe4fb11db1cb8402f62030c2f0fa0d6a36afb05
 required_n_train: 817
@@ -62,7 +62,7 @@ local_learning_rate: 0.001
 batch_size: 64
 learning_rate_decay: false
 learning_rate_decay_gamma: 1.0
-global_rounds: 5
+global_rounds: 20
 local_epochs: 5
 bn_buffer_policy: fedavg_buffers
 global_eval: true

@@ -15,7 +15,6 @@ import os
 import sys
 import types
 
-import numpy as np
 import yaml
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -159,9 +158,9 @@ def uniform_capacity_problem(cfg):
     Returns a message, or None if the cell fits."""
     if cfg["v2_replay_source"] != "real" or cfg["v2_assignment"] != "uniform":
         return None
-    proto = os.path.join(REPO, cfg["protocol_dir"])
-    assign = np.load(os.path.join(proto, "train_assign.npy"), allow_pickle=False)
-    order = np.load(os.path.join(proto, "class_order.npy"), allow_pickle=False)
+    sys.path.insert(0, os.path.join(REPO, "system"))
+    from flcore.common import protocol
+    order, assign, _ = protocol.arrays(types.SimpleNamespace(**cfg))
     order = order[0] if order.ndim == 2 else order
     m_min, cap = int(cfg["v2_m_min"]), int(cfg["v2_memory_budget"]) // int(cfg["v2_m_min"])
     cpt, T, K = int(cfg["cpt"]), int(cfg["num_tasks"]), int(cfg["num_clients"])
@@ -198,8 +197,7 @@ def evidence_problem(attempt, cfg, phase):
         if launch.get("scientific_config_sha256") != R.scientific_hash(cfg):
             return "STALE", "config changed since this attempt (scientific hash differs; bump config_version " \
                             "when code semantics change)"
-        proto = os.path.join(REPO, cfg["protocol_dir"], "protocol.json")
-        if launch.get("protocol_json_sha256") != L.sha256_file(proto):
+        if [launch.get(k) for k in L.PROTOCOL_PINS] != [cfg[k] for k in L.PROTOCOL_PINS]:
             return "STALE", "protocol changed since this attempt"
         if phase == "final" and launch.get("phase") != "final":
             return "STALE", "completed as exploratory; --phase final needs a final attempt"
@@ -242,7 +240,7 @@ def validate_config(cfg):
     sys.path.insert(0, os.path.join(REPO, "system"))
     from flcore.common import protocol
     from flcore.servers.server_feddms_v2 import NUMERIC, SWITCHES, check_v2
-    args = types.SimpleNamespace(**dict(cfg, protocol_dir=os.path.join(REPO, cfg["protocol_dir"])))
+    args = types.SimpleNamespace(**cfg)
     protocol.validate(args, sorted(cfg), extra_switches=(*SWITCHES, *NUMERIC))
     check_v2(args)
     problem = uniform_capacity_problem(cfg)

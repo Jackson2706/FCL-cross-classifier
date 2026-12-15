@@ -44,7 +44,7 @@ wandb:
   - metrics_summary.json
   - boundary_log.json
 data_dir: /home/jackson/data/cifar10-classes
-protocol_dir: outputs/feddms_v1_protocols/cifar10_T5_K20_shared_iid_n4500_seed2
+protocol: iid
 protocol_sha256_class_order: b280cf37204b51600299f3b863a4d79ecd85b7138c556cc2c5b6490582ae5e11
 protocol_sha256_train_assign: d85707c567fc08bb4200daeff8a0794967a96882a12040e4aef651be37efd1f0
 required_n_train: 4500
@@ -63,7 +63,7 @@ local_learning_rate: 0.001
 batch_size: 64
 learning_rate_decay: false
 learning_rate_decay_gamma: 1.0
-global_rounds: 5
+global_rounds: 20
 local_epochs: 5
 replay_real_synth_ratio: '1:1'
 local_loss_reduction: separate

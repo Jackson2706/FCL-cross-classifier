@@ -59,6 +59,7 @@ REGISTRY = {
 }
 # --all-methods: the 22 methods of the main matrix. A04 only on request (one KL solve took >1 h at 182 probes).
 ALL_METHODS = [m for m in REGISTRY if m != "A04"]
+PROTOCOL_PINS = ("protocol_sha256_class_order", "protocol_sha256_train_assign")  # identity of the data partition
 OPTIONAL_METHODS = {"A04": "one KL projection solve took over 1 h at 182 probes on CIFAR-100 (FEDDMS_STAGE5_6_READY.md)"}
 DATASETS = list(M.DATASETS)
 PROTOCOLS = list(M.PROTOCOLS)
@@ -495,11 +496,10 @@ def launch(todo, root, jobs, gpu, hw, phase, commit, dirty, smoke, make_cmd=None
         if "target_syn_dir" in cfg:  # TARGET's synthetic images live with the attempt
             cfg["target_syn_dir"] = os.path.relpath(os.path.join(adir, "target_syn"), REPO)
         sci = R.scientific_hash(cfg)
-        proto_dir = os.path.join(REPO, cfg["protocol_dir"])
         cfg["launch"] = {"run_key": [d, p, m, s], "run_id": run_id, "phase": phase, "git_commit": commit,
                          "git_dirty": dirty, "scientific_config_sha256": sci,
                          "dataset_manifest_sha256": M.DATASETS[d]["record"]["manifest_sha256"],
-                         "protocol_json_sha256": sha256_file(os.path.join(proto_dir, "protocol.json"))}
+                         **{k: cfg[k] for k in PROTOCOL_PINS}}
         cfg_path = os.path.join(adir, "resolved_config.yaml")
         with open(cfg_path, "w") as handle:
             yaml.safe_dump(cfg, handle, sort_keys=False)

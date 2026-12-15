@@ -1,7 +1,7 @@
 """Startup checks for the FedDMS v1 protocol. Every failure raises ProtocolError.
 
-The run must use: a protocol directory made by scripts/make_fcl_protocol.py with
-shared class order, pinned array hashes, K/T/cpt equal to the config, the
+The run must use: a protocol defined in configs/protocols/<protocol>.yaml (arrays rebuilt in memory by
+scripts/make_fcl_protocol.build from that file, the config's K/C/T/n_train and seed) with shared class order, pinned array hashes, K/T/cpt equal to the config, the
 calibration split (n_train == required_n_train, 450 for CIFAR-100), normalized
 partitioned data, FedAvg BN buffers, synchronous full participation, one latent
 size everywhere, and every method switch written explicitly in the config.
@@ -10,8 +10,13 @@ size everywhere, and every method switch written explicitly in the config.
 import hashlib
 import json
 import os
+import sys
 
 import numpy as np
+import yaml
+
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+_ARRAYS = {}
 
 COMMON_SWITCHES = ("method_id", "generator_replay", "replay_mode", "consolidation_kd_weight")
 
@@ -26,6 +31,47 @@ def array_sha256(array):
 
 def protocol_paths(protocol_dir):
     return {name: os.path.join(protocol_dir, f"{name}.npy") for name in ("class_order", "train_assign")}
+
+
+def arrays(args):
+    """(class_order, train_assign, meta) of the run, built once per process (read-only arrays).
+
+    ``protocol: <id>``: rebuilt from configs/protocols/<id>.yaml with the config's num_classes, required_n_train
+    and seed; nothing is stored on disk. ``protocol_dir`` (a make_fcl_protocol.py folder) is kept for tests."""
+    pdir = getattr(args, "protocol_dir", None)
+    if pdir:  # read every call (tests rewrite these folders); no cache
+        _require(os.path.isdir(pdir), f"protocol_dir not found: {pdir}")
+        with open(os.path.join(pdir, "protocol.json")) as handle:
+            meta = json.load(handle)
+        paths = protocol_paths(pdir)
+        return np.load(paths["class_order"], allow_pickle=False), np.load(paths["train_assign"], allow_pickle=False), meta
+    else:
+        name = getattr(args, "protocol", None)
+        path = os.path.join(REPO, "configs", "protocols", f"{name}.yaml")
+        _require(name and os.path.isfile(path), f"config needs protocol: <configs/protocols id>, got {name!r}")
+        with open(path) as handle:
+            spec = yaml.safe_load(handle)
+        n_train = int(getattr(args, "required_n_train", 450))
+        key = (name, spec["num_clients"], int(args.num_classes), spec["num_tasks"], n_train, int(args.seed))
+        if key not in _ARRAYS:
+            if os.path.join(REPO, "scripts") not in sys.path:
+                sys.path.append(os.path.join(REPO, "scripts"))
+            import make_fcl_protocol
+            _ARRAYS[key] = make_fcl_protocol.build(spec["num_clients"], int(args.num_classes), spec["num_tasks"],
+                                                   n_train, spec["allocation"], spec.get("alpha"), int(args.seed),
+                                                   spec["order"])
+    for arr in _ARRAYS[key][:2]:
+        arr.flags.writeable = False
+    return _ARRAYS[key]
+
+
+def setting_name(args):
+    """Run-group label of the data partition (protocol folder name, or dataset/protocol/n/seed)."""
+    pdir = getattr(args, "protocol_dir", None)
+    if pdir:
+        return os.path.basename(os.path.normpath(pdir))
+    return f"{str(args.dataset).lower()}_T{args.num_tasks}_K{args.num_clients}_{getattr(args, 'protocol', '')}" \
+           f"_n{getattr(args, 'required_n_train', '')}_seed{getattr(args, 'seed', '')}"
 
 
 def _require(cond, message):
@@ -46,15 +92,10 @@ def validate(args, explicit_keys, extra_switches=(), legacy=False):
     _require(float(args.join_ratio) == 1.0 and not args.random_join_ratio and float(args.client_drop_rate) == 0.0,
              "synchronous full participation required (join_ratio 1, no random join, no drops)")
     _require(not getattr(args, "async_mode", False), "async_mode is not supported")
-    pdir = getattr(args, "protocol_dir", None)
-    _require(pdir and os.path.isdir(pdir), f"protocol_dir not found: {pdir}")
-    with open(os.path.join(pdir, "protocol.json")) as handle:
-        meta = json.load(handle)
-    paths = protocol_paths(pdir)
-    class_order, assign = np.load(paths["class_order"]), np.load(paths["train_assign"])
+    class_order, assign, meta = arrays(args)
     for name, arr in (("class_order", class_order), ("train_assign", assign)):
         digest = array_sha256(arr)
-        _require(digest == meta[f"sha256_{name}"], f"{name}.npy does not match protocol.json")
+        _require(digest == meta[f"sha256_{name}"], f"{name} does not match its protocol metadata")
         pinned = getattr(args, f"protocol_sha256_{name}", None)
         _require(pinned is not None, f"protocol_sha256_{name} must be pinned in the config")
         _require(digest == pinned, f"{name} sha256 {digest} != pinned {pinned}")

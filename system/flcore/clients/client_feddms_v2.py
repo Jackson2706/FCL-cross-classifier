@@ -21,7 +21,6 @@ from flcore.feddms_v2.losses import RowFreezer, combine, loss_terms
 from flcore.feddms_v2.memory import ExemplarMemory, ResurrectionError
 from flcore.feddms_v2.reconstruction import ClientTerm
 from torch.cuda.amp import GradScaler, autocast
-from torch.utils.data import DataLoader
 from utils.data_utils import PROTOCOL_DATASETS
 
 
@@ -48,9 +47,7 @@ class clientFedDMSv2(clientGenReplay):
         if int(task) != int(self.current_task):
             raise ResurrectionError(f"client {self.id}: training data of task {task} requested during task "
                                     f"{self.current_task}; historical data is only available from the private memory")
-        if len(self.train_data) == 0:  # empty shard (e.g. Dir 0.1): no shuffled sampler over nothing (Codex R3 #1)
-            return DataLoader(self.train_data, batch_size=batch_size or self.batch_size, shuffle=False)
-        return super().load_train_data(task, batch_size)
+        return super().load_train_data(task, batch_size)  # handles empty shards (Dir 0.1)
 
     def next_task(self, train, label_info=None, if_label=True):
         super().next_task(train, label_info, if_label)

@@ -180,7 +180,13 @@ def check_data(dataset):
         return f"{manifest} differs from configs/datasets/{dataset}.yaml manifest_sha256"
     n_files = M.DATASETS[dataset]["record"]["num_classes"]
     missing = [c for c in range(n_files) if not os.path.isfile(os.path.join(root, f"{c}.npy"))]
-    return f"{len(missing)} class files missing in {root}" if missing else None
+    if missing:
+        return f"{len(missing)} class files missing in {root}"
+    with open(manifest) as handle:
+        digests = json.load(handle).get("files", {})
+    changed = [c for c in range(n_files) if sha256_file(os.path.join(root, f"{c}.npy")) != digests.get(f"{c}.npy")]
+    return f"{len(changed)} class files in {root} differ from MANIFEST.json (first: {changed[0]}.npy)" if changed \
+        else None
 
 
 def gpu_free_mib(gpu):

@@ -273,7 +273,7 @@ class FedDMSv2Server(GenReplayServer):
         return rec
 
     def _global_eval(self, phase, task, global_round):
-        super()._global_eval(phase, task, global_round)  # common evaluator (all outputs), unchanged
+        super()._global_eval(phase, task, global_round)  # common evaluator: all-output and seen-masked accuracy
         rec = self._v2_eval(phase, task, global_round)
         if phase == "round":
             self._jsonl("v2_rounds.jsonl", {"task": task, "global_round": global_round,

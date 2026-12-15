@@ -437,7 +437,9 @@ def test_26b_empty_and_singleton_shards(local_loader, monkeypatch):
     # once replay makes the combined batch valid.
     c = make_client(task=1, current=(2,))
     c.train_data = Transform_dataset(torch.zeros(0, D_IN), torch.zeros(0, dtype=torch.long), None)
-    monkeypatch.setattr(clientbase.Client, "load_train_data", lambda self, task, batch_size=None: pytest.fail("x"))
+    # the shared base loader now accepts empty shards itself (test_d32b on the real reader); mirror its rule here
+    monkeypatch.setattr(clientbase.Client, "load_train_data", lambda self, task, batch_size=None: DataLoader(
+        self.train_data, batch_size=8, shuffle=len(self.train_data) > 0, drop_last=True))
     assert list(c.load_train_data(task=1)) == []  # the inherited train_metrics pass iterates nothing
     c.train(task=1)
     assert c.log["steps"] == 0 and c.log["processed_new"] == 0
@@ -1198,6 +1200,7 @@ def _launcher(monkeypatch, status="PENDING"):
 
     monkeypatch.setattr(subprocess, "Popen", guarded)
     monkeypatch.setattr(L, "gpu_free_mib", lambda gpu: 0)
+    monkeypatch.setattr(L, "disk_free_gib", lambda path: 1e6)  # host disk space must not decide a unit test
     monkeypatch.setattr(L, "key_status", lambda *a: (status, {}))
     monkeypatch.setattr(L, "check_data", lambda d: None)
     return V, calls

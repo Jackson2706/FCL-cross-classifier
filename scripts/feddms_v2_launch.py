@@ -1,9 +1,10 @@
 """FedDMS v2 manual launcher behind run.sh (docs/FedDMS_V2_MANUAL_RUN_GUIDE.md). Never starts anything on
 import; launches only on an explicit command without --dry-run, one GPU job at a time by default.
 
-Reuses the v1 launcher's locking, status, registry, validation and process handling (feddms_launch.launch)
+Inherits the verified optimization config from the materialized A01 config
+(configs/experiments/<dataset>/<protocol>/A01__s<seed>.yaml). Reuses the v1 launcher's locking, status, registry, validation and process handling (feddms_launch.launch)
 with its own config resolver and result root (outputs/feddms_v2_runs/<dataset>/<protocol>/<key>/seed_<s>/<run_id>).
-Run key = method [__M<budget>] [__B<concentration>], e.g. V2-A21__M50.
+Run key = method [__M<budget>] [__B<concentration>], e.g. V2-A21__M50; alias cells share their target's key.
 """
 
 import argparse
@@ -23,15 +24,16 @@ ROOT = os.path.join(REPO, "outputs", "feddms_v2_runs")
 CONF = os.path.join(REPO, "configs", "feddms_v2")
 BASE = yaml.safe_load(open(os.path.join(CONF, "base.yaml")))
 SPEC = yaml.safe_load(open(os.path.join(CONF, "methods.yaml")))
-METHODS, SUITES, STAGE2_BASE = SPEC["methods"], SPEC["suites"], SPEC["stage2_base"]
+METHODS, SUITES = SPEC["methods"], SPEC["suites"]
+OWN = ("note", "wandb", "out_folder", "launch")  # bookkeeping of the A01 run, never inherited
 BUDGETS = (20, 50, 100, 200)
 FRACTIONS = (0.25, 0.5, 0.75, 1.0)
 DEFAULT_CONC = float(BASE["v2_concentration"])
 EXAMPLES = """examples (nothing starts without an explicit command; add --dry-run to only resolve and validate):
-  bash run.sh --list
+  bash run.sh --v2 --list
   bash run.sh --method V2-A00 --dataset cifar10 --protocol iid --seed 0 --memory-budget 50 --dry-run
-  bash run.sh --suite feddms_v2_cifar10_screen --seed 0 --memory-budget 50 --dry-run
-  bash run.sh --suite feddms_v2_replay_gate --seed 0 --memory-budget 50
+  bash run.sh --suite feddms_v2_replay_gate --seed 0 --memory-budget 50 --dry-run
+  bash run.sh --suite feddms_v2_memory_factorial --seed 0 --memory-budget 50
   bash run.sh --v2 --status
 """
 
@@ -42,20 +44,23 @@ def uses_budget(method):
 
 
 def cell(method):
-    """Effective switch overrides of a method (Stage 2 cells on top of stage2_base)."""
-    spec = METHODS[method]
-    out = dict(METHODS[STAGE2_BASE]["set"]) if spec.get("base") else {}
-    out.update(spec["set"])
-    return out
+    """Switch overrides of a method on top of base.yaml."""
+    return dict(METHODS[method]["set"])
 
 
 def uses_concentration(method):
-    return cell(method).get("v2_assignment", BASE["v2_assignment"]) in ("R", "O")
+    return cell(method).get("v2_assignment", BASE["v2_assignment"]) != "uniform"
+
+
+def canonical(method):
+    """Alias cells (identical resolved config) map to their target: the same run, never launched twice."""
+    target = METHODS[method].get("alias_of")
+    assert target is None or cell(target) == cell(method), f"{method} is not an exact alias of {target}"
+    return target or method
 
 
 def run_key(method, budget, conc):
-    if METHODS[method].get("alias_of_base"):  # identical config: the same run, never launched twice
-        method = STAGE2_BASE
+    method = canonical(method)
     key = method + (f"__M{int(budget)}" if uses_budget(method) else "")
     if uses_concentration(method) and float(conc) != DEFAULT_CONC:
         key += f"__B{float(conc):g}"
@@ -78,8 +83,19 @@ def parse_key(key):
 
 
 # --------------------------------------------------------------- configs
+def a01_config(dataset, protocol, seed):
+    """The verified, materialized A01 config of the setting (optimization, protocol, augmentation), unchanged."""
+    path = os.path.join(REPO, "configs", "experiments", dataset, protocol, f"A01__s{seed}.yaml")
+    if not os.path.isfile(path):
+        raise SystemExit(f"missing verified base config {os.path.relpath(path, REPO)}")
+    cfg = yaml.safe_load(open(path))
+    for k in OWN:
+        cfg.pop(k, None)
+    return cfg
+
+
 def v2_config(method, dataset, protocol, seed, budget, conc):
-    _, cfg = M.run_config("A01", f"{dataset}/{protocol}", seed)  # verified optimization config, unchanged
+    cfg = a01_config(dataset, protocol, seed)
     cfg.update(BASE)
     cfg.update(cell(method))
     cfg["method_id"] = method
@@ -93,7 +109,8 @@ def wandb_name(dataset, protocol, key, seed):
     method, budget, conc = parse_key(key)
     mem = f"_M{budget}" if uses_budget(method) else ""
     extra = f"_B{conc:g}" if uses_concentration(method) and conc != DEFAULT_CONC else ""
-    return f"FedDMSv2_{dataset.upper()}_{protocol.upper()}{mem}{extra}_{method.replace('V2-', '')}_seed{seed}"
+    return (f"FedDMSv2_{method}_{dataset}_{protocol}{mem}{extra}_seed{seed}_{BASE['config_version']}"
+            f"_{L.git('rev-parse', '--short=8', 'HEAD')}")
 
 
 def resolve(dataset, protocol, key, seed, phase, run_id, smoke=False, snapshots=False):
@@ -105,6 +122,7 @@ def resolve(dataset, protocol, key, seed, phase, run_id, smoke=False, snapshots=
         cfg.update(L.SMOKE)
     name = wandb_name(dataset, protocol, key, seed)
     cfg["note"] = name
+    cfg["mechanisms"] = mechanisms(cfg)
     group = METHODS[method]["group"]
     if protocol != "iid":
         group = "v2_noniid"
@@ -117,6 +135,18 @@ def resolve(dataset, protocol, key, seed, phase, run_id, smoke=False, snapshots=
         tags=[dataset, protocol, "feddms_v2", group, phase, key] + (["smoke"] if smoke else []),
         job_type=phase, artifact_files=L.ARTIFACT_FILES)
     return cfg
+
+
+def mechanisms(cfg):
+    """Every mechanism of the run, recorded in the resolved config / manifest (spec §19)."""
+    return {"method": cfg["method_id"], "config_version": cfg["config_version"],
+            "replay_source": cfg["v2_replay_source"], "memory_budget": cfg["v2_memory_budget"],
+            "assignment": cfg["v2_assignment"], "solver": cfg["v2_solver"], "interference": cfg["v2_interference"],
+            "concentration": cfg["v2_concentration"], "redundancy": cfg["v2_redundancy"],
+            "aggregation": cfg["v2_aggregation"], "loss_mask": cfg["v2_loss_mask"],
+            "freeze_inactive_rows": cfg["v2_freeze_inactive_rows"], "kd_weight": cfg["v2_kd_weight"],
+            "reconstruction": cfg["v2_reconstruction"], "rec_iters": cfg["v2_rec_iters"], "rec_mu": cfg["v2_rec_mu"],
+            "rec_weighting": cfg["v2_rec_weighting"], "global_margin_qp": False}
 
 
 def validate_config(cfg):
@@ -136,7 +166,7 @@ PROTECTED = ("optimizer", "local_learning_rate", "batch_size", "local_epochs", "
 
 def check_inherited(cfg, dataset, protocol, seed, smoke=False):
     """The v2 overrides must not touch the verified optimization / protocol settings."""
-    ref = M.run_config("A01", f"{dataset}/{protocol}", seed)[1]
+    ref = a01_config(dataset, protocol, seed)
     if smoke:
         ref.update(L.SMOKE)
     bad = {k: (ref.get(k), cfg.get(k)) for k in PROTECTED if ref.get(k) != cfg.get(k)}
@@ -183,12 +213,12 @@ def selection(a, ap):
 
 
 def print_list():
-    print("FedDMS v2 methods (configs/feddms_v2/methods.yaml; Stage 2 cells build on stage2_base = "
-          f"{STAGE2_BASE}):")
+    print("FedDMS v2 methods (configs/feddms_v2/methods.yaml; alias cells share their target's run):")
     for m, spec in METHODS.items():
         c = cell(m)
         sw = ", ".join(f"{k.replace('v2_', '')}={v}" for k, v in c.items())
-        print(f"  {m:8s} {spec['group']:24s} {spec['desc']}   [{sw}]")
+        alias = f" (= {spec['alias_of']})" if spec.get("alias_of") else ""
+        print(f"  {m:22s} {spec['group']:28s} {spec['desc']}{alias}   [{sw}]")
     print("suites:")
     for s, ms in SUITES.items():
         print(f"  {s:38s} {' '.join(ms)}")
@@ -203,7 +233,7 @@ def main(argv=None):
     ap.add_argument("--v2", action="store_true", help="route to this launcher (implied by v2 options/methods)")
     ap.add_argument("--list", action="store_true", help="v2 methods and suites")
     ap.add_argument("--status", action="store_true", help="status of v2 runs (with a selection: of those)")
-    ap.add_argument("--method", help="comma-separated v2 methods (E00, V2-A21, ...)")
+    ap.add_argument("--method", help="comma-separated v2 methods (G00, V2-A21, FedDMS-v2-Core, ...)")
     ap.add_argument("--suite", help="comma-separated suites")
     ap.add_argument("--dataset", help="default cifar10")
     ap.add_argument("--protocol", help="iid | dir05 | dir01 (default iid)")

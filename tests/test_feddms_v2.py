@@ -993,6 +993,76 @@ def test_73_assignment_diagnostics_do_not_touch_optimizer(local_loader):
                if torch.is_tensor(st["state"][k][n]))
 
 
+# ------------------------------------------------------------- launcher 74-77 (resolve + dry-run only)
+def _launcher(monkeypatch, status="PENDING"):
+    import feddms_launch as L
+    import feddms_v2_launch as V
+    calls = []
+    monkeypatch.setattr(L, "launch", lambda *a, **k: calls.append(a) or 0)
+    real = subprocess.Popen
+
+    def guarded(cmd, *a, **k):  # git queries are fine; a training process is not
+        if "main.py" in " ".join(map(str, cmd if isinstance(cmd, (list, tuple)) else [cmd])):
+            pytest.fail("a training process was started")
+        return real(cmd, *a, **k)
+
+    monkeypatch.setattr(subprocess, "Popen", guarded)
+    monkeypatch.setattr(L, "gpu_free_mib", lambda gpu: 0)
+    monkeypatch.setattr(L, "key_status", lambda *a: (status, {}))
+    monkeypatch.setattr(L, "check_data", lambda d: None)
+    return V, calls
+
+
+def test_74_existing_baseline_configurations_unchanged(monkeypatch):
+    out = subprocess.run(["git", "diff", "--quiet", "a9eda65", "--", "configs/experiments", "configs/datasets",
+                          "configs/protocols", "configs/hardware"], cwd=REPO)
+    assert out.returncode == 0  # v2 never edits v1/baseline configs
+    V, _ = _launcher(monkeypatch)
+    for m in V.METHODS:
+        cfg = V.resolve("cifar10", "iid", V.run_key(m, 50, V.DEFAULT_CONC), 0, "exploratory", "t")
+        V.check_inherited(cfg, "cifar10", "iid", 0)  # optimizer, lr, epochs, rounds, BN policy ... inherited unchanged
+        V.validate_config(cfg)
+    a01 = V.a01_config("cifar10", "iid", 0)
+    cfg["local_learning_rate"] = a01["local_learning_rate"] * 2
+    with pytest.raises(SystemExit, match="verified settings"):
+        V.check_inherited(cfg, "cifar10", "iid", 0)
+
+
+def test_75_manifests_identify_every_mechanism(monkeypatch):
+    V, _ = _launcher(monkeypatch)
+    cfg = V.resolve("cifar10", "dir05", "V2-R21__M50", 1, "exploratory", "rid")
+    mech = cfg["mechanisms"]
+    for sw in SWITCHES:
+        if sw not in ("v2_consolidation", "v2_rec_freeze_missing"):
+            assert sw.replace("v2_", "") in mech, sw
+    assert mech["assignment"] == "conflict" and mech["reconstruction"] == "boundary" and mech["global_margin_qp"] is False
+    wid = cfg["wandb"]["id"]
+    for part in ("v2-r21", "cifar10", "dir05", "m50", "seed1", "v2s-1", V.L.git("rev-parse", "--short=8", "HEAD")):
+        assert part in wid, part
+    assert "key" not in str(cfg["wandb"]).lower() or "api" not in str(cfg["wandb"]).lower()  # no credential fields
+    assert V.run_key("V2-R20", 50, 0.5) == V.run_key("V2-A21", 50, 0.5) == "V2-A21__M50"  # aliases share one run
+    assert V.run_key("G00", 50, 0.5) == "G00"  # no real memory -> no budget in the key
+
+
+def test_76_dry_run_starts_nothing(monkeypatch, capsys):
+    V, calls = _launcher(monkeypatch)
+    assert V.main(["--suite", "feddms_v2_replay_gate,feddms_v2_memory_factorial", "--memory-budget", "50",
+                   "--dry-run"]) == 0
+    assert calls == [] and "nothing started" in capsys.readouterr().out
+    out = subprocess.run(["bash", "-n", os.path.join(REPO, "run.sh")])
+    assert out.returncode == 0
+
+
+def test_77_resume_does_not_overwrite_completed(monkeypatch, capsys):
+    V, calls = _launcher(monkeypatch, status="COMPLETED")
+    monkeypatch.setenv("CONDA_DEFAULT_ENV", "feddms")
+    assert V.main(["--method", "V2-A11", "--resume", "--yes"]) == 0
+    assert calls == [] and "skip" in capsys.readouterr().out
+    V, calls = _launcher(monkeypatch, status="FAILED")
+    V.main(["--method", "V2-A11", "--resume", "--yes"])
+    assert len(calls) == 1 and [r[2] for r in calls[0][0]] == ["V2-A11__M50"]  # only the failed key, as a new attempt
+
+
 def _args(**over):
     base = dict(v2_replay_source="real", v2_assignment="random", v2_aggregation="steward", v2_loss_mask="active",
                 v2_freeze_inactive_rows=False, v2_reconstruction="off", v2_rec_weighting="class",

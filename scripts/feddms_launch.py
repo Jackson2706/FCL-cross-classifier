@@ -408,7 +408,8 @@ def main(argv=None):
     return launch(todo, root, jobs, gpu, hw, phase, commit, dirty, a.smoke)
 
 
-def launch(todo, root, jobs, gpu, hw, phase, commit, dirty, smoke, make_cmd=None, poll=5.0):
+def launch(todo, root, jobs, gpu, hw, phase, commit, dirty, smoke, make_cmd=None, poll=5.0, resolver=None):
+    resolver = resolver or resolve  # FedDMS v2 passes its own config resolver (scripts/feddms_v2_launch.py)
     threads = str(max(1, (os.cpu_count() or 1) // jobs))
     base_env = dict(os.environ, CUDA_VISIBLE_DEVICES=gpu, CUBLAS_WORKSPACE_CONFIG=":4096:8",
                     PYTHONDONTWRITEBYTECODE="1", OMP_NUM_THREADS=threads, MKL_NUM_THREADS=threads,
@@ -483,7 +484,7 @@ def launch(todo, root, jobs, gpu, hw, phase, commit, dirty, smoke, make_cmd=None
             continue
         adir = os.path.join(kdir, run_id)
         os.makedirs(adir)
-        cfg = resolve(d, p, m, s, phase, run_id, smoke)
+        cfg = resolver(d, p, m, s, phase, run_id, smoke)
         cfg["out_folder"] = os.path.relpath(adir, REPO)
         if "target_syn_dir" in cfg:  # TARGET's synthetic images live with the attempt
             cfg["target_syn_dir"] = os.path.relpath(os.path.join(adir, "target_syn"), REPO)
@@ -496,7 +497,7 @@ def launch(todo, root, jobs, gpu, hw, phase, commit, dirty, smoke, make_cmd=None
         cfg_path = os.path.join(adir, "resolved_config.yaml")
         with open(cfg_path, "w") as handle:
             yaml.safe_dump(cfg, handle, sort_keys=False)
-        name = run_name(d, p, m, s)
+        name = cfg["note"]
         cmd = make_cmd(cfg_path) if make_cmd else [sys.executable, "-B", "system/main.py", "--cfp", cfg_path]
         st = {"name": name, "run_id": run_id, "key": [d, p, m, s], "status": "RUNNING", "pid": os.getpid(),
               "started": time.strftime("%Y-%m-%dT%H:%M:%S"), "command": " ".join(cmd), "_t0": time.time()}

@@ -606,6 +606,12 @@ def test_42_global_evaluation_uses_actual_global_model():
     r2 = D.eval_metrics(m, data, [0, 1, 2, 3], [0, 1], "cpu")
     assert r2["task_acc_seen"][1] == 0.0 and r2 != r1
     assert all(a <= b for a, b in zip(r1["task_acc_all"], r1["task_acc_seen"]))  # I3: seen >= all outputs
+    # [E.2]-[E.4] zero-based task metrics: AA_t = mean of row t; F_t over s in [j, t-1], unclipped; H
+    A_ = [[0.9], [0.6, 0.8], [0.7, 0.5, 0.9]]
+    assert D.average_accuracy(A_[2]) == pytest.approx(0.7) and D.forgetting(A_[:1]) is None
+    assert D.forgetting(A_) == pytest.approx(((0.9 - 0.7) + (0.8 - 0.5)) / 2)
+    assert D.forgetting([[0.2], [0.5, 0.9]]) == pytest.approx(-0.3)  # negative kept (backward transfer)
+    assert D.harmonic(0.5, 1.0) == pytest.approx(2 / 3) and D.harmonic(0.0, 0.0) == 0.0
 
 
 # ================================================================ reconstruction 43-56

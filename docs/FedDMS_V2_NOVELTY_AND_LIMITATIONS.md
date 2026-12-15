@@ -1,48 +1,73 @@
-# FedDMS v2: novelty and limitations
+# FedDMS v2 strict: novelty and limitations
 
-## What is (tentatively) new
+## Candidate contribution (conditional)
 
-The candidate contribution is **distributed historical memory specialization**: irreversible, class-level stewardship assignment across clients under per-client budgets, chosen by a lexicographic coverage-then-conflict criterion, combined with stewardship-aware aggregation of classifier rows.
+1. **Distributed historical memory specialization.** Irreversible, class-level stewardship of real exemplars across
+   clients under per-client budgets. Assignment is lexicographic: exact coverage first, then exact redundancy
+   deficit, then a utility/conflict objective [M1.6]–[M1.8].
+2. **Steward-gated aggregation of classifier rows.** Historical rows are averaged over accepted stewards only,
+   weighted by retained counts [A.2].
+3. **Joint global classifier reconstruction.** After aggregation, the clients' private memory and current data
+   define one class-balanced, seen-softmax CE objective over the shared head, with a frozen common encoder. Its exact
+   gradient is the sum of client terms (test 46/47), and it is minimized by full-gradient descent with a certified
+   monotone step [R.3]–[R.6].
 
-Novelty is **conditional** on a literature check that has not been done in this implementation step. It must be checked at least against:
-- Coordinated Replay Sample Selection;
-- FedCBDR's global coordination of exemplar sampling;
+Novelty is **conditional** on a literature check that this implementation step has not done. Check at least:
+- Coordinated Replay Sample Selection (coordinated exemplar choice);
+- FedCBDR (global coordination of exemplar sampling);
 - Re-Fed;
-- FeDMRA's server-side budget allocation;
-- class-wise aggregation methods (FedSSA and similar).
+- FeDMRA (server-side budget allocation across clients);
+- class-wise aggregation methods (FedSSA and similar);
+- FedRS (restricted softmax for missing classes);
+- federated classifier re-training or calibration after aggregation (for example, methods that retrain the head
+  from client feature statistics).
 
-FeDMRA already allocates exemplar budgets across clients from the server. FedCBDR already coordinates selection globally. The difference to argue is *complementary class responsibility* with irreversibility and redundancy, not budget allocation as such.
+FeDMRA already allocates budgets and FedCBDR already coordinates selection. The difference to argue is complementary
+class *responsibility* (coverage, redundancy, irreversibility) coupled to the aggregation rule, not budget allocation
+as such. The reconstruction is a plain distributed gradient method; its novelty, if any, is only in what it is coupled to.
 
-## Not novel, and not claimed
+## Not claimed as novel
 
-None of these is claimed as individually novel:
-- exemplar replay;
-- knowledge distillation (replay-scoped KD);
-- absent-class logit masking (cf. FedRS);
-- class-wise or selective aggregation;
-- minimum-norm quadratic-programming projections (cf. GEM-style projections);
-- the KL flip barrier. Its derivation is elementary (formulation §5.1).
+Exemplar replay; replay-only KD; active-set masked CE (cf. FedRS); class-wise or selective aggregation; minimum-norm QP
+projections (cf. GEM); the KL flip barrier (elementary derivation, formulation [Q.10]).
 
 ## Claims explicitly not made
 
-- Global retention does **not** follow from local projection. Test 22 gives counterexamples under both FedAvg and steward-gated aggregation.
-- A negative gradient cosine does not imply globally optimal separation.
-- Memory concentration does not necessarily improve retention. At matched budgets the federation-wide exemplar count per class is identical under U and R/O, and concentration may hurt.
-- LEX-DPCR is not globally optimal for retention. It is exact (MILP, gap 0) only for its surrogate: lexicographic coverage/redundancy/balance, then unary plus pairwise restricted-QP costs.
-- Private exemplar storage gives no formal privacy guarantee. Models, O-policy cost summaries (scalars derived from private exemplars) and diagnostic counts are shared, and no DP or secure-aggregation mechanism is used.
-- FedDMS v2 is not the first class-wise aggregation method.
-- FedDMS v2 is not exemplar-free. It stores raw training images on clients.
+- Coverage-then-utility assignment is **not** optimal for retention. It is exact (enumeration or MILP) only for its own
+  surrogate; the heuristic solver reaches a neighbourhood optimum of Phase II with Phase I pinned (test 11).
+- A negative gradient cosine does not imply harmful interference after training, and a positive one does not imply
+  safety.
+- Concentration does not necessarily help. Under the fill rule, total exemplars per class across the federation can
+  match uniform, and concentration may hurt.
+- Reconstruction minimizes a CE surrogate on stored and current rows at a frozen encoder. It does not guarantee
+  higher test accuracy, and with μ = 0.01 and J_rec ≤ 20 it may barely move the head (formulation I6). This is
+  logged, not hidden.
+- Averaging independent per-client projections does not preserve the union of constraints (test 68), and a mean-KL
+  budget is not a per-example guarantee (test 70). Neither the global margin-QP nor the KL barrier is used in training.
+- **No formal privacy.** Raw images stay on clients, but models and the summaries the server needs are shared:
+  per-class counts, competence/alignment scalars, interference matrices, and reconstruction gradients/statistics of
+  the head. Gradients of the head are computed from private features. No DP or secure aggregation is used.
+- FedDMS v2 is not exemplar-free and is not a memory-matched comparison with generator or feature-memory methods on
+  exemplar counts alone (spec §19).
 
 ## Limitations of the implementation
 
-1. **The pairwise surrogate in Phase II** is exact only for |S_k| ≤ 2; beyond that its fidelity to the coupled cost is unknown. The costs come from 10 candidate exemplars per class at the boundary model, and features change after the boundary.
-2. **The projection** is linear-margin only. Exact-KL exists as a reference solver (cvxpy); linearised KL is not implemented. γ = 1.0 is fixed a priori. The certificate holds only at receipt, for the retained exemplars and the current features.
-3. **Gradient diagnostics** are computed on the first replay batch of round 0 of each task only (to bound cost). They are a sample, not an average.
-4. **Local evaluation** uses up to 200 test images per class, not the full test set (cost bound). Global evaluation uses the full test set.
-5. **Herding is not implemented.** Seeded random selection is used for every policy.
-6. **No mid-run checkpoint resume.** A failed run restarts from the start. Memory state serialization exists and is tested, but it is not wired into a run-level resume.
-7. **The synthetic controls (E00/E10) turn off A01's server-side classifier consolidation**, so E00 is not bit-identical to the existing A01 run. That is deliberate (matched cells) and documented.
-8. **E11 and V2-A00 are expected to be numerically identical.** Masking is a no-op under U.
-9. **WA leaves biases unchanged.** The original WA head has no bias. The cosine head is implemented as a switch but used by no prepared cell, and the projection rejects it.
-10. **The O policy's client cost summaries add CPU work at each boundary** (about 3.7 s per client in a CPU benchmark with 512-d artificial features and 55 problems, so roughly 75 s per boundary for 20 clients). They also add an uplink of |C|(|C|+1)/2 floats per client.
-11. **Only the CIFAR-10 IID protocol has been statically validated end-to-end** (dry run). The CIFAR-10 Dir0.5/0.1 configs resolve and validate as well; CIFAR-100 / ImageNet-100 have not been exercised.
+1. **Solvers.** `exact` enumerates assignments; use it only on small instances (tests, sanity checks). The production
+   default is the seeded local search (add / drop / swap / two-client exchange), which can miss the Phase II optimum.
+2. **Geometry at the boundary only.** Competence, interference and alignment are computed once per boundary from the
+   candidates under the boundary model. Features change afterwards.
+3. **Pairwise surrogate.** The interference penalty is pairwise; the coupled dual-QP cost (FedDMS-v2-QP) is optional,
+   uses ρ_r = 0.1 a priori, and costs more CPU at each boundary.
+4. **Reconstruction scope.** Only the linear head moves; the encoder and BN are frozen. Seen classes without
+   reconstruction data are frozen by default (ablation: competitor-only update). Reconstruction uses the test
+   transform on training rows, never calibration or test rows.
+5. **Selection.** Seeded random prefixes, identical across cells; herding is not implemented.
+6. **Gate matching.** The replay gate does not share a task-0 checkpoint across runs; task-0 equality relies on
+   seeding and RNG isolation and must be checked from the matrices.
+7. **No mid-run resume.** A failed run restarts. Memory serialization exists and is tested (test 56), but no run-level
+   resume uses it. `--resume` relaunches failed keys from the start and never overwrites completed attempts.
+8. **v1 launcher.** Commit `a9eda65` removed `configs/feddms_v1/`, so the v1 launcher's resolve path (and five tests
+   in `tests/test_feddms_launcher.py`) fail with FileNotFoundError. v2 does not depend on it: v2 reads the
+   materialized A01 configs. Not repaired here, to avoid changing v1.
+9. **Validation coverage.** Every suite dry-runs on CIFAR-10 IID seed 0. Dir 0.5 / 0.1 configs resolve through the same
+   path; CIFAR-100 and ImageNet-100 have not been exercised. No training run has been made with this code.

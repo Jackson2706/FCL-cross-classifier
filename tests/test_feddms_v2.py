@@ -778,3 +778,244 @@ def test_56_resume_preserves_reconstruction_state():
     a, _ = RC.reconstruct(W0, [t1], [0, 1, 2, 3], iters=3)
     b, _ = RC.reconstruct(W0, [t2], [0, 1, 2, 3], iters=3)
     assert torch.equal(a, b)
+
+
+# =========================================================== optional QP and KL 57-70
+def _loss_qp_numeric(G_, r):
+    """Primal reference for the loss-QP via the margin solver: G^T d <= -r  <=>  (-G^T) d >= r."""
+    return P.margin_qp(-G_.T, r)
+
+
+def test_57_primal_dual_sign_conventions():
+    rng = np.random.default_rng(0)
+    G_ = rng.normal(size=(6, 3))
+    r = np.abs(rng.normal(size=3))
+    out = P.loss_qp(G_.T @ G_, r)
+    d = -G_ @ out["mu"]  # loss-QP: delta* = -G mu*
+    assert out["status"] == P.FEASIBLE and (G_.T @ d <= -r + 1e-9).all()
+    assert out["cost"] == pytest.approx(0.5 * d @ d, rel=1e-9)
+    ref = _loss_qp_numeric(G_, r)
+    assert out["cost"] == pytest.approx(ref["cost"], rel=1e-7)
+    A_, b_ = rng.normal(size=(4, 5)), rng.normal(size=4) + 1
+    m = P.margin_qp(A_, b_)
+    assert m["status"] == P.FEASIBLE and np.allclose(m["delta"], A_.T @ m["lam"], atol=1e-8)  # Delta* = A^T lam*
+    assert (A_ @ m["delta"] >= b_ - 1e-8).all()
+
+
+def _two(u1, u2, rho):
+    g1 = np.array([1.0, 0.0])
+    g2 = np.array([rho, math.sqrt(max(0.0, 1 - rho ** 2))])
+    return P.loss_qp(np.array([[1.0, rho], [rho, 1.0]]), np.array([u1, u2])), (g1, g2)
+
+
+def test_58_two_objective_cost_matches_numerical_reference():
+    rng = np.random.default_rng(1)
+    for _ in range(200):
+        u1, u2, rho = rng.uniform(0.05, 2), rng.uniform(0.05, 2), rng.uniform(-0.99, 0.99)
+        out, (g1, g2) = _two(u1, u2, rho)
+        assert out["cost"] == pytest.approx(P.two_objective_closed(u1, u2, rho), rel=1e-8)
+        ref = _loss_qp_numeric(np.stack([g1, g2], 1), np.array([u1, u2]))
+        assert out["cost"] == pytest.approx(ref["cost"], rel=1e-6)
+        if rho < 0:  # negative cosine, positive deficits: joint correction costs more than split correction
+            assert out["cost"] > 0.5 * (u1 ** 2 + u2 ** 2) - 1e-12
+    with pytest.raises(ValueError):
+        P.two_objective_closed(-1.0, 0.5, 0.3)  # I2: outside the closed form's domain
+
+
+def test_59_single_active_constraint_regimes():
+    out, _ = _two(2.0, 0.5, 0.6)  # rho u1 = 1.2 >= u2: only constraint 1 active
+    assert out["cost"] == pytest.approx(0.5 * 4.0) and out["mu"][1] == 0
+    out, _ = _two(-1.0, -0.5, 0.3)  # negative residuals: delta = 0 is feasible (I2 counterexample)
+    assert out["cost"] == 0.0
+
+
+def test_60_singular_gradient_configurations():
+    out, _ = _two(1.0, 2.0, 1.0)  # parallel: cost 1/2 max(0, u1, u2)^2
+    assert out["status"] == P.FEASIBLE and out["cost"] == pytest.approx(2.0)
+    out, _ = _two(1.0, 2.0, -1.0)  # antiparallel, positive residuals: infeasible
+    assert out["status"] == P.INFEASIBLE
+    out, _ = _two(-3.0, 1.0, -1.0)  # antiparallel: v in [u2, -u1] = [1, 3] -> cost 1/2
+    assert out["cost"] == pytest.approx(0.5)
+    assert P.loss_qp(np.zeros((1, 1)), np.array([1.0]))["status"] == P.INFEASIBLE  # zero gradient, r > 0
+    assert P.loss_qp(np.zeros((1, 1)), np.array([-1.0]))["cost"] == 0.0
+
+
+def test_61_restricted_gram_matches_direct():
+    g = [torch.randn(4, 3, dtype=torch.float64) for _ in range(3)]
+    mask = torch.zeros(4, 3, dtype=torch.bool)
+    mask[[0, 2]] = True  # only rows 0 and 2 may move
+    Hr = P.restricted_gram(g, mask)
+    Gm = torch.stack([(gi * mask).flatten() for gi in g], 1)
+    assert close(Hr, Gm.T @ Gm)
+    Gf = torch.stack([gi.flatten() for gi in g], 1)
+    assert not close(Hr, Gf.T @ Gf, 1e-3)  # not a principal submatrix of the unrestricted Gram
+
+
+def test_62_margin_constraints_match_logits():
+    rng = np.random.default_rng(2)
+    W, H = rng.normal(size=(4, 3)), np.c_[rng.normal(size=(5, 2)), np.ones(5)]
+    y, gamma = np.array([0, 1, 2, 0, 3]), [0.5] * 5
+    A_, b_, pairs, _ = P.constraints(W, H, y, gamma, [0, 1, 2, 3])
+    Delta = rng.normal(size=(4, 3))
+    lhs = A_ @ Delta.flatten()
+    Z = H @ (W + Delta).T
+    for r_, (i, j) in enumerate(pairs):
+        assert lhs[r_] - b_[r_] == pytest.approx(Z[i, y[i]] - Z[i, j] - 0.5, abs=1e-10)
+    assert P.margin_gamma(2.0, 1.0, 0.3) == pytest.approx(0.6) and P.margin_gamma(5.0, 1.0, 0.3) == 1.0
+    assert P.margin_gamma(-0.1, 1.0, 0.3) is None and P.margin_gamma(0.0, 1.0, 0.3) is None
+
+
+def test_63_primal_recovery_from_dual():
+    rng = np.random.default_rng(3)
+    A_, b_ = rng.normal(size=(6, 8)), rng.normal(size=6) + 0.5
+    m = P.margin_qp(A_, b_)
+    assert np.allclose(m["delta"], A_.T @ m["lam"], atol=1e-8) and m["kkt"]["gap"] < 1e-8
+
+
+def test_64_kkt_residuals_verified():
+    rng = np.random.default_rng(4)
+    A_, b_ = rng.normal(size=(5, 7)), rng.normal(size=5) + 0.5
+    k = P.margin_qp(A_, b_)["kkt"]
+    assert k["primal_violation"] < 1e-8 and k["dual_negative"] == 0 and k["stationarity"] < 1e-8
+    assert k["complementarity"] < 1e-8
+    bad = P.kkt(A_, b_, np.zeros(7), np.ones(5))
+    assert bad["primal_violation"] > 0 and bad["stationarity"] > 0
+
+
+def test_65_infeasible_and_unknown_distinguished():
+    A_ = np.array([[1.0], [-1.0]])
+    assert P.margin_qp(A_, np.array([1.0, 1.0]))["status"] == P.INFEASIBLE  # x >= 1 and x <= -1
+    assert P.margin_qp(np.zeros((1, 2)), np.array([1.0]))["status"] == P.INFEASIBLE
+    out = P.distributed_dual([(np.eye(3), np.ones(3) * 5)], iters=1, eta=0.1)
+    assert out["status"] == P.UNKNOWN  # not converged is not "infeasible"
+
+
+def test_66_bounded_phase1_lower_bound():
+    import cvxpy as cp
+    rng = np.random.default_rng(5)
+    A_, b_, R = rng.normal(size=(4, 3)), rng.normal(size=4) + 2.0, 0.5
+    D_, s = cp.Variable(3), cp.Variable()
+    cp.Problem(cp.Minimize(s), [A_ @ D_ + s >= b_, cp.norm(D_) <= R, s >= 0]).solve()
+    for _ in range(50):
+        y = rng.dirichlet(np.ones(4)) * rng.uniform(0, 1)
+        assert P.phase1_bound(A_, b_, R, y) <= s.value + 1e-6  # weak duality
+    out = P.bounded_phase1(A_, b_, R)
+    assert out["status"] == P.INFEASIBLE_WITHIN_BOUND and out["bound"] == pytest.approx(s.value, abs=1e-4)
+    with pytest.raises(ValueError):
+        P.phase1_bound(A_, b_, R, np.ones(4))
+    assert P.bounded_phase1(np.eye(2), np.array([0.1, 0.1]), 10.0)["status"] == P.UNKNOWN  # feasible within R
+
+
+def test_67_slack_solutions_not_exact_preservation():
+    A_ = np.array([[1.0], [-1.0]])
+    out = P.slack_qp(A_, np.array([1.0, 1.0]), 1.0)
+    assert out["status"] == "SLACK_VIOLATION" and not out["exact_preservation"] and (out["xi"] >= -1e-9).all()
+    ok = P.slack_qp(np.eye(2), np.array([0.5, 0.5]), 100.0)
+    assert ok["exact_preservation"]
+    with pytest.raises(ValueError):
+        P.slack_qp(A_, np.ones(2), 0.0)
+
+
+def test_68_independent_projection_averaging_counterexample():
+    # Client 1: x0 >= 1 ; client 2: x1 >= 1 and x0 <= 0.2 (projected separately from Delta0 = 0, then averaged)
+    A1, b1 = np.array([[1.0, 0.0]]), np.array([1.0])
+    A2, b2 = np.array([[0.0, 1.0], [-1.0, 0.0]]), np.array([1.0, -0.2])
+    d1, d2 = P.margin_qp(A1, b1)["delta"], P.margin_qp(A2, b2)["delta"]
+    avg = 0.5 * (d1 + d2)
+    A_, b_ = np.vstack([A1, A2]), np.r_[b1, b2]
+    assert (A_ @ avg < b_ - 1e-9).any()  # the average violates the union of constraints
+    joint = P.margin_qp(A_, b_)
+    assert joint["status"] == P.INFEASIBLE  # here the union itself is infeasible: averaging hides it
+    d = P.distributed_dual([(A1, b1), (np.array([[0.0, 1.0]]), np.array([1.0]))], iters=4000)
+    assert d["status"] == P.FEASIBLE and np.allclose(d["delta"], [1.0, 1.0], atol=1e-6)  # joint dual: both satisfied
+
+
+def test_69_kl_barrier_matches_numerical_reference():
+    from scipy.optimize import minimize_scalar
+    rng = np.random.default_rng(6)
+    for _ in range(30):
+        p = rng.dirichlet(np.ones(4))
+        c = int(p.argmax())
+        a = p[c]
+        j = int(np.argsort(p)[-2])
+        b = p[j]
+
+        def kl_tie(t):  # q: c and j tied at t, the rest proportional to p (optimal, data-processing)
+            rest = 1 - a - b
+            q = p * (1 - 2 * t) / rest if rest > 0 else p * 0
+            q[c] = q[j] = t
+            return float(np.sum(p * np.log(p / q)))
+
+        ref = minimize_scalar(kl_tie, bounds=(1e-9, 0.5 - 1e-9), method="bounded", options={"xatol": 1e-12}).fun
+        assert float(P.kl_barrier(a, b)) == pytest.approx(ref, rel=1e-6)
+    assert float(P.kl_barrier(1.0, 0.0)) == pytest.approx(math.log(2))  # 0 log 0 = 0
+    assert math.isnan(float(P.kl_barrier(0.3, 0.3)))
+
+
+def test_70_mean_kl_is_not_a_per_example_guarantee():
+    p_ref = torch.tensor([[0.9, 0.1], [0.55, 0.45]], dtype=torch.float64)
+    p_new = torch.tensor([[0.9, 0.1], [0.45, 0.55]], dtype=torch.float64)  # example 2 flips
+    kappa = P.kl_barrier(p_ref[:, 0], p_ref[:, 1])
+    kl = (p_ref * (p_ref / p_new).log()).sum(1)
+    assert kl.mean() <= 0.99 * kappa.mean()  # the mean budget holds ...
+    cert = P.kl_certificates(p_ref, p_new, torch.tensor([0, 0]))
+    assert cert.tolist() == [True, False]  # ... but only example 1 is certified, and example 2 did flip
+    assert p_new[1].argmax() != 0
+
+
+# ============================================================== reproducibility 71-78
+def test_71_seeded_assignment_deterministic():
+    rng = np.random.default_rng(7)
+    avail, U, I, M = rand_instance(rng, K=6, Cn=5, M=10, nmax=6)
+    pen = A.pairwise_penalty(I, 0.5)
+    runs = [A.solve("conflict", avail, range(5), M, U=U, penalty=pen, seed=3) for _ in range(2)]
+    assert runs[0]["assign"] == runs[1]["assign"] and runs[0]["alloc"] == runs[1]["alloc"]
+
+
+def test_72_evaluation_preserves_training_rng():
+    m = tiny_model(0)
+    random.seed(2), np.random.seed(2), torch.manual_seed(2)
+    ref = (random.random(), float(np.random.rand()), float(torch.rand(1)))
+    random.seed(2), np.random.seed(2), torch.manual_seed(2)
+    D.eval_metrics(m, [torch_rows((0, 1), 8)], [0, 1], [], "cpu")
+    assert (random.random(), float(np.random.rand()), float(torch.rand(1))) == ref
+
+
+def test_73_assignment_diagnostics_do_not_touch_optimizer(local_loader):
+    c = make_client(task=1)
+    c.train(task=1)  # creates Adam state
+    st = copy.deepcopy(c.optimizer.state_dict())
+    c.memory.offer(1, *torch_rows((2, 3)), np.arange(32))
+    c.geometry_summary(c.model, [0, 1, 2, 3], with_grads=True)
+    c.reconstruction_term(c.model)
+    new = c.optimizer.state_dict()
+    assert all(torch.equal(st["state"][k][n], new["state"][k][n]) for k in st["state"] for n in st["state"][k]
+               if torch.is_tensor(st["state"][k][n]))
+
+
+def _args(**over):
+    base = dict(v2_replay_source="real", v2_assignment="random", v2_aggregation="steward", v2_loss_mask="active",
+                v2_freeze_inactive_rows=False, v2_reconstruction="off", v2_rec_weighting="class",
+                v2_rec_freeze_missing=True, v2_interference="pairwise", v2_solver="heuristic", v2_consolidation=False,
+                v2_memory_budget=50, v2_kd_weight=0.0, v2_kd_temperature=2.0, v2_concentration=0.5, v2_redundancy=2,
+                v2_m_min=1, v2_lambda_I=1.0, v2_alpha=1.0, v2_beta=1.0, v2_rho_r=0.1, v2_rec_iters=10, v2_rec_mu=0.01,
+                v2_rec_lr_scale=1.0, v2_rec_every=1, generator_replay=False, global_eval=True)
+    base.update(over)
+    return types.SimpleNamespace(**base)
+
+
+def test_78_config_validation_rejects_unsupported():
+    check_v2(_args())
+    assert set(_args().__dict__) >= set(SWITCHES) | set(NUMERIC)
+    for bad in (dict(v2_assignment="O"), dict(v2_replay_source="synthetic"),  # generator flag mismatch
+                dict(v2_replay_source="synthetic", generator_replay=True),  # active mask needs real memory
+                dict(v2_replay_source="none", v2_loss_mask="seen", v2_aggregation="ordinary", v2_assignment="uniform",
+                     v2_kd_weight=1.0),
+                dict(v2_reconstruction="boundary", v2_rec_mu=0.0), dict(v2_reconstruction="boundary", v2_rec_lr_scale=2.0),
+                dict(v2_reconstruction="every_J", v2_rec_every=0), dict(v2_kd_temperature=0.0),
+                dict(v2_interference="dualqp", v2_assignment="random"), dict(v2_interference="dualqp",
+                                                                              v2_assignment="conflict", v2_solver="exact"),
+                dict(replay_real_synth_ratio="2:1"), dict(v2_memory_budget=0), dict(v2_concentration=0.0),
+                dict(v2_kd_weight=float("nan"))):
+        with pytest.raises(ValueError):
+            check_v2(_args(**bad))

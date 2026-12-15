@@ -1,85 +1,92 @@
-# FedDMS v2: implementation report
+# FedDMS v2 strict: implementation report
 
-**Branch.** `feddms/v2`, in worktree `.claude/worktrees/v2`. It was created from `feddms/diagnostics` at `ed4db72`. Commits are local only; nothing was pushed.
+**Branch.** `feddms/v2-strict`, worktree `.claude/worktrees/v2s`, created from `feddms/main` at `a9eda65`.
+Local commits only; nothing pushed.
 
-No training, GPU smoke run, diagnostic inference, fitting or projection experiment was launched. Only CPU tests on artificial tensors and launcher dry runs were run.
+**Nothing was trained.** No training, GPU smoke run, diagnostic inference, fitting or projection experiment on real
+checkpoints was launched. What was run: CPU unit tests on artificial tensors, small synthetic numerical checks,
+import checks, `bash -n`, and launcher dry runs (resolve + validate only). The three CIFAR-10 seed-0 protocols were
+regenerated with the repository's script and match the pinned sha256 hashes.
 
-## New and modified files
+## Files
 
-New:
-- `system/flcore/feddms_v2/{__init__,memory,assignment,projection,losses,aggregation,diagnostics}.py`
-- `system/flcore/clients/client_feddms_v2.py`
-- `system/flcore/servers/server_feddms_v2.py`
-- `scripts/feddms_v2_launch.py`
-- `configs/feddms_v2/{base,methods}.yaml`
-- `configs/experiments_v2/cifar10/iid/*.yaml` (16 materialized reference configs, seed 0, M = 50)
-- `tests/test_feddms_v2.py`
-- `docs/FedDMS_V2_*.md` (8 documents)
+New (v2 is a separate, identifiable method `FedDMSv2`; no v1 file is overwritten):
 
-Modified, all additive (v1 behaviour unchanged, see "v1 compatibility"):
-- `system/main.py`: registers `FedDMSv2`; its switches and numeric keys must be explicit in the config.
-- `scripts/feddms_launch.py`: `launch(..., resolver=None)` uses `resolve` by default, and the attempt name now comes from `cfg["note"]`, which equals `run_name(...)` for every v1 config. One help line points to v2.
-- `run.sh`: v2 routing (see the manual run guide).
-- `.gitignore`: `outputs/feddms_v2_runs/`, `outputs/feddms_v2_smoke/`.
+| Path | Content | IDs |
+|---|---|---|
+| `system/flcore/feddms_v2/memory.py` | private exemplar memory, provenance manifest, irreversible prefixes, per-batch draws | M1.1–M1.3, L.4 |
+| `system/flcore/feddms_v2/assignment.py` | fill rule, exact Phase I (MILP), Phase II objective, policies, local search, enumeration, verifier | M1.4–M1.8 |
+| `system/flcore/feddms_v2/geometry.py` | seen-softmax CE gradients, cosines, Gram, competence, leave-one-out alignment | G.1–G.7 |
+| `system/flcore/feddms_v2/losses.py` | masked CE, separate means, replay-only KD, strict row freezing | L.1–L.6 |
+| `system/flcore/feddms_v2/aggregation.py` | steward / ordinary / FedAvg historical rows; new and unseen rows | A.2–A.5 |
+| `system/flcore/feddms_v2/reconstruction.py` | joint head reconstruction: private client terms, setup, objective, certified GD, centralized reference | R.1–R.8 |
+| `system/flcore/feddms_v2/projection.py` | optional loss-QP, margin-QP, bounded Phase I, slack QP, distributed dual, KL barrier (offline tools) | Q.1–Q.10 |
+| `system/flcore/feddms_v2/diagnostics.py` | all-output and seen-restricted evaluation, AA, unclipped forgetting, H | E.1–E.5 |
+| `system/flcore/clients/client_feddms_v2.py` | client: data guard, replay, training, summaries, reconstruction handle | — |
+| `system/flcore/servers/server_feddms_v2.py` | server: `check_v2`, accepted cohort, Stage I + reconstruction, memory boundary, logs | — |
+| `scripts/feddms_v2_launch.py` | v2 launcher (inherits materialized A01 configs; manifests; checks) | — |
+| `configs/feddms_v2/{base,methods}.yaml` | defaults (`config_version: v2s-1`) and 31 cells, 6 suites | — |
+| `tests/test_feddms_v2.py` | 78 numbered tests of spec §21 + 2 regression tests | — |
+| `docs/FedDMS_V2_*.md` | the 12 required documents | — |
 
-## Variants
+Modified (additive; v1 behaviour unchanged):
+- `system/main.py`: registers `FedDMSv2` and requires its switches and numeric keys to be explicit.
+- `scripts/feddms_launch.py`: `launch(..., resolver=None)` defaults to the v1 `resolve`. The attempt name is read from
+  `cfg["note"]`, which every v1 config sets to `run_name(...)`.
+- `run.sh`: routes v2 arguments to `scripts/feddms_v2_launch.py`; no v1 method name matches the patterns.
+- `.gitignore`: `outputs/feddms_v1_protocols/`, `outputs/feddms_v2_runs/`, `outputs/feddms_v2_smoke/`.
 
-| Stage | Cells |
+No dependency on removed FedRUA code; no new package dependency (numpy, scipy, cvxpy and torch were already installed).
+
+## Development record
+
+| Commit | Step |
 |---|---|
-| Stage 0 | E00, E01, E10, E11 |
-| Stage 1 | V2-A00, V2-A01, V2-A10, V2-A11, V2-A20, V2-A21 |
-| Stage 2 | V2-B00 (= base run), V2-B01, V2-B02, V2-B03; ablations V2-M0, V2-M2, V2-K0 |
+| `106fde6` | Phase 0: audit, formulation, carried v2 code |
+| `c5bbd55`, `075235d` | Codex math review R1 and plan review R2, reconciled (20 findings, all accepted) |
+| `b2c4381` → `e52223c` | modules, client, server; tests 1–73, 78 |
+| `eabe315` | configs, launcher, routing; tests 74–77 |
+| `7a25c7b` | documents |
+| `ebafd94`, `8e94e9c` | Codex code review R3 (12 findings, all accepted and fixed, each with a regression test) |
 
-Budgets 20/50/100/200 and concentration fractions 0.25/0.5/0.75/1.0 are available through launcher flags. Switches are listed in `bash run.sh --list`.
+Bugs found by the tests (not by review):
+1. Stage I historical rows were written into the head that FedAvg then replaced, so steward aggregation had no effect.
+   Fixed by reading the head after `super().aggregate_parameters()` (test 39).
+2. Cosines were computed in float32. Now fp64 (test 14).
 
-## Implemented mathematics and solver exactness
+## Tests
 
-The full statement is in `FedDMS_V2_MATHEMATICAL_FORMULATION.md`.
+`CUDA_VISIBLE_DEVICES="" python -B -m pytest -q -p no:cacheprovider tests/test_feddms_v2.py` → **80 passed** (~45 s,
+CPU). Mapping to formula IDs: `FedDMS_V2_MATH_CODE_TRACEABILITY.md`.
 
-**Assignment (Phase I and Phase II):** exact MILP via HiGHS with `mip_rel_gap = 0`, plus the exact sign-based linearisation of the pairwise products.
-- On 55 random small instances it equals brute-force enumeration (tests and development check).
-- At CIFAR-10 scale (K = 20, |C_old| = 8, B = 4, pairwise costs) it solves in 0.8 s, gap 0, on CPU.
-- It is exact for the *surrogate* (pairwise-expanded restricted-QP costs), not for true retention.
-- The heuristic is labelled `HEURISTIC`.
+Other suites: `test_no_secrets.py` and `test_feddms_online_imports.py` pass. Five tests in `test_feddms_launcher.py`
+fail with `FileNotFoundError: configs/feddms_v1/a01_dir05_diag.yaml`; the cause is commit `a9eda65` (removal of
+`configs/feddms_v1/`), not this branch. `test_baseline_pinning.py` ran longer than 10 minutes and was stopped, so it
+is unverified here.
 
-**Restricted QP:** explicit restricted constraint matrix, LP feasibility, exact least-distance NNLS, and a fp64 KKT check.
-- It matches cvxpy to within about 1e-14 relative cost on random instances, and δ = Aᵀμ holds.
-- Statuses: FEASIBLE, INFEASIBLE_WITHIN_R, NUMERICALLY_INFEASIBLE, UNKNOWN. Failure is never treated as zero cost.
+## Dry runs (commit `ebafd94`)
 
-**KL barrier:** the exact formula, proved in §5.1.
-- An exact nonlinear KL reference solver exists (cvxpy, small instances).
-- Linearised KL: not implemented.
+All six suites resolve and validate on CIFAR-10 IID seed 0 at M = 50: replay gate 4, memory factorial 7,
+reconstruction factorial 7 (4 new), screen 15, projection ablation 2, ablations 8. The memory factorial validates on
+Dir 0.5 and Dir 0.1 as well. Each check runs `main.py`'s protocol and switch validation, `check_v2`, the
+inherited-settings check and the uniform-capacity check. Aliases deduplicate to their target's run key.
 
-## Unit tests
+## Design decisions to know before reading results
 
-`tests/test_feddms_v2.py` has 27 tests: spec items 1–26 (items 15 and 17 share one test) plus 2 CPU integration tests.
-- The first integration test covers the full client step with replay, KD, masking, freezing and projection, and the boundary memory update with O summaries, the exact solver and irreversible application.
-- The second covers server per-round logging, retention verification, local and calibration evaluation and the summary.
+1. **Empty and tiny shards (Dir 0.1).** A client with no current rows takes no step and its upload is excluded from
+   Stage I. Shards with 1–63 rows still train: the v2 loader does not drop the last batch, matching the GenReplay
+   loader. A combined (current + replay) batch of size 1 is skipped (BatchNorm).
+2. **Reconstruction cohort** = the accepted, updating clients of the round. A failed reconstruction keeps the Stage I
+   head and logs `failed`.
+3. **Replay gate.** All four cells use seen-class CE and true FedAvg. G00 and G10 turn off the generator's server
+   classifier consolidation so that the cells are matched; they are therefore not bit-identical to the A01 runs.
+4. **Global margin-QP and KL barrier** are offline tools, not used in training (`mechanisms.global_margin_qp: false`).
+5. **Communication numbers** are simulator payloads (fp64 as computed and exchanged in process), not an optimized
+   wire format.
+6. **Settings are untuned.** M = 50, f = 0.5, q = 2, λ_I = 1, μ = 0.01, J_rec = 10, ρ_r = 0.1 are provisional.
 
-Results (CPU, `CUDA_VISIBLE_DEVICES=""`, `python -B -m pytest -q -p no:cacheprovider <file>`):
+## Open items
 
-- `tests/test_feddms_v2.py`: 27 passed.
-- 18 existing files, all passed: can 5, common 19, datasets 4, diagnostics 3, forensics 17, launcher 8, methods 9, offline 2, online_imports 1, parity 2, projection 13, stats 4, stewardship 6, variants 11, lander 7, no_secrets 1, pro 6, reference_baselines 7.
-- `tests/test_legacy_protocol.py`: FedLwF passed. **The FedDGR case hangs** (more than 15 min). It hangs identically on the unmodified starting commit `ed4db72`, so it is pre-existing and not caused by v2. The remaining 3 cases of that file were not reached.
-- `tests/test_baseline_pinning.py`: did not finish in about 2 h. It drives the same legacy baselines through `main.run`, presumably stalling on the same FedDGR path. Not re-verified.
-
-## Configuration validation
-
-`bash run.sh ... --dry-run` resolves each config from the verified A01 CIFAR-10 config plus the v2 overrides. It then:
-1. runs main.py's protocol validation (pinned protocol hashes, shared order, full participation, `fedavg_buffers`, calibration holdout) and the v2 consistency check;
-2. refuses any change to the optimizer, lr, batch, epochs, rounds, model, replay ratio, loss reduction or BN policy.
-
-All 10 screening cells, the 6 Stage 2 cells, 16 sensitivity cells and 12 non-IID cells validate.
-
-## Deviations from the specification, and choices to review
-
-1. **KD class set defaults to all historical classes,** not the locally retained ones. With the retained set, KD vanishes when a client keeps one class (B = 1 at boundary 0 for f = 0.5). This was found by the integration test. `v2_kd_classes: retained` is available.
-2. **Masking is on in all Stage 1 cells** (the spec requires identical masking; we chose "on"). It is off in Stage 0, so E11 ≡ V2-A00 numerically, since masking is a no-op under U.
-3. **E00/E10 turn off A01's server classifier consolidation** so the four Stage 0 cells are matched, and the generator is RNG-isolated. E00 is therefore not identical to the completed A01 run.
-4. **The Phase-I balance tier** (a third lexicographic tier) was added to make R and O comparable at identical Phase-I values; documented.
-5. **The O policy uses unary plus pairwise restricted-QP costs** from 10 candidate exemplars per class: a surrogate.
-6. **Projection** uses a fixed margin γ = 1.0 at receipt, every round from task 1; it is off in Stage 1.
-7. **WA leaves biases unchanged.** The cosine head is implemented but unused.
-8. **Herding** is not implemented. **Run-level resume** is not implemented (`--resume` restarts).
-9. **`./run.sh --status`** keeps showing v1 runs, as before. v2 status is `./run.sh --v2 --status`.
-10. **Stage 2 `stage2_base`** is a placeholder (V2-A21) until the Stage 1 review, which must be done on calibration metrics. These are now logged at every boundary.
+- Literature check before any novelty claim (`FedDMS_V2_NOVELTY_AND_LIMITATIONS.md`).
+- External baselines are not yet configured for a matched-memory table (`FedDMS_V2_BASELINE_REGISTRY.md`).
+- The v1 launcher remains broken by the removal of `configs/feddms_v1/` (not repaired, to leave v1 untouched).

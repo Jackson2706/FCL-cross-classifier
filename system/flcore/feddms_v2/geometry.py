@@ -52,10 +52,11 @@ def class_gradients(Hb, y, Wb, seen):
 
 def cosine(a, b, tau=TAU_G):
     """[G.3] cosine of two tensors (flattened), or None if either norm < tau (undefined, never silently 0)."""
+    a, b = a.flatten().double(), b.flatten().double()
     na, nb = float(a.norm()), float(b.norm())
     if na < tau or nb < tau:
         return None
-    return float((a.flatten().double() @ b.flatten().double()) / (na * nb))
+    return float(a @ b / (na * nb))
 
 
 def interference(grads):

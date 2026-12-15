@@ -177,9 +177,9 @@ class FedDMSv2Server(GenReplayServer):
 
     def aggregate_parameters(self):
         task, r, gr = self._where
+        prev_W, prev_b = self.global_model.head.weight.detach().clone(), self.global_model.head.bias.detach().clone()
+        super().aggregate_parameters()  # FedAvg [A.1]; replaces self.global_model, so read the head only after it
         head = self.global_model.head
-        prev_W, prev_b = head.weight.detach().clone(), head.bias.detach().clone()
-        super().aggregate_parameters()  # FedAvg of every parameter and float buffer [A.1]
         seen, old, new = self._class_sets(task)
         uploads = [{"id": cid, "W": m.head.weight.detach(), "b": m.head.bias.detach(),
                     "m": self.clients[cid].memory.counts(), "assigned": set(self.clients[cid].retained()),

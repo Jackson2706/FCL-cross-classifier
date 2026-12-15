@@ -49,7 +49,7 @@ are from commit `eabe315` and may drift.
 | E.1 | All-output and seen-restricted accuracy matrices | `feddms_v2/diagnostics.py:11` `eval_metrics`; `server_feddms_v2.py:228` `_v2_eval` | 42 |
 | E.2–E.3 | AA_t (zero-based), unclipped F_t | `diagnostics.py:67` `average_accuracy`, `:72` `forgetting` | 42 |
 | E.4 | A_old, A_new, H | `diagnostics.py:11`, `:60` `harmonic` | 42 |
-| E.5 | Seed mean and sample s.d. | `diagnostics.py:81` `mean_sd` | — |
+| E.5 | Seed mean and sample s.d., paired differences | existing `scripts/collect_results.py` (ddof = 1), `scripts/feddms_stats.py` `paired_ci` | — (not re-tested here) |
 | — | Evaluation and summaries leave RNG, optimizer and model state untouched | `server_feddms_v2.py:254` `eval`, `:258` `eval_task` (`isolated_rng`) | 20, 72, 73 |
 | — | Config validation | `server_feddms_v2.py:50` `check_v2` | 78 |
 | — | Launcher: inherited settings, manifests, dry run, resume | `scripts/feddms_v2_launch.py` | 74, 75, 76, 77 |

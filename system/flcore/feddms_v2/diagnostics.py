@@ -1,7 +1,6 @@
 """Evaluation metrics of FedDMS v2 [E.1]-[E.5] (docs/FedDMS_V2_MATHEMATICAL_FORMULATION.md §8).
 Nothing here changes a model's parameters, buffers, train/eval flags or any training RNG (checked)."""
 
-import statistics
 
 import torch
 from flcore.common.rng import isolated_rng, preserved_module_mode
@@ -78,12 +77,6 @@ def forgetting(matrix):
     if t < 1:
         return None
     return sum(max(matrix[s][j] for s in range(j, t)) - matrix[t][j] for j in range(t)) / t
-
-
-def mean_sd(values):
-    """[E.5] mean and sample standard deviation (n - 1); sd None for n < 2."""
-    vals = [float(v) for v in values]
-    return statistics.mean(vals), (statistics.stdev(vals) if len(vals) > 1 else None)
 
 
 def flat_params(model):

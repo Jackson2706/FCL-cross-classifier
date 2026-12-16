@@ -534,11 +534,11 @@ def report(seeds, runs, root, jobs):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="./run.sh", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--all", action="store_true", help="every paper suite, then collection")
-    ap.add_argument("--suite", help=f"comma-separated: {', '.join(SUITES)}")
-    ap.add_argument("--method", help=f"filter: {', '.join(REG['methods'])}")
-    ap.add_argument("--dataset", help="filter: CIFAR10, CIFAR100, ImageNet100")
-    ap.add_argument("--protocol", help="filter: iid, dir0.5, dir0.1")
-    ap.add_argument("--memory", help="filter: memory capacities, e.g. 100,500")
+    ap.add_argument("--suite", nargs="+", help=f"comma-separated: {', '.join(SUITES)}")
+    ap.add_argument("--method", nargs="+", help=f"filter: {', '.join(REG['methods'])}")
+    ap.add_argument("--dataset", nargs="+", help="filter: CIFAR10, CIFAR100, ImageNet100")
+    ap.add_argument("--protocol", nargs="+", help="filter: iid, dir0.5, dir0.1")
+    ap.add_argument("--memory", nargs="+", help="filter: memory capacities, e.g. 100,500")
     ap.add_argument("--seed", "--seeds", dest="seed", help="ordered comma-separated seeds, e.g. 0,1,2 (default 0)")
     ap.add_argument("--jobs", type=int, default=2, choices=[1, 2], help="concurrent runs (default 2)")
     ap.add_argument("--gpu", default="0")
@@ -549,6 +549,9 @@ def main(argv=None):
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--yes", action="store_true", help="no confirmation prompt")
     a = ap.parse_args(argv)
+    for f in ("suite", "method", "dataset", "protocol", "memory"):  # "CAN, FedCBDR" (shell-split) == "CAN,FedCBDR"
+        if getattr(a, f):
+            setattr(a, f, ",".join(getattr(a, f)).replace(",,", ","))
     if a.list:
         print_list()
         return 0

@@ -15,6 +15,7 @@ import os
 import time
 
 import torch
+from flcore.common import protocol
 from flcore.common.global_eval import GlobalEvaluator
 from utils.data_utils import read_client_data
 
@@ -56,7 +57,7 @@ def attach(server):
         with open(os.path.join(out_dir, "run_manifest.json"), "w") as handle:
             json.dump({**getattr(args, "run_hashes", {}), "method_id": getattr(args, "method_id", None),
                        "seed": int(args.seed),
-                       "setting": os.path.basename(os.path.normpath(getattr(args, "protocol_dir", "") or ""))},
+                       "setting": protocol.setting_name(args)},
                       handle, indent=1)
 
     def evaluate(task):

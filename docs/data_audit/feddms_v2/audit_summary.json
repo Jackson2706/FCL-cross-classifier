@@ -1,0 +1,447 @@
+{
+ "generated": "2026-12-15 10:29:16",
+ "tests": {
+  "tests/test_feddms_v2_data.py": "41 passed",
+  "tests/test_feddms_v2.py + test_no_secrets.py + test_feddms_online_imports.py": "85 passed",
+  "test_feddms_methods.py::test_global_eval_* (3) + test_legacy_protocol.py::test_hookup_adds_eval_and_keeps_training[FedLwF]": "4 passed",
+  "mutation checks (6 injected bugs)": "each failed >= 1 data test",
+  "scripts/feddms_v2_data_audit.py --write-missing": "exit 0, failed_checks []"
+ },
+ "checks": [
+  {
+   "id": "cifar10.pins",
+   "description": "Regenerated manifests equal the hashes pinned in every method config",
+   "status": "PASS",
+   "evidence": "make_fcl_protocol.build vs configs/experiments/*/A01..__s*.yaml",
+   "location": "scripts/make_fcl_protocol.py:47",
+   "scope": "cifar10 (iid, dir05, dir01; seeds 0-2)",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "cifar10.shared_order",
+   "description": "One class permutation for all clients; identical across protocols per seed",
+   "status": "PASS",
+   "evidence": "class_order rows identical; sha256_class_order equal across iid/dir05/dir01",
+   "location": "system/flcore/common/protocol.py:61",
+   "scope": "cifar10 (iid, dir05, dir01; seeds 0-2)",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "cifar10.reader_ids",
+   "description": "Every training sample through the real reader: no duplicate / missing / unexpected",
+   "status": "PASS",
+   "evidence": "loader_check: (class,row) ids, array_equal with manifest rows",
+   "location": "system/utils/data_utils.py:102",
+   "scope": "cifar10 (iid, dir05, dir01; seeds 0-2)",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "cifar10.test_split",
+   "description": "Client test shards are exactly the official test rows, once",
+   "status": "PASS",
+   "evidence": "{'test_samples': 10000, 'problems': []}",
+   "location": "system/utils/data_utils.py:106",
+   "scope": "cifar10",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "cifar10.files",
+   "description": "Class files match MANIFEST.json; MANIFEST.json matches configs/datasets",
+   "status": "PASS",
+   "evidence": "sha256 50d08593e9dc9164f47020f93a084011073c9e98c8b7834ed54f783224158482",
+   "location": "scripts/feddms_launch.py:173",
+   "scope": "cifar10",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "cifar10.cross_split_pixel_duplicates",
+   "description": "Exact pixel duplicates across splits (dataset property)",
+   "status": "PASS",
+   "evidence": "0 groups across splits, 0 total; official splits kept",
+   "location": "docs/data_audit/feddms_v2/audit_stats.json",
+   "scope": "cifar10",
+   "severity": "low",
+   "remaining_blocker": null
+  },
+  {
+   "id": "cifar100.pins",
+   "description": "Regenerated manifests equal the hashes pinned in every method config",
+   "status": "PASS",
+   "evidence": "make_fcl_protocol.build vs configs/experiments/*/A01..__s*.yaml",
+   "location": "scripts/make_fcl_protocol.py:47",
+   "scope": "cifar100 (iid, dir05, dir01; seeds 0-2)",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "cifar100.shared_order",
+   "description": "One class permutation for all clients; identical across protocols per seed",
+   "status": "PASS",
+   "evidence": "class_order rows identical; sha256_class_order equal across iid/dir05/dir01",
+   "location": "system/flcore/common/protocol.py:61",
+   "scope": "cifar100 (iid, dir05, dir01; seeds 0-2)",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "cifar100.reader_ids",
+   "description": "Every training sample through the real reader: no duplicate / missing / unexpected",
+   "status": "PASS",
+   "evidence": "loader_check: (class,row) ids, array_equal with manifest rows",
+   "location": "system/utils/data_utils.py:102",
+   "scope": "cifar100 (iid, dir05, dir01; seeds 0-2)",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "cifar100.test_split",
+   "description": "Client test shards are exactly the official test rows, once",
+   "status": "PASS",
+   "evidence": "{'test_samples': 10000, 'problems': []}",
+   "location": "system/utils/data_utils.py:106",
+   "scope": "cifar100",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "cifar100.files",
+   "description": "Class files match MANIFEST.json; MANIFEST.json matches configs/datasets",
+   "status": "PASS",
+   "evidence": "sha256 9919c45f5ab8fbbeaccaefd842ef292d3309902456aa90c7e576c71261db8152",
+   "location": "scripts/feddms_launch.py:173",
+   "scope": "cifar100",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "cifar100.cross_split_pixel_duplicates",
+   "description": "Exact pixel duplicates across splits (dataset property)",
+   "status": "PASS",
+   "evidence": "14 groups across splits, 26 total; official splits kept",
+   "location": "docs/data_audit/feddms_v2/audit_stats.json",
+   "scope": "cifar100",
+   "severity": "low",
+   "remaining_blocker": "disclose; optional duplicate-filtered sensitivity"
+  },
+  {
+   "id": "imagenet100_64.pins",
+   "description": "Regenerated manifests equal the hashes pinned in every method config",
+   "status": "PASS",
+   "evidence": "make_fcl_protocol.build vs configs/experiments/*/A01..__s*.yaml",
+   "location": "scripts/make_fcl_protocol.py:47",
+   "scope": "imagenet100_64 (iid, dir05, dir01; seeds 0-2)",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "imagenet100_64.shared_order",
+   "description": "One class permutation for all clients; identical across protocols per seed",
+   "status": "PASS",
+   "evidence": "class_order rows identical; sha256_class_order equal across iid/dir05/dir01",
+   "location": "system/flcore/common/protocol.py:61",
+   "scope": "imagenet100_64 (iid, dir05, dir01; seeds 0-2)",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "imagenet100_64.reader_ids",
+   "description": "Every training sample through the real reader: no duplicate / missing / unexpected",
+   "status": "PASS",
+   "evidence": "loader_check: (class,row) ids, array_equal with manifest rows",
+   "location": "system/utils/data_utils.py:102",
+   "scope": "imagenet100_64 (iid, dir05, dir01; seeds 0-2)",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "imagenet100_64.test_split",
+   "description": "Client test shards are exactly the official test rows, once",
+   "status": "PASS",
+   "evidence": "{'test_samples': 5000, 'problems': []}",
+   "location": "system/utils/data_utils.py:106",
+   "scope": "imagenet100_64",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "imagenet100_64.files",
+   "description": "Class files match MANIFEST.json; MANIFEST.json matches configs/datasets",
+   "status": "PASS",
+   "evidence": "sha256 3b7bde0ec4b3f21558bd5d4f3e497b821c1016eab4b55e7fc63a768704b61a34",
+   "location": "scripts/feddms_launch.py:173",
+   "scope": "imagenet100_64",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "imagenet100_64.cross_split_pixel_duplicates",
+   "description": "Exact pixel duplicates across splits (dataset property)",
+   "status": "PASS",
+   "evidence": "3 groups across splits, 15 total; official splits kept",
+   "location": "docs/data_audit/feddms_v2/audit_stats.json",
+   "scope": "imagenet100_64",
+   "severity": "low",
+   "remaining_blocker": "disclose; optional duplicate-filtered sensitivity"
+  },
+  {
+   "id": "dirichlet.0.5",
+   "description": "Dirichlet(alpha=0.5) moments: raw sampler and effective partition",
+   "status": "PASS",
+   "evidence": "z(var,cov,H)=1.24 (one constraint-linked check); effective H within 2/N + 4 SE",
+   "location": "scripts/make_fcl_protocol.py:72",
+   "scope": "all datasets / protocols",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "dirichlet.0.1",
+   "description": "Dirichlet(alpha=0.1) moments: raw sampler and effective partition",
+   "status": "PASS",
+   "evidence": "z(var,cov,H)=-1.71 (one constraint-linked check); effective H within 2/N + 4 SE",
+   "location": "scripts/make_fcl_protocol.py:72",
+   "scope": "all datasets / protocols",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "gate.task_schedule",
+   "description": "Global synchronized task schedule",
+   "status": "PASS",
+   "evidence": "source inspection + tests (docs/FedDMS_V2_PRETRAINING_DATA_AUDIT.md \u00a7Tests)",
+   "location": "scripts/make_fcl_protocol.py:55",
+   "scope": "all datasets / protocols",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "gate.no_future_leakage",
+   "description": "Reader slices only the current task's classes; v2 refuses other tasks",
+   "status": "PASS",
+   "evidence": "source inspection + tests (docs/FedDMS_V2_PRETRAINING_DATA_AUDIT.md \u00a7Tests)",
+   "location": "system/flcore/clients/client_feddms_v2.py:46",
+   "scope": "all datasets / protocols",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "gate.iid_math",
+   "description": "IID = per-class seeded permutation + np.array_split (stratified, balanced)",
+   "status": "PASS",
+   "evidence": "source inspection + tests (docs/FedDMS_V2_PRETRAINING_DATA_AUDIT.md \u00a7Tests)",
+   "location": "scripts/make_fcl_protocol.py:68",
+   "scope": "all datasets / protocols",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "gate.dirichlet_axis",
+   "description": "One K-vector per class over clients; alpha from configs/protocols",
+   "status": "PASS",
+   "evidence": "source inspection + tests (docs/FedDMS_V2_PRETRAINING_DATA_AUDIT.md \u00a7Tests)",
+   "location": "scripts/make_fcl_protocol.py:72",
+   "scope": "all datasets / protocols",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "gate.min_size_policy",
+   "description": "No minimum-size conditioning, resampling or rebalancing",
+   "status": "PASS",
+   "evidence": "source inspection + tests (docs/FedDMS_V2_PRETRAINING_DATA_AUDIT.md \u00a7Tests)",
+   "location": "scripts/make_fcl_protocol.py:74",
+   "scope": "all datasets / protocols",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "gate.empty_clients",
+   "description": "Empty shards: shared loaders yield no batches; v2 skips the update",
+   "status": "PASS",
+   "evidence": "source inspection + tests (docs/FedDMS_V2_PRETRAINING_DATA_AUDIT.md \u00a7Tests)",
+   "location": "system/flcore/clients/clientbase.py:194",
+   "scope": "all datasets / protocols",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "gate.cache_identity",
+   "description": "Protocol dir encodes dataset/alpha/n/seed; hashes pinned and checked at startup",
+   "status": "PASS",
+   "evidence": "source inspection + tests (docs/FedDMS_V2_PRETRAINING_DATA_AUDIT.md \u00a7Tests)",
+   "location": "system/flcore/common/protocol.py:59",
+   "scope": "all datasets / protocols",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "gate.split_isolation",
+   "description": "Train rows [0,n), calibration [n,train_rows), test [train_rows, +test_rows)",
+   "status": "PASS",
+   "evidence": "source inspection + tests (docs/FedDMS_V2_PRETRAINING_DATA_AUDIT.md \u00a7Tests)",
+   "location": "system/utils/data_utils.py:317",
+   "scope": "all datasets / protocols",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "gate.class_mapping",
+   "description": "File c.npy = source label c; masked CE remaps without changing semantics",
+   "status": "PASS",
+   "evidence": "source inspection + tests (docs/FedDMS_V2_PRETRAINING_DATA_AUDIT.md \u00a7Tests)",
+   "location": "system/flcore/feddms_v2/losses.py:27",
+   "scope": "all datasets / protocols",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "gate.task1",
+   "description": "Task 0: no memory, replay or KD",
+   "status": "PASS",
+   "evidence": "source inspection + tests (docs/FedDMS_V2_PRETRAINING_DATA_AUDIT.md \u00a7Tests)",
+   "location": "system/flcore/clients/client_feddms_v2.py:155",
+   "scope": "all datasets / protocols",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "gate.assignment_timing",
+   "description": "Memory assigned only in server_boundary_step",
+   "status": "PASS",
+   "evidence": "source inspection + tests (docs/FedDMS_V2_PRETRAINING_DATA_AUDIT.md \u00a7Tests)",
+   "location": "system/flcore/servers/server_feddms_v2.py:295",
+   "scope": "all datasets / protocols",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "gate.assigned_only_replay",
+   "description": "Replay draws only from the private memory (assigned classes)",
+   "status": "PASS",
+   "evidence": "source inspection + tests (docs/FedDMS_V2_PRETRAINING_DATA_AUDIT.md \u00a7Tests)",
+   "location": "system/flcore/clients/client_feddms_v2.py:158",
+   "scope": "all datasets / protocols",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "gate.provenance",
+   "description": "Candidates = own rows (checked against train_assign) + retained memory",
+   "status": "PASS",
+   "evidence": "source inspection + tests (docs/FedDMS_V2_PRETRAINING_DATA_AUDIT.md \u00a7Tests)",
+   "location": "system/flcore/clients/client_feddms_v2.py:84",
+   "scope": "all datasets / protocols",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "gate.eviction",
+   "description": "Evicted (class,row) never re-admitted; old classes only shrink",
+   "status": "PASS",
+   "evidence": "source inspection + tests (docs/FedDMS_V2_PRETRAINING_DATA_AUDIT.md \u00a7Tests)",
+   "location": "system/flcore/feddms_v2/memory.py:101",
+   "scope": "all datasets / protocols",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "gate.stewardship_eligibility",
+   "description": "Steward only if n_avail >= m_min; shortfalls reported, nothing fabricated",
+   "status": "PASS",
+   "evidence": "source inspection + tests (docs/FedDMS_V2_PRETRAINING_DATA_AUDIT.md \u00a7Tests)",
+   "location": "system/flcore/feddms_v2/assignment.py:277",
+   "scope": "all datasets / protocols",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "gate.replay_exposure",
+   "description": "1:1 replay without replacement within a round; draws/repeats logged",
+   "status": "PASS",
+   "evidence": "source inspection + tests (docs/FedDMS_V2_PRETRAINING_DATA_AUDIT.md \u00a7Tests)",
+   "location": "system/flcore/feddms_v2/memory.py:156",
+   "scope": "all datasets / protocols",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "gate.preprocessing",
+   "description": "Transforms by dataset only; single Normalize; replay uses train transform",
+   "status": "PASS",
+   "evidence": "source inspection + tests (docs/FedDMS_V2_PRETRAINING_DATA_AUDIT.md \u00a7Tests)",
+   "location": "system/flcore/clients/client_feddms_v2.py:37",
+   "scope": "all datasets / protocols",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "gate.reconstruction_data",
+   "description": "Q = retained memory (old) + current rows; frozen encoder, eval mode",
+   "status": "PASS",
+   "evidence": "source inspection + tests (docs/FedDMS_V2_PRETRAINING_DATA_AUDIT.md \u00a7Tests)",
+   "location": "system/flcore/clients/client_feddms_v2.py:144",
+   "scope": "all datasets / protocols",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "gate.global_eval",
+   "description": "Seen-masked argmax over C_seen (primary) + all-output (historical), same pass",
+   "status": "PASS",
+   "evidence": "source inspection + tests (docs/FedDMS_V2_PRETRAINING_DATA_AUDIT.md \u00a7Tests)",
+   "location": "system/flcore/common/global_eval.py:53",
+   "scope": "all datasets / protocols",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "gate.baseline_manifest_equivalence",
+   "description": "All method configs and v2 cells share one manifest per setting",
+   "status": "PASS",
+   "evidence": "Table I; test_d60",
+   "location": "scripts/feddms_v2_launch.py:90",
+   "scope": "all datasets / protocols",
+   "severity": "critical",
+   "remaining_blocker": null
+  },
+  {
+   "id": "gate.comparison_launcher",
+   "description": "Cross-method (v1) launcher resolves configs",
+   "status": "FAIL",
+   "evidence": "feddms_launch.resolve opens configs/feddms_v1/*, deleted in a9eda65 (FileNotFoundError)",
+   "location": "scripts/feddms_launch.py:122",
+   "scope": "baseline comparison matrix",
+   "severity": "high",
+   "remaining_blocker": "restore configs/feddms_v1 or resolve from configs/experiments (owner decision)"
+  },
+  {
+   "id": "gate.deterministic_resume",
+   "description": "Deterministic mid-run resume",
+   "status": "NOT VERIFIED",
+   "evidence": "no mid-run resume exists; a failed run restarts from task 0 with the same seeds; GPU determinism untested",
+   "location": "scripts/feddms_v2_launch.py:338",
+   "scope": "all",
+   "severity": "medium",
+   "remaining_blocker": null
+  },
+  {
+   "id": "gate.codex_review",
+   "description": "Independent Codex review (codex exec -s read-only)",
+   "status": "PASS",
+   "evidence": "docs/FedDMS_V2_PRETRAINING_DATA_AUDIT.md \u00a7Codex",
+   "location": "docs/FedDMS_V2_PRETRAINING_DATA_AUDIT.md",
+   "scope": "all datasets / protocols",
+   "severity": "critical",
+   "remaining_blocker": null
+  }
+ ],
+ "status_counts": {
+  "PASS": 41,
+  "FAIL": 1,
+  "NOT VERIFIED": 1
+ }
+}

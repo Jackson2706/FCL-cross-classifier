@@ -145,7 +145,7 @@ class FedAFFCL(Server):
                     class_available = torch.Tensor(client.classes_so_far).long()
                     param_dict[name][class_available] += param.data[class_available] * len(client.train_data) / total_train
                     
-                    add_weight = torch.zeros([param.data.shape[0]]).cuda()
+                    add_weight = param.new_zeros(param.shape[0])
                     add_weight[class_available] = len(client.train_data) / total_train
                 else:
                     param_dict[name] += param.data * len(client.train_data) / total_train

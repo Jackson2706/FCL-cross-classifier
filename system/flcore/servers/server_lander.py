@@ -14,7 +14,7 @@ At every task end except the last (official ``data_generation``, Alg. 1 lines 17
   steps of L = bn * L_bn + oh * CE + adv * L_adv + ltc * B(f_S, e_y) (Eq. 10-16), keeping the
   lowest-loss batch; BN statistics with momentum 0.9 (DeepInversion hook);
 - after ``lander_warmup`` rounds the batch joins the pool and Q trains 50 steps (SGD 0.1,
-  KL at T = 20 + ltc * feature MSE, Eq. 12) on the pool;
+  KL at T = 20 + feature MSE, Eq. 12) on the pool;
 - the pool (images in [0, 1], fp16) and the frozen global model go to the clients for the
   next task. Only the latest pool is kept (it covers every class seen so far), as in the code.
 """
@@ -27,11 +27,12 @@ import os
 import numpy as np
 import torch
 import torch.nn.functional as F
-from flcore.clients.client_lander import clientLANDER
+from flcore.clients.client_lander import bounding, clientLANDER
 from flcore.clients.client_pro import normalise, required
 from flcore.common.ssl import tensor_view
 from flcore.servers.server_genreplay import GenReplayServer
 from torch import nn
+from flcore.common.protocol import arrays as protocol_arrays
 
 
 class NLGenerator(nn.Module):
@@ -153,7 +154,7 @@ class LANDERServer(GenReplayServer):
         args.model.mapping = nn.Linear(feature_dim, self.lte.size(1)).to(args.device)  # W, Eq. 2-3
         args.model.head = SeenHead(args.model.head)
         super().__init__(args, times)
-        order = np.load(args.class_order_path, allow_pickle=False)
+        order = protocol_arrays(args)[0]
         self.class_order = [int(c) for c in (order[0] if order.ndim == 2 else order)]
         self.pool = None
         self.old_model = None
@@ -199,18 +200,17 @@ class LANDERServer(GenReplayServer):
         student = copy.deepcopy(self.global_model).to(self.device)
         student.apply(official_weight_init)
         student.eval()  # official: eval during synthesis, train only inside the student steps
-        s_opt = torch.optim.SGD(student.parameters(), lr=float(required(a, "lander_student_lr")), momentum=0.9,
-                                weight_decay=2e-4)
         G = NLGenerator(lte, img_size=self.img_size, nl=int(required(a, "lander_nl")),
                         le_emb_size=int(required(a, "lander_nz")), sbz=sbz).to(self.device).train()
         hooks = [BNHook(m, float(required(a, "lander_bn_mmt"))) for m in teacher.modules() if isinstance(m, nn.BatchNorm2d)]
         pool, losses = [], []
         n = len(seen)
         targets = torch.cat([seen.repeat(sbz // n), seen[torch.randint(n, (sbz % n,), generator=gen)]]).to(self.device)
+        mean = torch.full((3,), 0.5, device=self.device, requires_grad=True)  # official: learned across rounds
+        std = torch.full((3,), 0.2, device=self.device, requires_grad=True)
+        cap = int(required(a, "lander_pool_max"))
         for ep in range(1, rounds + warmup + 1):
             G.re_init_le(gen)
-            mean = torch.full((3,), 0.5, device=self.device, requires_grad=True)
-            std = torch.full((3,), 0.2, device=self.device, requires_grad=True)
             opt = torch.optim.Adam([{"params": G.parameters()}, {"params": [mean, std], "lr": 0.01}],
                                    lr=float(required(a, "lander_lr_g")), betas=(0.5, 0.999))
             best, best_cost = None, float("inf")
@@ -223,9 +223,9 @@ class LANDERServer(GenReplayServer):
                 loss_adv = loss_oh.new_zeros(())
                 if adv_w > 0 and ep - 1 > warmup + 1:  # official: after ep_start = warmup + 1
                     s_logits = student(xa)
-                    mask = (s_logits.argmax(1) == t_logits.argmax(1)).float()  # official code (Eq. 14 states !=)
+                    mask = (s_logits.argmax(1) != t_logits.argmax(1)).float()  # Eq. 14
                     loss_adv = -(kldiv(s_logits, t_logits, 1.0, "none").sum(1) * mask).mean()
-                loss_f = torch.relu(F.mse_loss(t_att, lte[targets]) - r)
+                loss_f = bounding(t_att, lte[targets], r)
                 loss = bn_w * loss_bn + oh_w * loss_oh + adv_w * loss_adv + ltc * loss_f
                 if float(loss) < best_cost or best is None:
                     best_cost, best = float(loss), x.detach()
@@ -236,15 +236,19 @@ class LANDERServer(GenReplayServer):
                 h.update_mmt()
             losses.append(best_cost)
             if warmup <= ep:
-                pool.append(best.half().cpu())
-                self._student_step(student, teacher, s_opt, torch.cat(pool), gen, ltc)
+                room = cap - sum(len(b) for b in pool)  # official nums: the replay pool never exceeds cap
+                if room > 0:
+                    pool.append(best.half().cpu()[:room])
+                s_opt = torch.optim.SGD(student.parameters(), lr=float(required(a, "lander_student_lr")),
+                                        momentum=0.9, weight_decay=2e-4)  # official: fresh SGD per student_train
+                self._student_step(student, teacher, s_opt, torch.cat(pool), gen)
         for h in hooks:
             h.remove()
-        self.pool = torch.cat(pool)[:int(required(a, "lander_pool_max"))]
+        self.pool = torch.cat(pool)
         return {"best_loss_per_round": losses, "pool_size": int(len(self.pool))}
 
-    def _student_step(self, student, teacher, opt, pool, gen, ltc):
-        """Eq. 12: KL(Q, S) at T = 20 + ltc * MSE(f_Q, f_S) on the pool, 50 steps."""
+    def _student_step(self, student, teacher, opt, pool, gen):
+        """Eq. 12: KL(Q, S) at T = 20 + MSE(f_Q, f_S) on the pool, 50 steps."""
         T, bs = float(required(self.args, "lander_student_T")), int(self.args.batch_size)
         student.train()
         for _ in range(int(required(self.args, "lander_student_steps"))):
@@ -253,7 +257,7 @@ class LANDERServer(GenReplayServer):
             with torch.no_grad():
                 t_logits, t_att = self._att(teacher, x)
             s_logits, s_att = self._att(student, x)
-            loss = kldiv(s_logits, t_logits, T) + ltc * F.mse_loss(s_att, t_att)
+            loss = kldiv(s_logits, t_logits, T) + F.mse_loss(s_att, t_att)
             opt.zero_grad()
             loss.backward()
             opt.step()

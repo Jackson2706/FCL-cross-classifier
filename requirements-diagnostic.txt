@@ -1,5 +1,0 @@
-# Offline Stage 3 diagnostics only. The online FedDMS path must never import these
-# (enforced by tests/test_feddms_online_imports.py).
-cvxpy
-clarabel
-osqp

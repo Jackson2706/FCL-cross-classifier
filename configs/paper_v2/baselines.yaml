@@ -1,0 +1,88 @@
+# Provenance, audit status and readiness of the paper methods (read by scripts/feddms_paper.py).
+# status: official-code-adaptation | paper-reimplementation | partial | blocked. No reference repo has a LICENSE file,
+# Independent implementations. See docs/baseline_paper_audit.md for checks and limitations.
+# Reference clones (untrusted, never executed) live in references/ (gitignored).
+methods:
+  LANDER:
+    paper: "Tran et al., Text-Enhanced Data-free Approach for Federated Class-Incremental Learning, CVPR 2024 (arXiv 2403.14101)"
+    source: {repo: https://github.com/tmtuan1307/LANDER, commit: 44d7acc103e4402c7f26348808d2febddf98a860, license: none}
+    status: official-code-adaptation
+    code: [system/flcore/servers/server_lander.py, system/flcore/clients/client_lander.py]
+    assets:
+      - {path: assets/lander/cifar10_clip_vitb32.npy, sha256: b723f693bf0bebe98f3b8ade787588ad6137cf8b1a8a24c741b90e56f08c2dc9}
+      - {path: assets/lander/cifar100_clip_vitb32.npy, sha256: 5da59984f444c3a60db4868b7f3482bc8b61b20eb3d16c8d57a6c0c44a93426d}
+      - {path: assets/lander/imagenet100_clip_vitb32.npy, sha256: 3eca98b6056aec30dd57f8edd2ce4e291ae351a61b2dab079ae9ad2132c576fd}
+    synthetic_budget: "lander_pool_max = 10000 synthetic images kept by the server pool after each non-final task (official nums); generator re-trained per boundary"
+    paper_equations: ["Eq. 3 per-example squared Euclidean hinge", "Eq. 7 current-task class counts",
+                      "Eq. 14 disagreement gate", "Eq. 12 unit feature MSE, temperature-scaled KL"]
+    adaptations: ["Partial batches with at least two examples are retained; decoder without spectral normalization",
+                  "LTE = CLIP ViT-B/32 text features 'A photo of a {name}.' (paper's chosen encoder; official ships its own pickle, not loaded: untrusted pickle)",
+                  "sample-weighted FedAvg (Algorithm 1) instead of the release's uniform average",
+                  "common protocol: ResNet-18, Adam 1e-3, 20 clients, 5 tasks, 20 rounds x 5 local epochs"]
+    fixed_this_audit: ["learned image mean/std carried across synthesis rounds", "fresh student SGD per kept round",
+                       "student replay capped at lander_pool_max", "LTE assets restored from a9eda65^ (sha256-checked)"]
+  CAN:
+    paper: "Rong et al., CAN: Leveraging Clients As Navigators for Generative Replay in Federated Continual Learning, ICML 2025 (PMLR v267)"
+    source: {repo: https://github.com/XuankunRong/CAN, commit: 602a21447e9ae8229833e695b21c5bc4b1905508, license: none,
+             note: "README and figure only: no code released"}
+    status: paper-reimplementation
+    code: [system/flcore/servers/server_can.py, system/flcore/clients/client_can.py]
+    synthetic_budget: "can_buffer_size = 1250 synthetic images in each client's active buffer across old tasks; server keeps can_syn_rounds x can_syn_batch candidates per task"
+    unresolved: ["reference-model Pi schedule/temperature (KD from experts at T=20 after 20 synthesis rounds) not given in the paper",
+                 "profiling evaluation split for forgetting (Eq. 6-9) not given; uses the synthetic probe samples",
+                 "replay cost does not shrink with the buffer (Appendix B.2.1 claims it does)"]
+    fixed_this_audit: ["Partial batches retained, profiling counts actual optimizer steps",
+                       "Eq. 2 expertise scored on the client; only (correct, total) per class reach the server",
+                       "no synthesis after the final task"]
+  FedCBDR:
+    paper: "Qi et al., Class-wise Balancing Data Replay for Federated Class-Incremental Learning, NeurIPS 2025"
+    source: {repo: https://github.com/qizhuang-qz/FedCBDR, commit: 33b27549950a6c2a3962a4ea2f0ad92ee8743ec0, license: none}
+    status: paper-reimplementation
+    code: [system/flcore/servers/server_exemplar.py, system/flcore/clients/client_exemplar.py]
+    equations: {"Eq. 1-6 GDR": "leverage_scores (global fp64 thin SVD, numerical rank) + draw_distinct", "Eq. 7-9 TTS": "tts_loss"}
+    follows_paper_over_release:
+      - "global SVD of the concatenated features (release: per-client SVD, per-client normalisation, equal 1/K mass)"
+      - "Eq. 7 separate old/new means, one temperature division per column (release: second per-sample division, one mean)"
+      - "ISVD masking not simulated: once each client undoes its P_k the scores equal the unmasked ones (test_leverage_invariant_to_isvd_encryption)"
+    adaptations: ["matched memory: cbdr_per_task = K*M/(T-1) global replacement draws per boundary, cbdr_client_cap = M per client (Sec. 3)",
+                  "duplicates stored once, CE weighted by multiplicity / sqrt(n_s p); overflow discarded in first-draw order",
+                  "growing head: unseen-class logits excluded from CE/TTS",
+                  "TTS (tau_old, tau_new, w_old, w_new) = (0.9, 1.1, 1.1, 0.9), inside the paper's grid"]
+    unresolved: ["Sec. 4.1 sampling-matrix scaling applied directly to CE and normalized within each group is an interpretation"]
+  FEAT-F:
+    paper: "FEAT (exemplar replay with Geometric Structure Alignment + Energy-based Geometric Correction), CVPR 2026 (arXiv 2604.08617)"
+    source: {repo: https://github.com/qizhuang-qz/FEAT, commit: 459bab31e19a4215bd1cadde22296507d9f3fdb6, license: none,
+             note: "utils/inc_net.py (ETF network, inference correction forward) not released"}
+    status: paper-reimplementation
+    code: [system/flcore/clients/client_exemplar.py (ETFHead, gsa_loss, clientFEAT), system/flcore/servers/server_exemplar.py (FEATServer)]
+    equations: {"Eq. 1-2": ETFHead.set_classes, "Eq. 3-5": gsa_loss, "Eq. 6,15": clientFEAT.loss_fn, "Eq. 7-8": projector,
+                "Eq. 9": clientFEAT.tail_energies, "Eq. 10": FEATServer.aggregate_parameters, "Eq. 11-14": ETFHead.forward}
+    replay: "FedCBDR global-perspective replay (the 'F' variant), same matched budget"
+    hyperparameters: {feat_tau: 0.07, feat_lambda: 0.1, feat_ema: 0.7, feat_scale: 16}
+    unresolved: ["logit scale and feature normalisation of the unreleased ETF classifier (official --tau default 16 assumed)",
+                 "rho = 0.7 chosen from the paper grid {0.5, 0.7, 0.9} (release default 0.8 is outside it)",
+                 "release applies L_GSA on task 1 too; paper Eq. 6 uses L_CLS only there (paper followed)",
+                 "release GSA indexes fc.weight[:, labels] on a [C, d] weight (likely a bug); paper W[:, y] followed",
+                 "Eq. 7 energy divisor |C|-1 follows the paper/release convention; a proper ETF column subset has rank |C|",
+                 "Eq. 9 EMA over a seeded shuffled pass of the cached tail rows (release: tail rows of shuffled joint batches)",
+                 "single-row batches are skipped (BatchNorm in train mode needs >= 2 rows)"]
+  CLIF:
+    paper: "Cross-View Lewis Weight Fusion Empowering Exemplar Replay for Federated Class-Incremental Learning, ICML 2026"
+    source: {repo: https://github.com/qizhuang-qz/CLIF, commit: 5e69cd571a3338ceb75f283a85818c9d976075dd, license: none}
+    status: official-code-adaptation
+    code: [system/flcore/servers/server_exemplar.py (lewis_weights, CLIFServer), system/flcore/clients/client_exemplar.py (clientCLIF)]
+    equations: {"Def. 1 Lewis weights": lewis_weights, "Sec. 3.3 max-over-views fusion": CLIFServer.exemplar_step,
+                "Sec. 3.4 FWT": "one row per distinct index with multiplicity times sampling correction"}
+    variant: "CLIF-F (methods/CLIF_F.py): Lewis weights over the concatenated features of all clients, views = global model + k client models; weighted CE locally"
+    hyperparameters: {clif_p: 2, clif_views: 5}
+    adaptations: ["matched memory: clif_per_task = M/(T-1) replacement draws per client per boundary",
+                  "views drawn with a seeded generator (release: time-seeded random.sample)", "growing head mask"]
+    unresolved: ["p and m: paper grid p in {1,2}, m in {2,5,10}, release defaults unusable (k=0, p=0); p=2, m=5 chosen",
+                 "Sec. 3.4 row scale applied directly to CE as count * (draws * probability)^(-1/p), normalized over the batch",
+                 "realized distinct rows may be below the draw budget"]
+  UniformReplay:
+    status: internal
+    note: "V2-F00: uniform real memory M per client, true FedAvg, no stewardship, no reconstruction (= paper E03 A00)"
+  FedDMS:
+    status: internal
+    note: "V2-R31: aggregation-aware assignment, eligibility-aware (steward) aggregation, boundary reconstruction"

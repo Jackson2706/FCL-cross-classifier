@@ -25,7 +25,8 @@ class clientAVG(Client):
                 loss = self.loss(output, y)
                 loss.backward()
                 self.optimizer.step()
-            self.learning_rate_scheduler.step()
+            if self.learning_rate_decay:
+                self.learning_rate_scheduler.step()
 
         if self.args.teval:
             self.grad_eval(old_model=self.model)

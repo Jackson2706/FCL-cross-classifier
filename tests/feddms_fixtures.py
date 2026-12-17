@@ -24,6 +24,7 @@ sys.path.insert(0, os.path.join(REPO, "scripts"))
 
 import make_fcl_protocol  # noqa: E402
 from flcore.trainmodel.models import BaseHeadSplit  # noqa: E402
+from flcore.common.protocol import arrays as protocol_arrays  # noqa: E402
 from utils import data_utils  # noqa: E402
 from utils.seeding import seed_everything  # noqa: E402
 
@@ -80,8 +81,7 @@ def genreplay_args(data_dir, proto_dir, out_dir, **overrides):
         consolidation_kd_weight=0.0, compat_visualization_draw=True, dataset="CIFAR100", num_classes=NUM_CLASSES,
         model_str="Tiny", device="cpu", seed=0, log=False, offlog=False, wandb={"enabled": False},
         out_folder=out_dir, note=None, times=1, prev=0, cifar_data_mode="partitioned_normalized",
-        partition_path=os.path.join(proto_dir, "train_assign.npy"),
-        class_order_path=os.path.join(proto_dir, "class_order.npy"), num_tasks=T, cpt=CPT, num_clients=K,
+        protocol_dir=proto_dir, num_tasks=T, cpt=CPT, num_clients=K,
         join_ratio=1.0, random_join_ratio=False, client_drop_rate=0.0, time_threthold=10000, eval_gap=1,
         optimizer="adam", local_learning_rate=1e-3, batch_size=8, learning_rate_decay=False,
         learning_rate_decay_gamma=1.0, global_rounds=2, local_epochs=1, replay_real_synth_ratio="1:1",
@@ -101,8 +101,9 @@ def build_server(server_cls, args):
     args = copy.copy(args)
     args.seed = seed_everything(args.seed)
     data_utils.set_cifar100_data_dir(args.data_dir)
-    data_utils.set_cifar100_class_order_path(args.class_order_path)
-    data_utils.set_cifar_data_mode(args.cifar_data_mode, args.num_clients, args.partition_path)
+    order, assign, _ = protocol_arrays(args)
+    data_utils.set_cifar100_class_order_path(order)
+    data_utils.set_cifar_data_mode(args.cifar_data_mode, args.num_clients, assign)
     base = TinyBase()
     args.head = nn.Linear(8, NUM_CLASSES)
     args.model = BaseHeadSplit(base, copy.deepcopy(args.head))

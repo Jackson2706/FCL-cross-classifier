@@ -168,12 +168,12 @@ class WandbTracker:
         except Exception as error:
             self._warn(f"artifact upload failed: {error}")
 
-    def finish(self):
+    def finish(self, exit_code=0):
         if self._run is None or self._wandb is None:
             return
         self.upload_artifact()
         try:
-            self._wandb.finish()
+            self._wandb.finish(exit_code=exit_code)  # non-zero marks a failed run on the dashboard too
         except Exception as error:
             self._warn(f"finish failed: {error}")
         finally:

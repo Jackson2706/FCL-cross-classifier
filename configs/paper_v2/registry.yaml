@@ -1,0 +1,64 @@
+# FedDMS v2 paper campaign: the single source of truth for training configs, scheduling, W&B naming, manifests and
+# collection (scripts/feddms_paper.py). Runs are deduplicated by (scientific config sha256, seed); a run requested by
+# several suites executes once and keeps every suite membership.
+protocol_version: paper-v2
+results_root: results/paper_v2
+wandb: {entity: jackson2706, project: FedDMS, group: "FedDMS-v2-Paper-Seed{seed}"}
+
+datasets:            # memory = real exemplars per client (M)
+  cifar10: {name: CIFAR10, memory: 100}
+  cifar100: {name: CIFAR100, memory: 500}
+  imagenet100_64: {name: ImageNet100, memory: 500}
+protocols: {iid: IID, dir05: Dir0.5, dir01: Dir0.1}
+
+# Paper methods. ``base``: materialized baseline config configs/experiments/<dataset>/<protocol>/<base>__s<seed>.yaml
+# (verified A01 optimization). ``cell``: a FedDMS v2 cell of configs/feddms_v2/methods.yaml. ``synthetic``: the key
+# holding the generative replay capacity (named Syn<n>, never as real memory). Status/provenance: baselines.yaml.
+methods:
+  LANDER: {base: B07, synthetic: lander_pool_max, set: {baseline_revision: 2}}
+  CAN: {base: B09, synthetic: can_buffer_size, set: {baseline_revision: 2}}
+  FedCBDR: {base: B13, set: {baseline_revision: 2}}
+  FEAT-F: {base: B13, set: {algorithm: FEAT, method_id: B14, feat_scale: 16.0, feat_lambda: 0.1, feat_tau: 0.07,
+                            feat_ema: 0.7, baseline_revision: 2}}
+  CLIF: {base: B13, set: {algorithm: CLIF, method_id: B15, clif_p: 2.0, clif_views: 5, baseline_revision: 2}}
+  UniformReplay: {cell: V2-F00}
+  FedDMS: {cell: V2-R31}
+
+# Display labels of FedDMS cells (W&B names); FedDMS Full = V2-R31, Uniform Replay = V2-F00.
+labels:
+  assignment: {uniform: Uniform, random: Random, conflict: Conflict, aggregation: AggAware}
+  aggregation: {fedavg: FedAvg, steward: Gated, ordinary: Ordinary}
+  sensitivity: {v2_concentration: Frac, v2_redundancy: Q, v2_rec_iters: RecIter}
+
+# Suites; ``stage`` is the within-seed priority (A..E, F = collection). A run's stage is the earliest requesting it.
+suites:
+  main:            # E01: 7 methods x 3 datasets x 3 protocols
+    - {stage: C, methods: [LANDER, CAN, FedCBDR, FEAT-F, CLIF, UniformReplay, FedDMS],
+       datasets: [cifar10, cifar100, imagenet100_64], protocols: [iid, dir05, dir01]}
+  memory:          # E02
+    - {stage: A, methods: [UniformReplay, FedDMS], datasets: [cifar100], protocols: [iid], memory: [100, 200, 500, 1000]}
+    - {stage: D, methods: [FedCBDR], datasets: [cifar100], protocols: [iid], memory: [100, 200, 500, 1000]}
+  stewardship:     # E03: A00 A01 A10 A11 A20 A21 (FedAvg = true FedAvg; Gated = eligibility-aware), no reconstruction
+    - {stage: B, cells: [V2-F00, V2-A01, V2-F10, V2-A11, V2-F20, V2-A21], datasets: [cifar100], protocols: [iid]}
+  reconstruction:  # E04: R00 R01 R10 R11 R20 R21 R30 R31 (eligibility-aware throughout)
+    - {stage: B, cells: [V2-A01, V2-R01, V2-A11, V2-R11, V2-A21, V2-R21, V2-R30, V2-R31], datasets: [cifar100],
+       protocols: [iid]}
+  sensitivity:     # E05: one factor at a time around FedDMS Full defaults (0.5, 2, 10)
+    - {stage: E, methods: [FedDMS], datasets: [cifar100], protocols: [dir05],
+       vary: {v2_concentration: [0.25, 0.75], v2_redundancy: [1, 4], v2_rec_iters: [5, 20]}}
+paper_labels:      # table row ids of the factorial cells
+  stewardship: {V2-F00: A00, V2-A01: A01, V2-F10: A10, V2-A11: A11, V2-F20: A20, V2-A21: A21}
+  reconstruction: {V2-A01: R00, V2-R01: R01, V2-A11: R10, V2-R11: R11, V2-A21: R20, V2-R21: R21, V2-R30: R30,
+                   V2-R31: R31}
+
+# Admission control. vram_mib: measured peaks only (null = unknown -> the run is admitted alone). exclusive: never
+# shares the GPU with another scheduler job (generative baselines until their footprint is measured).
+resources:
+  headroom_mib: 3072
+  warmup_seconds: 300           # a running job must be this old before another may share the GPU
+  vram_mib:
+    UniformReplay: {cifar10: 7700, cifar100: 7700}   # FedDMS v2 CIFAR-100 runs, 2-3 concurrent fit on 24 GB
+    FedDMS: {cifar10: 7700, cifar100: 7700}
+  exclusive: [LANDER, CAN]
+  retries: {oom: 1, other: 0}   # an OOM retry runs alone; hyperparameters never change
+  min_free_disk_gib: 20

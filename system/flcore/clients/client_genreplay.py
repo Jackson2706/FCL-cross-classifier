@@ -50,7 +50,7 @@ class clientGenReplay(Client):
 
     def _loader(self, dataset):
         workers = int(getattr(self.args, "local_num_workers", 0))
-        return DataLoader(dataset, batch_size=self.batch_size, shuffle=True,
+        return DataLoader(dataset, batch_size=self.batch_size, shuffle=len(dataset) > 0,  # empty shard: no batches
                           num_workers=workers, persistent_workers=workers > 0)
 
     def build_local_loader(self, train_data):

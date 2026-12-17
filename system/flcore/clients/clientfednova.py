@@ -32,7 +32,8 @@ class clientNova(Client):
                 # Count the step
                 self.train_steps += 1
                 
-            self.learning_rate_scheduler.step()
+            if self.learning_rate_decay:
+                self.learning_rate_scheduler.step()
 
         if self.args.teval:
             self.grad_eval(old_model=self.model)

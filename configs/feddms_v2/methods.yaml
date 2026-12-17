@@ -1,0 +1,91 @@
+# FedDMS v2 strict method cells (spec §17). ``set`` overrides configs/feddms_v2/base.yaml. ``alias_of`` marks a cell whose
+# resolved config is identical to another cell: it maps to the same run key and is never launched twice.
+# ``budget: false`` = no real memory (synthetic / none).
+methods:
+  # ---- 17.1 replay sanity gate (uniform memory, true FedAvg, seen-class CE for both replay sources) ----
+  G00: {group: v2_replay_gate, budget: false, desc: "synthetic replay (existing generator) + CE",
+        set: {v2_replay_source: synthetic, v2_assignment: uniform, v2_aggregation: fedavg, v2_loss_mask: seen}}
+  G01: {group: v2_replay_gate, desc: "private real replay + CE",
+        set: {v2_assignment: uniform, v2_aggregation: fedavg, v2_loss_mask: seen}}
+  G10: {group: v2_replay_gate, budget: false, desc: "synthetic replay + CE + replay-only KD",
+        set: {v2_replay_source: synthetic, v2_assignment: uniform, v2_aggregation: fedavg, v2_loss_mask: seen,
+              v2_kd_weight: 1.0}}
+  G11: {group: v2_replay_gate, desc: "private real replay + CE + replay-only KD",
+        set: {v2_assignment: uniform, v2_aggregation: fedavg, v2_loss_mask: seen, v2_kd_weight: 1.0}}
+  # ---- 17.2 core memory x aggregation factorial (active mask, KD off, no reconstruction) ----
+  V2-F00: {group: v2_memory_factorial, desc: "uniform memory, TRUE FedAvg (whole classifier) control",
+           set: {v2_assignment: uniform, v2_aggregation: fedavg}}
+  V2-A00: {group: v2_memory_factorial, desc: "uniform, ordinary historical averaging",
+           set: {v2_assignment: uniform, v2_aggregation: ordinary}}
+  V2-A01: {group: v2_memory_factorial, desc: "uniform, eligibility-gated (steward rule over holders)",
+           set: {v2_assignment: uniform, v2_aggregation: steward}}
+  V2-A10: {group: v2_memory_factorial, desc: "random concentrated, ordinary averaging",
+           set: {v2_assignment: random, v2_aggregation: ordinary}}
+  V2-A11: {group: v2_memory_factorial, desc: "random concentrated, steward-gated",
+           set: {v2_assignment: random, v2_aggregation: steward}}
+  V2-A20: {group: v2_memory_factorial, desc: "conflict-aware concentrated, ordinary averaging",
+           set: {v2_assignment: conflict, v2_aggregation: ordinary}}
+  V2-A21: {group: v2_memory_factorial, desc: "conflict-aware concentrated, steward-gated",
+           set: {v2_assignment: conflict, v2_aggregation: steward}}
+  # paper E03 FedAvg arm (true FedAvg, as V2-F00) for the concentrated assignments
+  V2-F10: {group: v2_memory_factorial, desc: "random concentrated, TRUE FedAvg",
+           set: {v2_assignment: random, v2_aggregation: fedavg}}
+  V2-F20: {group: v2_memory_factorial, desc: "conflict-aware concentrated, TRUE FedAvg",
+           set: {v2_assignment: conflict, v2_aggregation: fedavg}}
+  # ---- 17.3 reconstruction factorial (steward aggregation throughout; boundary reconstruction) ----
+  V2-R00: {group: v2_reconstruction_factorial, alias_of: V2-A01, desc: "uniform, no reconstruction (= V2-A01)",
+           set: {v2_assignment: uniform, v2_aggregation: steward}}
+  V2-R01: {group: v2_reconstruction_factorial, desc: "uniform, joint CE reconstruction",
+           set: {v2_assignment: uniform, v2_aggregation: steward, v2_reconstruction: boundary}}
+  V2-R10: {group: v2_reconstruction_factorial, alias_of: V2-A11, desc: "random, no reconstruction (= V2-A11)",
+           set: {v2_assignment: random, v2_aggregation: steward}}
+  V2-R11: {group: v2_reconstruction_factorial, desc: "random, joint CE reconstruction",
+           set: {v2_assignment: random, v2_aggregation: steward, v2_reconstruction: boundary}}
+  V2-R20: {group: v2_reconstruction_factorial, alias_of: V2-A21, desc: "conflict-aware, no reconstruction (= V2-A21)",
+           set: {v2_assignment: conflict, v2_aggregation: steward}}
+  V2-R21: {group: v2_reconstruction_factorial, desc: "conflict-aware, joint CE reconstruction",
+           set: {v2_assignment: conflict, v2_aggregation: steward, v2_reconstruction: boundary}}
+  V2-R30: {group: v2_reconstruction_factorial, desc: "aggregation-aware, no reconstruction (paper E04 R30)",
+           set: {v2_assignment: aggregation, v2_aggregation: steward}}
+  V2-R31: {group: v2_reconstruction_factorial, desc: "aggregation-aware, joint CE reconstruction",
+           set: {v2_assignment: aggregation, v2_aggregation: steward, v2_reconstruction: boundary}}
+  # ---- 17.5 named methods ----
+  FedDMS-v2-Core: {group: v2_named, alias_of: V2-A11, desc: "random concentrated memory, real replay, steward-gated",
+                   set: {v2_assignment: random, v2_aggregation: steward}}
+  FedDMS-v2-Conflict: {group: v2_named, alias_of: V2-A21, desc: "Core + conflict-aware assignment",
+                       set: {v2_assignment: conflict, v2_aggregation: steward}}
+  FedDMS-v2-Reconstruct: {group: v2_named, alias_of: V2-R21, desc: "conflict-aware + joint reconstruction",
+                          set: {v2_assignment: conflict, v2_aggregation: steward, v2_reconstruction: boundary}}
+  FedDMS-v2-Full: {group: v2_named, alias_of: V2-R31, desc: "aggregation-aware + joint reconstruction",
+                   set: {v2_assignment: aggregation, v2_aggregation: steward, v2_reconstruction: boundary}}
+  FedDMS-v2-QP: {group: v2_named, desc: "Reconstruct with the optional dual-QP assignment cost (global margin-QP not wired)",
+                 set: {v2_assignment: conflict, v2_aggregation: steward, v2_reconstruction: boundary,
+                       v2_interference: dualqp}}
+  # ---- 17.4 single-switch ablations on FedDMS-v2-Reconstruct (prepared; not in the screening suites) ----
+  V2-X-seenCE: {group: v2_ablation, desc: "seen-class CE instead of the active mask",
+                set: {v2_assignment: conflict, v2_aggregation: steward, v2_reconstruction: boundary, v2_loss_mask: seen}}
+  V2-X-KD: {group: v2_ablation, desc: "+ replay-only KD",
+            set: {v2_assignment: conflict, v2_aggregation: steward, v2_reconstruction: boundary, v2_kd_weight: 1.0}}
+  V2-X-recRound: {group: v2_ablation, desc: "reconstruction every round",
+                  set: {v2_assignment: conflict, v2_aggregation: steward, v2_reconstruction: round}}
+  V2-X-recJ20: {group: v2_ablation, desc: "J_rec = 20",
+                set: {v2_assignment: conflict, v2_aggregation: steward, v2_reconstruction: boundary, v2_rec_iters: 20}}
+  V2-X-mu0.1: {group: v2_ablation, desc: "proximal mu = 0.1",
+               set: {v2_assignment: conflict, v2_aggregation: steward, v2_reconstruction: boundary, v2_rec_mu: 0.1}}
+  V2-X-sampleRec: {group: v2_ablation, desc: "sample-balanced reconstruction",
+                   set: {v2_assignment: conflict, v2_aggregation: steward, v2_reconstruction: boundary,
+                         v2_rec_weighting: sample}}
+  V2-X-q1: {group: v2_ablation, desc: "redundancy q = 1",
+            set: {v2_assignment: conflict, v2_aggregation: steward, v2_reconstruction: boundary, v2_redundancy: 1}}
+  V2-X-freeze: {group: v2_ablation, desc: "strict inactive-row freezing",
+                set: {v2_assignment: conflict, v2_aggregation: steward, v2_reconstruction: boundary,
+                      v2_freeze_inactive_rows: true}}
+suites:
+  feddms_v2_replay_gate: [G00, G01, G10, G11]
+  feddms_v2_memory_factorial: [V2-F00, V2-A00, V2-A01, V2-A10, V2-A11, V2-A20, V2-A21]
+  feddms_v2_reconstruction_factorial: [V2-R00, V2-R01, V2-R10, V2-R11, V2-R20, V2-R21, V2-R31]
+  feddms_v2_cifar10_screen: [G00, G01, G10, G11, V2-F00, V2-A00, V2-A01, V2-A10, V2-A11, V2-A20, V2-A21,
+                             V2-R01, V2-R11, V2-R21, V2-R31]
+  feddms_v2_projection_ablation: [FedDMS-v2-Reconstruct, FedDMS-v2-QP]
+  feddms_v2_ablations: [V2-X-seenCE, V2-X-KD, V2-X-recRound, V2-X-recJ20, V2-X-mu0.1, V2-X-sampleRec, V2-X-q1,
+                        V2-X-freeze]

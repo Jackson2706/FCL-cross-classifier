@@ -15,7 +15,7 @@ class Critic(nn.Module):
         self.num_classes = num_classes
 
         # activation functions:
-        self.softmax = nn.Softmax()
+        self.softmax = nn.Softmax(dim=1)
         self.sigmoid = nn.Sigmoid()
 
         # layers
@@ -217,7 +217,7 @@ class Critic_CIFAR(nn.Module):
         # aux-classifier fc
         self.fc_aux = nn.Linear(4 * 4 * 512, num_classes)
         # softmax and sigmoid
-        self.softmax = nn.Softmax()
+        self.softmax = nn.Softmax(dim=1)
         self.sigmoid = nn.Sigmoid()
 
     def forward(self, input):
@@ -290,7 +290,7 @@ class Critic_CIFAR100(nn.Module):
         # aux-classifier fc
         self.fc_aux = nn.Linear(4 * 4 * 512, num_classes)
         # softmax and sigmoid
-        self.softmax = nn.Softmax()
+        self.softmax = nn.Softmax(dim=1)
         self.sigmoid = nn.Sigmoid()
 
     def forward(self, input):

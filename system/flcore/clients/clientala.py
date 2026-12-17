@@ -15,7 +15,8 @@ class clientALA(Client):
 
         train_data = self.train_data
         self.ALA = ALA(self.id, self.loss, train_data, self.batch_size, 
-                    self.rand_percent, self.layer_idx, self.eta, self.device)
+                    self.rand_percent, self.layer_idx, self.eta, self.device,
+                       max_epochs=int(getattr(args, "ala_max_epochs", 100)))
 
     def train(self, task):
         trainloader = self.load_train_data(task=task)
@@ -55,4 +56,5 @@ class clientALA(Client):
         
 
     def local_initialization(self, received_global_model):
+        self.ALA.train_data = self.train_data
         self.ALA.adaptive_local_aggregation(received_global_model, self.model)

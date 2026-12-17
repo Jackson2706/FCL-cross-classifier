@@ -404,6 +404,20 @@ class Server(object):
         except Exception as error:
             print(f"[W&B] Warning: could not forward final summary: {error}")
 
+    def advance_baseline_task(self, task):
+        """Advance each legacy client's shard and metadata exactly once per task."""
+        self.current_task = task
+        if task == 0:
+            return
+        for client in self.clients:
+            if self.args.dataset == "WILDS":
+                data, labels = read_client_data_FCL_wilds(index=client.id, num_clients=self.num_clients,
+                                                         task=task, count_labels=True)
+            else:
+                data, labels = read_client_data(self.args.dataset, client.id, task=task,
+                                               classes_per_task=self.args.cpt, count_labels=True)
+            client.next_task(data, labels)
+
     def set_clients(self, clientObj):
         for i in range(self.num_clients):
             print(f"Creating client {i} ...")

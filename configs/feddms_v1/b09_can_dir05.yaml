@@ -1,0 +1,98 @@
+# B09: CAN (Rong et al., ICML 2025, PMLR 267) on the common protocol, seed 0, shared Dir 0.5.
+# Paper values are filled in; keys marked CHOICE are not given in the paper (main text + App. A)
+# and were chosen as recorded in the registry (B09).
+# Budgets are the historical corrected_v1 budgets (see FEDDMS_STAGE2_REPORT.md for the item-by-item diff).
+# Results are NOT comparable with any earlier run (new baseline, n_train 450 calibration split).
+algorithm: CAN
+method_id: B09
+generator_replay: false
+replay_mode: matched
+consolidation_kd_weight: 0.0
+compat_visualization_draw: false
+
+dataset: CIFAR100
+num_classes: 100
+model: ResNet18
+device: cuda
+device_id: "0"
+seed: 0
+log: true
+offlog: true
+out_folder: outputs/feddms_v1/baselines
+note: b09_can_dir05_s0
+times: 1
+prev: 0
+wandb:
+  enabled: true
+  mode: offline            # falls back to offline without a key
+  project: feddms-ijcai2027
+  group: B09/CIFAR100/shared_dir0.5_K20_T5
+  name: B09-shared_dir0.5_K20_T5-s0
+  tags: [baselines]
+  job_type: train
+  privacy_safe_mode: true
+
+# Protocol (shared order, Dir 0.5, n_train 450; rows 450-499 = calibration, 500-599 = test)
+data_dir: ~/data/cifar100-classes
+protocol_sha256_class_order: 7c388d2be5e1ad3fc6b0a549acf508f138adfccac968a5e705bb810e83b29775
+protocol_sha256_train_assign: b54647a89afdc99b2bd521e156fd709e23216600d723ab31d9a13980e7067ed3
+required_n_train: 450
+cifar_data_mode: partitioned_normalized
+num_tasks: 5
+cpt: 20
+num_clients: 20
+join_ratio: 1.0
+random_join_ratio: false
+client_drop_rate: 0.0
+time_threthold: 10000
+eval_gap: 1
+test_images_per_class: 100
+
+# Clients: Adam 1e-3, batch 64, 5 local epochs, replay 1:1
+optimizer: adam
+local_learning_rate: 0.001
+batch_size: 64
+learning_rate_decay: false
+learning_rate_decay_gamma: 1.0
+global_rounds: 20
+local_epochs: 5
+replay_real_synth_ratio: "1:1"
+local_loss_reduction: separate
+local_replay_weight: 1.0
+local_replay: true
+local_num_workers: 4
+bn_buffer_policy: fedavg_buffers
+
+# Server: generator (standard objective) and consolidation
+gen_type: advanced
+g_steps: 500
+generator_optimizer_lr: 0.0002
+generator_grad_clip: 10.0
+generator_batch_size: 128
+generator_lambda_cls: 1.0
+generator_lambda_kd: 1.0
+generator_lambda_bn: 0.1
+generated_samples_per_class: 200
+classifier_optimizer_lr: 0.001
+classifier_optimizer_momentum: 0.9
+classifier_epochs: 10
+
+# Instrumentation
+global_eval: true
+
+# ---- CAN (B09) ----
+can_lambda: 0.67           # App. A.3.2, Table 7 (best of 0.33 / 0.5 / 0.67)
+can_syn_batch: 256         # App. A.2 / Table 6 (CIFAR-100)
+can_lr_g: 0.002            # App. A.2 (Adam)
+can_profile_iters: 20      # App. A.3.3 (tau)
+can_buffer_size: 1250      # Table 1 / Table 9 headline buffer
+can_alpha_cur: 1.0         # CHOICE: base factors of Eq. 13 (R-DFCIL scaling; base values not given)
+can_alpha_pre: 1.0         # CHOICE
+can_kd_T: 2.0              # CHOICE: client KL temperature (TARGET client KD; not given)
+can_eps: 0.001             # CHOICE: Eq. 7 epsilon (not given)
+can_syn_rounds: 30         # CHOICE: TARGET/LANDER synthesis schedule (CAN uses their generator; schedule not given)
+can_g_steps: 80            # CHOICE: TARGET g_steps
+can_warmup: 20             # CHOICE: TARGET warmup rounds before training the reference model
+can_kd_steps: 50           # CHOICE: TARGET kd_steps for the reference model Pi
+can_ref_T: 20.0            # CHOICE: TARGET KD temperature for Pi
+can_ref_lr: 0.002          # CHOICE: TARGET student SGD lr (momentum 0.9, wd 1e-4)

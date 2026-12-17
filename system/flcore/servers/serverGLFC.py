@@ -1,9 +1,8 @@
 import copy
 
-import numpy as np
+from utils.data_utils import dataset_geometry
 import torch
 import torch.nn as nn
-import torch.optim as optim
 from flcore.clients.clientGLFC import GLFCClient, GradientEncodingNet
 from flcore.servers.serverbase import Server
 
@@ -14,6 +13,7 @@ class GLFCServer(Server):
         self.set_clients(GLFCClient)
         
         # Proxy Server Attributes for GLFC
+        self.side = dataset_geometry(args.dataset)[0]
         self.proxy_data = [] # Stores reconstructed images
         self.proxy_labels = []
         self.best_old_model = None
@@ -21,52 +21,26 @@ class GLFCServer(Server):
         
         # Gradient Encoding Net (Same as clients)
         self.gamma_net = GradientEncodingNet(args.num_classes).to(self.device)
-        # self.gamma_net.load_state_dict(torch.load("gamma_net.pth"))
 
-    def reconstruct_prototypes(self, client_gradients):
-        """
-        Reconstructs images from gradients received from clients.
-        This is the 'Deep Leakage' part performed by the Proxy Server.
-        [cite: 221, 222]
-        """
-        reconstructed_images = []
-        reconstructed_labels = []
-        
-        criterion = nn.CrossEntropyLoss()
-        
-        print("Proxy Server: Reconstructing prototypes from gradients...")
-        
-        for grads in client_gradients:
-            # Initialize dummy data (Gaussian noise)
-            dummy_data = torch.randn((1, 3, 32, 32), device=self.device).requires_grad_(True)
-            # Infer label from gradient (usually the gradient of the last layer is negative at target class)
-            # Simplified: assuming we know the label index corresponding to the grad
-            dummy_label = torch.tensor([0], device=self.device) # Placeholder
-            
-            optimizer = torch.optim.LBFGS([dummy_data])
-            
-            # Reconstruction Loop [cite: 228, 229]
-            for iters in range(10): # Short iterations for demo
-                def closure():
-                    optimizer.zero_grad()
-                    pred = self.gamma_net(dummy_data)
-                    dummy_loss = criterion(pred, dummy_label)
-                    
-                    dummy_dy_dx = torch.autograd.grad(dummy_loss, self.gamma_net.parameters(), create_graph=True)
-                    
-                    grad_diff = 0
-                    for gx, gy in zip(dummy_dy_dx, grads):
-                        grad_diff += ((gx - gy) ** 2).sum()
-                    
-                    grad_diff.backward()
-                    return grad_diff
-                
-                optimizer.step(closure)
-            
-            reconstructed_images.append(dummy_data.detach())
-            reconstructed_labels.append(dummy_label)
-            
-        return reconstructed_images, reconstructed_labels
+    def reconstruct(self, gradients):
+        # One prototype per message. The output bias gradient identifies the class.
+        label = gradients[-1].argmin().view(1)
+        side = self.side
+        dummy = torch.randn(1, 3, side, side, device=self.device, requires_grad=True)
+        opt = torch.optim.LBFGS([dummy], max_iter=1)
+
+        def closure():
+            opt.zero_grad()
+            ce = nn.functional.cross_entropy(self.gamma_net(dummy), label)
+            grads = torch.autograd.grad(ce, self.gamma_net.parameters(), create_graph=True)
+            distance = sum((g - ref).square().sum() for g, ref in zip(grads, gradients))
+            dummy.grad, = torch.autograd.grad(distance, dummy)
+            return distance
+
+        for _ in range(int(getattr(self.args, "glfc_proxy_steps", 10))):
+            opt.step(closure)
+        self.proxy_data.append(dummy.detach())
+        self.proxy_labels.append(label)
 
     def select_best_model(self, candidates):
         """
@@ -96,51 +70,26 @@ class GLFCServer(Server):
         return best_model
 
     def train(self):
-        """
-        Main FCIL Training Loop with Proxy Server Logic.
-        """
-        # History of global models for selection
-        model_history = [] 
-
-        for task in range(self.N_TASKS):
-            print(f"\n=== Starting Task {task} ===")
-            self.current_task = task
-            # self._handle_task_transition(task) # Base helper to load data
-            
-            # 1. Receive Gradients & Reconstruct (First round of new task)
-            # In a real system, we'd query clients. Here we simulate receiving from selected clients.
-            if task > 0:
-                # Simulate receiving gradients from a client detecting transition
-                # In real code: call client.generate_prototype_gradients()
-                # self.proxy_data = self.reconstruct_prototypes(received_grads)
-                pass
-
-            # 2. Select Best Old Model 
-            # Proxy server picks best model from history using reconstructed data
-            if len(model_history) > 0 and len(self.proxy_data) > 0:
-                self.best_old_model = self.select_best_model(model_history)
-            else:
-                self.best_old_model = copy.deepcopy(self.global_model)
-
-            for round in range(self.global_rounds):
-                print(f"Round {round} (Task {task})")
-                
+        history = []
+        for task in range(self.args.num_tasks):
+            old = sorted({int(y) for c in self.clients for y in c.classes_so_far}) if task else []
+            if task:
+                for client in self.clients:
+                    for gradients in client.finish_task(self.global_model, self.gamma_net):
+                        self.reconstruct(gradients)
+                self.best_old_model = self.select_best_model(history)
+            self.advance_baseline_task(task)
+            new = {int(y) for c in self.clients for y in c.current_labels} - set(old)
+            for client in self.clients:
+                client.old_classes = old
+                client.active = old + sorted(new)
+                client.best_old_model = self.best_old_model
+            for r in range(self.global_rounds):
                 self.selected_clients = self.select_clients()
-                
-                # Send Global Model AND Best Old Model to clients
-                self.send_models() 
+                self.send_models()
                 for client in self.selected_clients:
-                    # Explicitly set the best old model for L_RD
-                    client.best_old_model = copy.deepcopy(self.best_old_model)
-                    
-                    # Run local training
-                    client.train()
-                
+                    client.train(task)
                 self.receive_models()
                 self.aggregate_parameters()
-                
-                # Save current global model to history for future selection
-                if round % 5 == 0:
-                    model_history.append(copy.deepcopy(self.global_model))
-                    
-                self.eval(task, round, flag="global")
+                self.eval(task, task * self.global_rounds + r, flag="global")
+            history.append(copy.deepcopy(self.global_model).eval().requires_grad_(False))

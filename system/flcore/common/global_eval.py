@@ -21,7 +21,7 @@ class GlobalEvaluator:
         self.cpt, self.test_per_class, self.device = cpt, test_per_class, device
         self.out_dir, self.batch_size = out_dir, batch_size
         self._cache = {}
-        self.matrices = {"pre": [], "post": []}
+        self.matrices = {"pre": [], "post": [], "pre_seen_masked": [], "post_seen_masked": []}
         self.records = []
 
     def _task_data(self, task):
@@ -46,21 +46,35 @@ class GlobalEvaluator:
 
     @torch.no_grad()
     def accuracy(self, model):
+        """Per task slot, argmax over all C outputs (the historical protocol metric)."""
+        return self._accuracies(model, None)[0]
+
+    @torch.no_grad()
+    def _accuracies(self, model, task):
+        """(all-output accuracies for every slot, seen-masked accuracies for slots 0..task). Seen-masked: argmax
+        restricted to the classes of slots 0..task, the class-incremental prediction space (unseen classes
+        excluded); computed from the same forward pass."""
         buffers = [b.detach().clone() for b in model.buffers()]
-        accs = []
+        accs, accs_seen = [], []
+        seen = None if task is None else torch.unique(torch.cat([self._task_data(t)[1] for t in range(task + 1)]))
         with isolated_rng(), preserved_module_mode(model), torch.autocast(self.device_type, enabled=False):
             model.eval()
             for t in range(self.num_tasks):
                 x, y = self._task_data(t)
-                correct = 0
+                correct = correct_seen = 0
                 for start in range(0, len(y), self.batch_size):
-                    out = model(x[start:start + self.batch_size].to(self.device).float())
-                    correct += int((out.argmax(1).cpu() == y[start:start + self.batch_size]).sum())
+                    out = model(x[start:start + self.batch_size].to(self.device).float()).cpu()
+                    yb = y[start:start + self.batch_size]
+                    correct += int((out.argmax(1) == yb).sum())
+                    if seen is not None and t <= task:
+                        correct_seen += int((seen[out[:, seen].argmax(1)] == yb).sum())
                 accs.append(correct / len(y))
+                if seen is not None and t <= task:
+                    accs_seen.append(correct_seen / len(y))
         for before, after in zip(buffers, model.buffers()):
             if not torch.equal(before, after):
                 raise AssertionError("global evaluation changed a model buffer")
-        return accs
+        return accs, accs_seen
 
     @property
     def device_type(self):
@@ -68,19 +82,22 @@ class GlobalEvaluator:
 
     def evaluate(self, model, phase, task, global_round):
         """phase: 'round' (after an ordinary sync), 'pre' or 'post' (around consolidation)."""
-        accs = self.accuracy(model)
+        accs, accs_seen = self._accuracies(model, int(task))
         record = {"phase": phase, "task": int(task), "global_round": int(global_round),
-                  "acc": accs, "seen_avg": float(np.mean(accs[:task + 1]))}
+                  "acc": accs, "seen_avg": float(np.mean(accs[:task + 1])),
+                  "acc_seen_masked": accs_seen, "seen_avg_masked": float(np.mean(accs_seen))}
         self.records.append(record)
         if phase in self.matrices:
             self.matrices[phase].append(accs)
+            self.matrices[f"{phase}_seen_masked"].append(accs_seen)
         if self.out_dir:
             os.makedirs(self.out_dir, exist_ok=True)
             with open(os.path.join(self.out_dir, "global_eval.jsonl"), "a") as handle:
                 handle.write(json.dumps(record) + "\n")
-            if phase in self.matrices:
-                with open(os.path.join(self.out_dir, f"global_acc_matrix_{phase}.csv"), "w", newline="") as handle:
-                    csv.writer(handle).writerows(self.matrices[phase])
+            if phase in ("pre", "post"):
+                for name in (phase, f"{phase}_seen_masked"):  # rows of the masked matrix have length b + 1
+                    with open(os.path.join(self.out_dir, f"global_acc_matrix_{name}.csv"), "w", newline="") as handle:
+                        csv.writer(handle).writerows(self.matrices[name])
                 self.write_summary()
         return record
 
@@ -102,6 +119,10 @@ class GlobalEvaluator:
         if len(post) == self.num_tasks:
             out["final_average_accuracy"] = float(np.mean(post[-1]))
             out["final_forgetting"] = forgetting(post)
+        masked = self.matrices.get("post_seen_masked", [])
+        if len(masked) == self.num_tasks:  # primary class-incremental metric (unseen classes excluded)
+            out["final_average_accuracy_seen_masked"] = float(np.mean(masked[-1]))
+            out["final_forgetting_seen_masked"] = forgetting(masked)
         return out
 
     def write_summary(self):

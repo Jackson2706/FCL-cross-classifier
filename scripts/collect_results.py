@@ -31,9 +31,17 @@ DATASET_ORDER = ("cifar10", "cifar100", "imagenet100_64")
 PROTOCOL_ORDER = ("iid", "dir05", "dir01")
 
 
-def manifest_hashes():
-    m = R.read_json(os.path.join(R.REPO, "outputs", "feddms_v1_protocols", "MANIFEST.json"), {})
-    return m.get("protocols", {})
+def protocol_matches(cfg):
+    """The run's pinned partition hashes equal the arrays rebuilt from configs/protocols (False if unbuildable)."""
+    sys.path.insert(0, os.path.join(R.REPO, "system"))
+    import types
+    from flcore.common import protocol
+    try:
+        order, assign, _ = protocol.arrays(types.SimpleNamespace(**cfg))
+    except (protocol.ProtocolError, OSError, KeyError):
+        return False
+    return [protocol.array_sha256(order), protocol.array_sha256(assign)] == \
+        [cfg.get("protocol_sha256_class_order"), cfg.get("protocol_sha256_train_assign")]
 
 
 def discover(runs_root, matrix):
@@ -69,16 +77,14 @@ def discover(runs_root, matrix):
     return found, problems
 
 
-def row_of(key, rec, protocols):
+def row_of(key, rec):
     cfg = rec["config"]
-    proto_name = os.path.basename(cfg["protocol_dir"])
-    pinned = protocols.get(proto_name, {})
-    hashes_ok = (pinned.get("sha256_class_order") == cfg.get("protocol_sha256_class_order")
-                 and pinned.get("sha256_train_assign") == cfg.get("protocol_sha256_train_assign"))
+    proto_name = cfg.get("protocol") or os.path.basename(cfg.get("protocol_dir", ""))
+    hashes_ok = protocol_matches(cfg)
     m = R.metrics(rec["result_dir"])
     row = {"dataset": key[0], "protocol": key[1], "method": key[2], "seed": key[3], "phase": rec["phase"],
            "source": rec["source"], "scientific_config_sha256": R.scientific_hash(cfg),
-           "protocol_files": proto_name, "protocol_hashes_match_manifest": hashes_ok,
+           "protocol_files": proto_name, "protocol_hashes_match_rebuilt": hashes_ok,
            "result_dir": os.path.relpath(rec["result_dir"], R.REPO)}
     row.update({k: m.get(k) for k in ENDPOINTS})
     row["per_task_final"] = m["per_task_final"]
@@ -104,7 +110,7 @@ def aggregate(rows, problems):
         if not complete:
             missing = [s for s in SEEDS if s not in seeds]
             problems.append(((d, p, m, None), "MISSING_SEEDS", f"missing seeds {missing} ({ph})"))
-        if any(not r["protocol_hashes_match_manifest"] for r in rs):
+        if any(not r["protocol_hashes_match_rebuilt"] for r in rs):
             g["status"] = "PROTOCOL_HASH_MISMATCH"
             problems.append(((d, p, m, None), "PROTOCOL_HASH_MISMATCH", "pinned hashes differ from MANIFEST.json"))
         for e in ENDPOINTS:
@@ -185,8 +191,7 @@ def main(argv=None):
     ap.add_argument("--no-matrix", action="store_true", help="ignore the historical CIFAR-100 matrix")
     a = ap.parse_args(argv)
     found, problems = discover(a.runs_root, {} if a.no_matrix else R.matrix_runs())
-    protocols = manifest_hashes()
-    rows = [row_of(k, rec, protocols) for k, rec in found]
+    rows = [row_of(k, rec) for k, rec in found]
     rows = [r for r in rows if not a.phase or r["phase"] == a.phase]
     rows.sort(key=lambda r: (r["dataset"], r["protocol"], r["method"], r["seed"]))
     groups = aggregate(rows, problems)

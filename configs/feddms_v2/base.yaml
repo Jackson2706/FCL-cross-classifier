@@ -1,0 +1,38 @@
+# FedDMS v2 strict defaults (docs/FedDMS_V2_EXPERIMENT_PROTOCOL.md). Applied on top of the verified, materialized A01
+# config of the chosen dataset/protocol/seed (configs/experiments/<dataset>/<protocol>/A01__s<seed>.yaml): optimizer,
+# learning rate, batch, local epochs, rounds, augmentation, BN policy and classifier are inherited unchanged
+# (scripts/feddms_v2_launch.py check_inherited). Every value below is provisional and untuned.
+algorithm: FedDMSv2
+config_version: v2s-2  # bump when code semantics change: older attempts become STALE
+replay_mode: matched
+consolidation_kd_weight: 0.0
+local_replay: true
+global_eval: true
+recovery_diagnostics: false
+# ---- method switches (every cell sets all of them; validated by main.py and check_v2) ----
+v2_replay_source: real          # real | synthetic (gate controls G00/G10) | none
+v2_assignment: random           # uniform | random | conflict | aggregation            [M1.8]
+v2_aggregation: steward         # fedavg (true FedAvg) | ordinary | steward             [A.1]-[A.5]
+v2_loss_mask: active            # active (A_k) | seen (C_seen) | all (legacy)          [L.1]
+v2_freeze_inactive_rows: false  # strict row freezing incl. Adam state                  [L.6]
+v2_reconstruction: "off"        # off | round | boundary | every_J                      [R.7]
+v2_rec_weighting: class         # class | sample                                        [R.3]
+v2_rec_freeze_missing: true     # freeze rows of seen classes without reconstruction data
+v2_interference: pairwise       # pairwise | dualqp (optional, FedDMS-v2-QP)             [M1.7], [Q.5]
+v2_solver: heuristic            # heuristic (seeded local search) | exact (enumeration, small instances only)
+v2_consolidation: false         # synthetic controls: server classifier consolidation off
+# ---- numeric settings ----
+v2_memory_budget: 50            # M_k exemplars per client (screening)
+v2_kd_weight: 0.0               # lambda_d; KD off in the minimal core comparison       [L.5]
+v2_kd_temperature: 2.0
+v2_concentration: 0.5           # B = max(1, ceil(0.5 |C_old|))
+v2_redundancy: 2                # q_c
+v2_m_min: 1
+v2_lambda_I: 1.0                # interference weight
+v2_alpha: 1.0                   # aggregation-aware utility U = alpha Q + beta U_align
+v2_beta: 1.0
+v2_rho_r: 0.1                   # dual-QP residual r_c = rho_r R_c (provisional)        [Q.1]
+v2_rec_iters: 10                # J_rec in {1, 5, 10, 20}
+v2_rec_mu: 0.01                 # proximal mu > 0
+v2_rec_lr_scale: 1.0            # eta = scale / L_hat, scale in (0, 2)
+v2_rec_every: 1                 # J for every_J

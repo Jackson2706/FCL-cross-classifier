@@ -50,9 +50,10 @@ def test_generator_table4_shape():
 def test_can_end_to_end(world, tmp_path, monkeypatch):
     data_dir, proto_dir, _ = world
     monkeypatch.chdir(tmp_path)
-    server = build_server(CANServer, genreplay_args(data_dir, proto_dir, str(tmp_path / "o"), **CAN_KEYS))
+    server = build_server(CANServer, genreplay_args(data_dir, proto_dir, str(tmp_path / "o"), batch_size=64, **CAN_KEYS))
     server.train()
-    assert sorted(server.pools) == [0, 1, 2, 3]
+    assert all(c.optimizer.state for c in server.clients)  # sub-batch shards trained
+    assert sorted(server.pools) == [0, 1, 2]  # no pool after the final task (never replayed)
     assert all(len(y) == 3 * 8 for _, y in server.pools.values())
     for t, (_, y) in server.pools.items():  # each pool holds only that task's classes
         assert set(y.tolist()) <= set(server.expertise_log[t])

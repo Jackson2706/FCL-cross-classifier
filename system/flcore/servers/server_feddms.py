@@ -41,6 +41,7 @@ from flcore.feddms import projection as pj
 from flcore.feddms import stewardship as st
 from flcore.servers.server_genreplay import GenReplayServer
 from torch import optim
+from flcore.common.protocol import arrays as protocol_arrays
 
 SWITCHES = {
     "feddms_assignment": ("none", "uniform", "random", "conflict"),
@@ -228,7 +229,7 @@ class FedDMSServer(GenReplayServer):
         if "skipped" not in gen_log:
             self._generator_version += 1
         # freeze the probes of the classes completed now, from the generator after this boundary's training
-        order = np.load(self.args.class_order_path, allow_pickle=False)
+        order = protocol_arrays(self.args)[0]
         order = order[0] if order.ndim == 2 else order
         new_classes = [int(c) for c in order[task * self.args.cpt:(task + 1) * self.args.cpt]]
         with isolated_rng():

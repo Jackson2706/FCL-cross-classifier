@@ -8,7 +8,7 @@ Task 0: plain CE. Task t >= 1, at the first round of the task:
 - w_c^t = 1 / max(Acc_c^t, eps) (Eq. 7); the personalised buffer gives task t a share
   w_c^t / sum w (Eq. 8), largest remainder.
 
-Every local step: alpha_new * CE(new batch) + alpha_pre * KL(model || old global model) on a
+Every local step: alpha_new * CE(new batch) + alpha_pre * KL(old global model || model) on a
 buffer batch (Eq. 9), with alpha from Eq. 13-14 (R-DFCIL scaling).
 """
 
@@ -18,7 +18,7 @@ import math
 import torch
 import torch.nn.functional as F
 from flcore.clients.client_genreplay import clientGenReplay
-from flcore.clients.client_pro import required
+from flcore.clients.client_pro import normalise, required
 
 
 def alphas(task, cpt, base_cur, base_pre):
@@ -86,7 +86,8 @@ class clientCAN(clientGenReplay):
                 opt.step()
                 it += 1
                 if max_iters and it >= max_iters:
-                    return
+                    return it
+        return it
 
     def _profile(self, loader, task, gen):
         size = int(required(self.args, "can_buffer_size"))
@@ -97,9 +98,10 @@ class clientCAN(clientGenReplay):
             else torch.optim.SGD(probe.parameters(), lr=self.learning_rate)
         iters = int(required(self.args, "can_profile_iters"))
         while iters > 0:  # tau iterations, cycling the loader if it is shorter
-            before = iters
-            self._steps(probe, opt, loader, uniform, task, gen, max_iters=iters)
-            iters -= min(before, max(1, len(loader)))
+            completed = self._steps(probe, opt, loader, uniform, task, gen, max_iters=iters)
+            if not completed:
+                break  # no trainable batch on this shard
+            iters -= completed
         probe.eval()
         eps = float(required(self.args, "can_eps"))
         accs, offset = [], 0
@@ -113,7 +115,7 @@ class clientCAN(clientGenReplay):
         return self._draw(counts, gen)
 
     def train(self, task=None):
-        loader = self.load_train_data(task=task)
+        loader = self._loader(self.load_train_data(task=task).dataset)
         gen = torch.Generator().manual_seed(int(self.local_seed))
         self.model.to(self.device)
         if not self.pools or self.old_model is None:
@@ -132,3 +134,15 @@ class clientCAN(clientGenReplay):
                 self.buffer_task = task
             self._steps(self.model, self.optimizer, loader, self.buffer, task, gen)
         self.train_time_cost["num_rounds"] += 1
+
+    @torch.no_grad()
+    def class_accuracy(self, model, task):
+        """{class: (correct, total)} of ``model`` on this client's current-task shard (CAN Eq. 2)."""
+        data = self.load_train_data(task=task).dataset
+        if len(data.X) == 0:
+            return {}
+        model.eval()
+        preds = torch.cat([model(normalise(data.X[i:i + 500]).to(self.device)).argmax(1).cpu()
+                           for i in range(0, len(data.X), 500)])
+        y = torch.as_tensor(data.Y).long()
+        return {c: (int((preds[y == c] == c).sum()), int((y == c).sum())) for c in torch.unique(y).tolist()}

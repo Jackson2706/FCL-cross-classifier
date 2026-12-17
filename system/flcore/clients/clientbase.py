@@ -190,7 +190,8 @@ class Client(object):
         elif self.args.dataset == "WILDS":
             train_data = read_client_data_FCL_wilds(index=self.id, num_clients=self.args.num_clients, task=task, count_labels=False, train=True)
         
-        return DataLoader(train_data, batch_size=batch_size, shuffle=True, drop_last=True)
+        # an empty shard (Dirichlet allocations allow it) yields no batches; RandomSampler rejects 0 samples
+        return DataLoader(train_data, batch_size=batch_size, shuffle=len(train_data) > 0, drop_last=True)
 
     def load_test_data(self, task, batch_size=None):
         if batch_size == None:

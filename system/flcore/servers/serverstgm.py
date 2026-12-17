@@ -57,26 +57,7 @@ class FedSTGM(Server):
                     u.available_labels_past = list(available_labels_past)
 
             else:
-                self.current_task = task
-
-                torch.cuda.empty_cache()
-                for i in range(len(self.clients)):
-
-                    if self.args.dataset == 'IMAGENET1k':
-                        train_data, label_info = read_client_data_FCL_imagenet1k(i, task=task, classes_per_task=self.args.cpt,
-                                                                                 count_labels=True)
-                    elif self.args.dataset == 'CIFAR100':
-                        train_data, label_info = read_client_data_FCL_cifar100(i, task=task, classes_per_task=self.args.cpt,
-                                                                               count_labels=True)
-                    elif self.args.dataset == 'CIFAR10':
-                        train_data, label_info = read_client_data_FCL_cifar10(i, task=task, classes_per_task=self.args.cpt,
-                                                                               count_labels=True)
-                    else:
-                        raise NotImplementedError("Not supported dataset")
-
-                    # update dataset
-                    self.clients[i].next_task(train_data, label_info)  # assign dataloader for new data
-                    # print(self.clients[i].task_dict)
+                self.advance_baseline_task(task)
 
                 # update labels info.
                 available_labels = set()
@@ -194,8 +175,8 @@ class FedSTGM(Server):
         """
         all_domain_grads = []
         flatten_meta_weights = torch.cat([param.view(-1) for param in meta_weights.parameters()])
-        for i_domain in range(self.num_clients):
-            domain_grad_diffs = [torch.flatten(inner_param - meta_param) for inner_param, meta_param in
+        for i_domain in range(len(inner_weights)):
+            domain_grad_diffs = [torch.flatten(inner_param.detach() - meta_param.detach()) for inner_param, meta_param in
                                  zip(inner_weights[i_domain].parameters(), meta_weights.parameters())]
             domain_grad_vector = torch.cat(domain_grad_diffs)
             all_domain_grads.append(domain_grad_vector)
@@ -210,21 +191,18 @@ class FedSTGM(Server):
 
             # Step 2: Determine scaling factors to balance the norms
             # Example: Scale all norms to a target value (e.g., the average norm)
-            target_norm = torch.mean(torch.tensor(domain_grad_norms))
+            target_norm = torch.stack(domain_grad_norms).mean()
             scaling_factors = [target_norm / norm if norm > 0 else 1.0 for norm in domain_grad_norms]
 
             # Step 3: Scale gradient vectors
-            balanced_retain_grads = [grad * scale for grad, scale in zip(domain_grad_norms, scaling_factors)]
+            balanced_retain_grads = [grad * scale for grad, scale in zip(all_domain_grads, scaling_factors)]
 
             # Step 4: Stack the balanced gradients into a tensor
             all_domains_grad_tensor = torch.stack(balanced_retain_grads).t()
         else:
             all_domains_grad_tensor = torch.stack(all_domain_grads).t()
 
-        all_domains_grad_tensor = torch.stack(all_domain_grads).t()
-
-        # print(all_domains_grad_tensor)
-        g = self.stgm_low(all_domains_grad_tensor, self.num_clients)
+        g = self.stgm_low(all_domains_grad_tensor, len(inner_weights))
 
         flatten_meta_weights += g * lr_meta
 

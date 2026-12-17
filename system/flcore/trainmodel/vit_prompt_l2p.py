@@ -585,7 +585,7 @@ class VitL2P(BaseNetwork):
             prompt_length=prompt_length,
             prompt_pool=prompt_pool,
             pool_size=pool_size,
-            top_k=5,
+            top_k=min(5, pool_size),
             prompt_key=True,
         )
         self.last = nn.Linear(768, num_classes)
@@ -593,7 +593,27 @@ class VitL2P(BaseNetwork):
         # self.prompt = Prompt()
         self.feat = vit_model
 
-    def forward(self, x, return_outputs=True):
+    def load_backbone(self, path):
+        """Load a local timm-style ViT-B/16 checkpoint, leaving prompts and head fresh."""
+        state = torch.load(path, map_location="cpu", weights_only=True)
+        state = state.get("state_dict", state.get("model", state))
+        weights = {k.removeprefix("module.").removeprefix("feat."): v for k, v in state.items()}
+        backbone = self.feat.state_dict()
+        for key, target in backbone.items():
+            if key.startswith(("prompt.", "head.", "pos_embed_prompt")):
+                continue
+            source = weights[key]
+            if key == "pos_embed" and source.shape != target.shape:
+                grid = source[:, 1:].transpose(1, 2)
+                side = int(grid.shape[-1] ** 0.5)
+                grid = grid.reshape(1, source.shape[-1], side, side)
+                grid = torch.nn.functional.interpolate(grid, size=self.feat.patch_embed.grid_size,
+                                                       mode="bicubic", align_corners=False)
+                source = torch.cat([source[:, :1], grid.flatten(2).transpose(1, 2)], dim=1)
+            backbone[key] = source
+        self.feat.load_state_dict(backbone)
+
+    def forward(self, x, return_outputs=True, return_pull=False):
         with torch.no_grad():
             cls_features = self.feat.forward_features(x, use_prompt=False)
             cls_features = cls_features["x"][:, 0, :]
@@ -607,6 +627,8 @@ class VitL2P(BaseNetwork):
 
         # self.prompt_idx = outputs['prompt_idx']
         # print(self.prompt_idx)
+        if return_pull:
+            return outputs, res["reduce_sim"]
         if return_outputs:
             return outputs
         else:

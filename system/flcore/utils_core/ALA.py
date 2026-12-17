@@ -1,5 +1,6 @@
 import copy
 import random
+import warnings
 from typing import List, Tuple
 
 import numpy as np
@@ -19,7 +20,7 @@ class ALA:
                 eta: float = 1.0,
                 device: str = 'cpu', 
                 threshold: float = 0.1,
-                num_pre_loss: int = 10) -> None:
+                num_pre_loss: int = 10, max_epochs: int = 100) -> None:
         """
         Initialize ALA module
 
@@ -46,6 +47,7 @@ class ALA:
         self.rand_percent = rand_percent
         self.layer_idx = layer_idx
         self.eta = eta
+        self.max_epochs = max_epochs
         self.threshold = threshold
         self.num_pre_loss = num_pre_loss
         self.device = device
@@ -71,7 +73,10 @@ class ALA:
 
         # randomly sample partial local training data
         rand_ratio = self.rand_percent / 100
-        rand_num = int(rand_ratio*len(self.train_data))
+        if len(self.train_data) < 2:
+            local_model.load_state_dict(global_model.state_dict())
+            return
+        rand_num = min(len(self.train_data), max(2, int(rand_ratio * len(self.train_data))))
         rand_idx = random.randint(0, len(self.train_data)-rand_num)
 
         indices = list(range(rand_idx, rand_idx + rand_num))
@@ -83,7 +88,7 @@ class ALA:
         params = list(local_model.parameters())
 
         # deactivate ALA at the 1st communication iteration
-        if torch.sum(params_g[0] - params[0]) == 0:
+        if all(torch.equal(g, p) for g, p in zip(params_g, params)):
             return
 
         # preserve all the updates in the lower layers
@@ -120,7 +125,7 @@ class ALA:
         # weight learning
         losses = []  # record losses
         cnt = 0  # weight training iteration counter
-        while True:
+        while cnt < self.max_epochs:
             for x, y in rand_loader:
                 if type(x) == type([]):
                     x[0] = x[0].to(self.device)
@@ -156,6 +161,8 @@ class ALA:
                     '\tALA epochs:', cnt)
                 break
 
+        else:
+            warnings.warn(f"Client {self.cid} ALA reached {self.max_epochs} epochs before convergence")
         self.start_phase = False
 
         # obtain initialized local model

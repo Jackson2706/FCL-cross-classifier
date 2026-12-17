@@ -5,15 +5,9 @@ their mechanisms act at task boundaries:
 - FeDMRA: Eq. 5-8 split the global exemplar budget M over clients (model-shift index
   b_c + sample index d_c, clipped to [m_min, m_max]) and then over each client's classes;
   each client rebuilds its cache by Re-Fed gradient-norm selection.
-- FedCBDR: global-perspective replay. Leverage scores of the concatenated task features
-  (fp64 thin SVD) define one sampling distribution over every client's samples; i.i.d.
-  draws continue until N distinct exemplars are picked (fills the matched budget), which stay
-  on their clients. ISVD encryption leaves the scores unchanged once each client undoes its
-  own P_k (tests/test_reference_baselines.py), so it is not simulated.
-- FEAT-F: FedCBDR replay + fixed ETF head, GSA loss and EGC inference correction.
-- CLIF-F: per view (global model + k client models) l_p Lewis weights of the concatenated
-  task features; per client the fused max-over-views score drives i.i.d. draws until m
-  distinct exemplars, repeats kept as frequency weights.
+- FedCBDR and FEAT-F use global leverage draws. CLIF uses max-fused Lewis scores.
+  Each uses fixed replacement draws, one cached row per distinct index, and row
+  scaling times multiplicity for the classification objective.
 """
 
 import copy
@@ -65,6 +59,25 @@ class ExemplarServer(GenReplayServer):
         return log
 
 
+def bounded_allocation(weights, budget, minimum, maximum):
+    """Reassign clipped seats until the feasible global budget is exhausted."""
+    n = len(weights)
+    if not n:
+        return []
+    if minimum < 0 or minimum > maximum or minimum * n > budget:
+        raise ValueError("infeasible minimum memory allocation")
+    budget = min(budget, maximum * n)
+    if not sum(weights):
+        weights = [1] * n
+    result = [min(max(m, minimum), maximum) for m in allocate(weights, budget)]
+    while sum(result) != budget:
+        gap = budget - sum(result)
+        room = [maximum - m if gap > 0 else m - minimum for m in result]
+        seats = allocate(room, abs(gap))
+        result = [m + (s if gap > 0 else -s) for m, s in zip(result, seats)]
+    return result
+
+
 class FeDMRAServer(ExemplarServer):
     client_class = clientFeDMRA
 
@@ -93,8 +106,8 @@ class FeDMRAServer(ExemplarServer):
         b = {cid: s / (sum(shift.values()) or 1.0) for cid, s in shift.items()}
         d = {cid: s / (sum(share.values()) or 1.0) for cid, s in share.items()}
         cids = sorted(shift)
-        m_c = allocate([d[c] + b[c] for c in cids], M)  # Eq. 7
-        m_c = {cid: min(max(m, m_min), m_max) for cid, m in zip(cids, m_c)}  # Eq. 4 bounds
+        quotas = bounded_allocation([d[c] + b[c] for c in cids], M, m_min, m_max)
+        m_c = dict(zip(cids, quotas))
         totals = {}
         for (cid, c), n in self.class_counts.items():
             totals[c] = totals.get(c, 0) + n
@@ -116,6 +129,8 @@ class FeDMRAServer(ExemplarServer):
 def leverage_scores(feature_blocks, rtol=1e-10):
     """Row leverage scores of the stacked feature matrix (fp64 thin SVD, numerical rank)."""
     X = torch.cat(feature_blocks).double()
+    if not len(X):
+        return X.new_empty(0)
     U, S, _ = torch.linalg.svd(X, full_matrices=False)
     r = int((S > rtol * S[0]).sum())
     return (U[:, :r] ** 2).sum(1)
@@ -181,6 +196,18 @@ def lewis_weights(A, p, iters=50, tol=1e-6, ridge=1e-8):
     return w
 
 
+def replay_draws(scores, n, exponent, gen):
+    """Fixed IID draws and per-distinct-row CE weights, preserving first draw order for caps."""
+    scores = scores.double()
+    if not len(scores) or n == 0:
+        return torch.empty(0, dtype=torch.long), scores[:0]
+    probs = scores / scores.sum() if scores.sum() > 0 else torch.full_like(scores, 1 / len(scores))
+    draws = torch.multinomial(probs, n, replacement=True, generator=gen)
+    idx = torch.tensor(list(dict.fromkeys(draws.tolist())), dtype=torch.long)
+    count = torch.bincount(draws, minlength=len(scores))[idx]
+    return idx, count * (n * probs[idx]).pow(-1 / exponent)
+
+
 class FedCBDRServer(ExemplarServer):
     client_class = clientFedCBDR
 
@@ -190,19 +217,19 @@ class FedCBDRServer(ExemplarServer):
         p = leverage_scores(blocks)  # Eq. 6 (normalised inside the sampler; all-zero -> uniform)
         gen = torch.Generator().manual_seed(int(self.args.seed) * 104729 + task)
         cap = getattr(self.args, "cbdr_client_cap", None)  # Sec. 3: |B_k| <= M on every client (paper registry)
-        owner = room = None
-        if cap is not None:
-            owner = torch.repeat_interleave(torch.arange(len(blocks)), torch.tensor([len(b) for b in blocks]))
-            room = [int(cap) - (0 if c.cache_y is None else len(c.cache_y)) for c in self.clients]
-        picked = torch.sort(draw_distinct(p, n_s, gen, owner, room)[0]).values
+        picked, weights = replay_draws(p, n_s, 2, gen)
         offsets = torch.cumsum(torch.tensor([0] + [len(b) for b in blocks]), 0)
         log = {}
         for k, client in enumerate(self.clients):
-            mine = picked[(picked >= offsets[k]) & (picked < offsets[k + 1])] - offsets[k]
+            mask = (picked >= offsets[k]) & (picked < offsets[k + 1])
+            mine, scale = picked[mask] - offsets[k], weights[mask]
+            if cap is not None:
+                room = max(0, int(cap) - (0 if client.cache_y is None else len(client.cache_y)))
+                mine, scale = mine[:room], scale[:room]
             if len(mine):
-                client.add_exemplars(task, mine)
+                client.add_exemplars(task, mine, scale)
             log[client.id] = int(len(mine))
-        return {"fedcbdr_selected": log, "unique": int(len(picked))}
+        return {"fedcbdr_selected": log, "unique": sum(log.values()), "draws": n_s if len(p) else 0}
 
 
 class FEATServer(FedCBDRServer):
@@ -270,10 +297,8 @@ class CLIFServer(ExemplarServer):
         for client, score in zip(self.clients, fused):
             if len(score) == 0:
                 continue
-            if len(score) <= m:
-                idx, count = torch.arange(len(score)), torch.ones(len(score), dtype=torch.long)
-            else:
-                idx, count = draw_distinct(score, m, gen)
-            client.add_exemplars(task, idx.repeat_interleave(count))  # FWT: a row counts once per draw
-            log[client.id] = {"distinct": int(len(idx)), "draws": int(count.sum())}
+            idx, scale = replay_draws(score, m, p, gen)
+            if len(idx):
+                client.add_exemplars(task, idx, scale)
+            log[client.id] = {"distinct": int(len(idx)), "draws": m}
         return {"clif_selected": log, "views": [-1] + chosen}

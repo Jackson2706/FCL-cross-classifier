@@ -1,14 +1,4 @@
-"""
-FedCIL Client - Accurate Implementation
-Based on the actual FedCIL repository: https://github.com/daiqing98/FedCIL
-
-Uses:
-- WGAN with Auxiliary Classifier (AC-GAN style)
-- Data-to-Data Cross Entropy (D2DCE) loss for better discrimination
-- Model consolidation through knowledge distillation
-- Consistency enforcement via server generator
-"""
-
+"""Local auxiliary-classifier GAN training and cross-model consistency."""
 import copy
 import time
 
@@ -185,7 +175,7 @@ class clientFedCIL(Client):
                       f"KD_D: {avg_kd_d:.4f}, KD_G: {avg_kd_g:.4f}")
 
         # Save for next task
-        self.save_last_copy()
+        # Replay uses the previous task snapshot supplied by the server.
 
         self.train_time_cost['num_rounds'] += 1
         self.train_time_cost['total_cost'] += time.time() - start_time
@@ -238,7 +228,7 @@ class clientFedCIL(Client):
             _, p_real, _ = self.local_generator.critic(x_real)
 
             # KL divergence loss
-            kd_loss_d = self.ensemble_loss(torch.log(p_real), p_fake)
+            kd_loss_d = self.ensemble_loss(torch.log(p_real.clamp_min(1e-8)), p_fake.detach())
 
         # Combined discriminator loss
         # Note: In ablation study, KD losses are weighted by 0
@@ -280,13 +270,13 @@ class clientFedCIL(Client):
 
             # Predictions
             _, p_server, _ = self.local_generator.critic(fake_server.detach())
-            _, p_local, _ = self.local_generator.critic(fake_local.detach())
+            _, p_local, local_logits = self.local_generator.critic(fake_local)
 
             # KD loss (align local with server)
-            kd_loss_g_1 = self.ensemble_loss(torch.log(p_local), p_server)
+            kd_loss_g_1 = self.ensemble_loss(torch.log(p_local.clamp_min(1e-8)), p_server.detach())
 
             # Classification loss (ensure quality)
-            kd_loss_g_2 = self.aux_criterion(p_server, aux_label)
+            kd_loss_g_2 = self.aux_criterion(local_logits, aux_label)
 
         kd_loss_g = kd_loss_g_1 + kd_loss_g_2
 
@@ -325,7 +315,7 @@ class clientFedCIL(Client):
         dis_output, aux_output, logits_real = self.local_generator.critic(x)
 
         # Auxiliary classification loss
-        aux_errD_real = self.aux_criterion(aux_output, y)
+        aux_errD_real = self.aux_criterion(logits_real, y)
 
         # Generate fake data
         noise, aux_label, _ = self._generate_noise_with_classes(batch_size, classes_so_far)
@@ -333,10 +323,12 @@ class clientFedCIL(Client):
 
         # Fake data
         dis_output_fake, aux_output_fake, logits_fake = self.local_generator.critic(fake.detach())
-        aux_errD_fake = self.aux_criterion(aux_output_fake, aux_label) 
+        aux_errD_fake = self.aux_criterion(logits_fake, aux_label)
 
         # Combined loss
-        loss_c = aux_errD_real + aux_errD_fake
+        loss_c = (aux_errD_real + aux_errD_fake
+                  + F.binary_cross_entropy(dis_output, torch.ones_like(dis_output))
+                  + F.binary_cross_entropy(dis_output_fake, torch.zeros_like(dis_output_fake)))
 
         if return_g:
             if return_aux:
@@ -358,9 +350,9 @@ class clientFedCIL(Client):
         dis_output, aux_output, logits = self.local_generator.critic(fake)
 
         # Auxiliary classification loss
-        aux_errG = self.aux_criterion(aux_output, aux_label)
+        aux_errG = self.aux_criterion(logits, aux_label)
 
-        return aux_errG, logits
+        return aux_errG + F.binary_cross_entropy(dis_output, torch.ones_like(dis_output)), logits
 
     def _generate_noise_with_classes(self, batch_size, classes_so_far, label=None):
         """
@@ -400,16 +392,9 @@ class clientFedCIL(Client):
         if not self.local_generator:
             return None, None
 
-        self.local_generator.eval()
-
-        noise, aux_label, _ = self._generate_noise_with_classes(
-            num_samples, previous_classes
-        )
-
+        noise, aux_label, _ = self._generate_noise_with_classes(num_samples, previous_classes)
         with torch.no_grad():
-            fake_images = self.local_generator.generator(noise.to(self.device))
-
-        self.local_generator.train()
+            fake_images = self.replay_generator(noise.to(self.device))
 
         return fake_images, aux_label
 

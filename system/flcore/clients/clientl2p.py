@@ -23,8 +23,8 @@ class clientL2P(Client):
                 else:
                     x = x.to(self.device)
                 y = y.to(self.device)
-                output = self.model(x)
-                loss = self.loss(output, y)
+                output, pull = self.model(x, return_pull=True)
+                loss = self.loss(output, y) - float(getattr(self.args, "pull_constraint_coeff", 0.1)) * pull
                 self.optimizer.zero_grad()
                 loss.backward()
                 self.optimizer.step()

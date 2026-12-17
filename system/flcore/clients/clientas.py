@@ -59,7 +59,7 @@ class clientAS(Client):
             self.model.eval()
             # print(f'client{self.id}, start cal fim.')
             # Compute FIM and its trace after training
-            fim_trace_sum = 0
+            fim_trace_sum = torch.zeros((), device=self.device)
             for i, (x, y) in enumerate(self.load_train_data(task=task)):
                 # Forward pass
                 x = x.to(self.device)
@@ -88,7 +88,7 @@ class clientAS(Client):
             # self.model.to(self.device)
             self.model.eval()
             # Compute FIM and its trace after training
-            fim_trace_sum = 0
+            fim_trace_sum = torch.zeros((), device=self.device)
             for i, (x, y) in enumerate(trainloader):
                 # Forward pass
                 x = x.to(self.device)
@@ -135,6 +135,8 @@ class clientAS(Client):
 
     def set_parameters(self, model, progress, task):
 
+        # Each client aligns its own copy, leaving the broadcast unchanged.
+        model = copy.deepcopy(model)
         # Get class-specific prototypes from the local model
         local_prototypes = [[] for _ in range(self.num_classes)]
         batch_size = 16  # or any other suitable value
@@ -180,7 +182,7 @@ class clientAS(Client):
                 loss = 0
                 for label in y_batch.unique():
                     if mean_prototypes[label.item()] is not None:
-                        loss += alignment_loss_fn(global_proto_batch[y_batch == label], mean_prototypes[label.item()])
+                        loss += alignment_loss_fn(global_proto_batch[y_batch == label], mean_prototypes[label.item()].expand_as(global_proto_batch[y_batch == label]))
                 alignment_optimizer.zero_grad()
                 loss.backward()
                 alignment_optimizer.step()

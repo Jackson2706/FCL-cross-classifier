@@ -6,10 +6,7 @@ Task t >= 1 (Eq. 4-6, official ``_local_finetune``):
   + pre * (KD(old-class logits, previous global model, tau = 2) + MSE(f_C(x_syn), f_S(x_syn)))
 with one synthetic batch (same size as the real batch) per real batch from the server's
 pool of the previous boundary, augmented with crop + flip.
-B is the Bounding Loss as in the official code: relu(MSE(W f, e_y) - r), W = ``model.mapping``.
-cur / pre: official code, alpha = log2(|Y_{1:t}| / 2 + 1), beta = sqrt(|Y_{1:t-1}| / |Y_{1:t}|),
-cur = alpha_cur (1 + 1/alpha) / beta, pre = alpha_pre * alpha * beta (Eq. 7 states the
-same form with per-task counts; the numbers the paper reports come from the code).
+Eq. 3 uses per-example squared distances. Eq. 7 uses current-task class counts.
 """
 
 import math
@@ -22,8 +19,8 @@ from flcore.common.ssl import tensor_view
 
 
 def bounding(att, anchors, r):
-    """Official Bounding Loss: relu(mean squared distance to the label-text anchor - r)."""
-    return torch.relu(F.mse_loss(att, anchors) - r)
+    """Eq. 3, averaged after the per-sample hinge."""
+    return torch.relu((att - anchors).square().sum(dim=1) - r).mean()
 
 
 def kd_ce(student_logits, teacher_logits, tau):
@@ -31,9 +28,9 @@ def kd_ce(student_logits, teacher_logits, tau):
     return -(F.softmax(teacher_logits / tau, 1) * F.log_softmax(student_logits / tau, 1)).sum() / len(student_logits)
 
 
-def scale_factors(n_old, n_total, base_cur, base_pre):
-    alpha = math.log2(n_total / 2 + 1)
-    beta = math.sqrt(n_old / n_total)
+def scale_factors(n_old, n_current, base_cur, base_pre):
+    alpha = math.log2(n_current / 2 + 1)
+    beta = math.sqrt(n_old / n_current)
     return base_cur * (1 + 1 / alpha) / beta, base_pre * alpha * beta
 
 
@@ -53,7 +50,7 @@ class clientLANDER(clientGenReplay):
     def train(self, task=None):
         a = self.args
         r, ltc = float(required(a, "lander_r")), float(required(a, "lander_ltc"))
-        loader = self.load_train_data(task=task)
+        loader = self._loader(self.load_train_data(task=task).dataset)
         gen = torch.Generator().manual_seed(int(self.local_seed))
         lte = self.lte.to(self.device)
         model = self.model.to(self.device).train()
@@ -63,7 +60,7 @@ class clientLANDER(clientGenReplay):
             old_idx = torch.tensor(self.old_classes, device=self.device)
             remap = torch.full((int(a.num_classes),), -1, dtype=torch.long, device=self.device)
             remap[cur_idx] = torch.arange(len(cur_idx), device=self.device)
-            cur, pre = scale_factors(len(self.old_classes), len(self.old_classes) + len(self.task_classes),
+            cur, pre = scale_factors(len(self.old_classes), len(self.task_classes),
                                      float(required(a, "lander_alpha_cur")), float(required(a, "lander_alpha_pre")))
             tau = float(required(a, "lander_kd_tau"))
         for _ in range(self.local_epochs):

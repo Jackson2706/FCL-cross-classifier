@@ -208,11 +208,15 @@ def test_reference_end_to_end(world, tmp_path, monkeypatch, cls, keys):
     for c in caches:  # exemplars are real training rows of that client (never calibration / test)
         train_x = torch.cat([c.load_train_data(task=t).dataset.X for t in range(server.num_tasks)])
         assert _rows_subset(c.cache_x, train_x)
+    if cls in (FedCBDRServer, FEATServer, CLIFServer):
+        for c in caches:
+            assert len(c.cache_weights) == len(c.cache_y)
+            assert torch.isfinite(c.cache_weights).all() and (c.cache_weights > 0).all()
     if cls is FeDMRAServer:
         assert sum(len(c.cache_y) for c in caches) <= 24
-    if cls is FedCBDRServer:  # 10 distinct exemplars per boundary (T - 1 = 3 boundaries)
-        assert sum(len(c.cache_y) for c in caches) == 30
-    if cls is CLIFServer:  # <= 3 distinct per client per boundary; repeats are extra rows
+    if cls is FedCBDRServer:  # 10 replacement draws per boundary (T - 1 = 3 boundaries)
+        assert 0 < sum(len(c.cache_y) for c in caches) <= 30
+    if cls is CLIFServer:  # <= 3 distinct per client per boundary; repeats are weights
         for c in caches:
             assert len(torch.unique(c.cache_x.reshape(len(c.cache_x), -1), dim=0)) <= 9
     if cls is FEATServer:

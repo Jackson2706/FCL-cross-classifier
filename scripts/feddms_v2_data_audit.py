@@ -72,7 +72,10 @@ def pins(ds, proto, seed):
 
 def effective(ds, proto, seed):
     """The materialised A01 run config: the values main.py receives (dataset, data_dir, rows, n_train)."""
-    return _yaml("configs", "experiments", ds, proto, f"A01__s{seed}.yaml")
+    cfg = _yaml("configs", "experiments", ds, proto, f"A01__s{seed}.yaml")
+    # Both current launchers resolve the local root from the dataset record.
+    cfg["data_dir"] = spec(ds, proto)["root"]
+    return cfg
 
 
 def loc(path, anchor):

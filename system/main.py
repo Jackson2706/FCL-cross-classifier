@@ -217,9 +217,15 @@ def run(args):
             server = FedTARGET(args, i)
 
         elif args.algorithm == "FedL2P":
-            args.head = copy.deepcopy(args.model.fc)
-            args.model.fc = nn.Identity()
-            args.model = BaseHeadSplit(args.model, args.head)
+            if model_str != "VitL2P" or not args.prompt_pool:
+                raise ValueError("FedL2P requires model=VitL2P and prompt_pool=true")
+            checkpoint = getattr(args, "l2p_backbone_path", None)
+            if checkpoint:
+                args.model.load_backbone(checkpoint)
+            else:
+                print("Warning: FedL2P has no l2p_backbone_path. The frozen ViT is randomly initialized.")
+            args.model.feat.requires_grad_(False)
+            args.model.feat.prompt.requires_grad_(True)
             server = FedL2P(args, i)
         
         elif args.algorithm in FEDDMS_ALGORITHMS:

@@ -101,7 +101,8 @@ class AdvancedGenerator(nn.Module):
         # Reshape linh hoạt dựa trên output của linear layer
         out = out.view(batch_size, -1, self.init_size, self.init_size)
         img = self.conv_blocks(out)
-        return img
+        side = self.params[2]
+        return img if img.shape[-1] == side else F.interpolate(img, size=(side, side), mode="area")
 
 # ==========================================
 # 2. HELPER FUNCTIONS
@@ -158,7 +159,41 @@ def weight_init(m):
 # ==========================================
 # 3. SERVER CLASS
 # ==========================================
-class serverDGR(Server):
+class ReplayAggregation:
+    """Preserve the server optimizer's parameter references across aggregation."""
+
+    def send_models(self):
+        for client in self.selected_clients:
+            client.set_parameters(self.global_model)
+
+    def receive_models(self):
+        super().receive_models()
+        labels = {c.id: sorted(set(map(int, c.classes_so_far))) for c in self.selected_clients}
+        self.client_info_dict = {
+            cid: {"model": model, "label": labels[cid]}
+            for cid, model in zip(self.uploaded_ids, self.uploaded_models, strict=True)
+        }
+
+    def aggregate_parameters(self):
+        current = self.global_model
+        super().aggregate_parameters()
+        current.load_state_dict(self.global_model.state_dict())
+        self.global_model = current
+
+    def begin_replay_task(self, task):
+        if task:
+            # Shared read-only snapshots. Neither teacher changes during local rounds.
+            teacher = copy.deepcopy(self.global_model).eval().requires_grad_(False)
+            generator = copy.deepcopy(self.global_generator).eval().requires_grad_(False)
+            for client in self.clients:
+                client.previous_model = teacher
+                client.generator = generator
+                client.nz = self.nz
+                client.task_classes[task - 1] = set(map(int, client.current_labels))
+        self.advance_baseline_task(task)
+
+
+class serverDGR(ReplayAggregation, Server):
     def __init__(self, args, times):
         super().__init__(args, times)
         self.Budget = []
@@ -200,52 +235,8 @@ class serverDGR(Server):
         for task in range(self.args.num_tasks):
             print(f"\n================ Current Task: {task} =================")
 
-            # --- Label Info Setup ---
-            if task == 0:
-                available_labels = set()
-                available_labels_current = set()
-                for u in self.clients:
-                    available_labels.update(u.classes_so_far)
-                    available_labels_current.update(u.current_labels)
-                for u in self.clients:
-                    u.available_labels = list(available_labels)
-                    u.available_labels_current = list(available_labels_current)
-                    u.available_labels_past = []
-            else:
-                self.current_task = task
-                torch.cuda.empty_cache()
-                for i in range(len(self.clients)):
-                    if self.args.dataset in PROTOCOL_DATASETS:  # CIFAR-10/100, ImageNet-100: the protocol reader
-                        train_data, label_info = read_client_data(self.args.dataset, i, task=task,
-                                                                  classes_per_task=self.args.cpt, count_labels=True)
-                        self.clients[i].next_task(train_data, label_info)
-                        continue
-                    if self.args.dataset == 'IMAGENET1k':
-                        read_func = read_client_data_FCL_imagenet1k
-                    elif 'cifar100' in self.args.dataset.lower():
-                        read_func = read_client_data_FCL_cifar100
-                    else:
-                        read_func = read_client_data_FCL_cifar10
-
-                    train_data, label_info = read_func(i, task=task, classes_per_task=self.args.cpt, count_labels=True)
-                    self.clients[i].next_task(train_data, label_info)
-
-                # Update global labels
-                available_labels = set()
-                available_labels_current = set()
-                for u in self.clients:
-                    available_labels.update(u.classes_so_far)
-                    available_labels_current.update(u.current_labels)
-
-                # Get past labels from one client (since they are consistent now)
-                available_labels_past = self.clients[0].classes_past_task
-
-                for u in self.clients:
-                    u.available_labels = list(available_labels)
-                    u.available_labels_current = list(available_labels_current)
-                    u.available_labels_past = list(available_labels_past)
-
-
+            self.begin_replay_task(task)
+            self.client_info_dict = {}
             # --- Training Rounds ---
             for i in range(self.global_rounds):
                 print(f"\n-------------Round number: {i}-------------")
@@ -254,12 +245,9 @@ class serverDGR(Server):
 
                 self._current_global_round = glob_iter
                 self.selected_clients = self.select_clients()
-                # Low-participation schedules can yield 0 active clients in a
-                # round; treat it as a no-op rather than asserting in receive_models.
                 if not self.selected_clients:
                     continue
-                if getattr(self.args, "dgr_round_sync", False):  # FedAvg broadcast each round (historically commented out)
-                    self.send_models()
+                self.send_models()
                 self.eval(task=task, glob_iter=glob_iter, flag="global")
 
                 for client in self.selected_clients:
@@ -272,11 +260,15 @@ class serverDGR(Server):
                 print(f"Round {i} Time: {self.Budget[-1]:.2f}s")
 
             # --- Post-Task Processing ---
-            self.receive_models()
+            if not self.client_info_dict:
+                continue
             self.train_global_generator()
-            self.train_global_classifier()
+            self.train_global_classifier(steps=int(getattr(self.args, "kd_steps", 100)))
             # ==================================================================================
-            # [RESOLVED TODO] Evaluation & Visualization
+            if not getattr(self.args, "debug", False):
+                self.eval_task(task=task, glob_iter=task, flag="global")
+                continue
+            # Optional synthetic diagnostic images
             # ==================================================================================
             print(f"\n>>> [Eval] Detailed Evaluation for Task {task} (Real vs Synthetic)")
 
@@ -510,23 +502,6 @@ class serverDGR(Server):
             self.optimizer_c.step()
 
         self.scheduler_c.step()
-
-    def send_models(self):
-        for client in self.clients:
-            client.set_parameters(self.global_model)
-            # client.set_generator_parameters(self.global_generator)
-
-    def receive_models(self):
-        print(f"[Server-side] Receive models and lists of labels from clients")
-        self.client_info_dict = {}
-        self.uploaded_models = []
-        for client in self.clients:
-            clean_labels = list(set(client.classes_so_far))
-            self.client_info_dict[client.id] = {
-                "model": client.model,
-                "label": clean_labels
-            }
-            self.uploaded_models.append(client.model)
 
     def visualize_generated_samples(self, task):
         """Generate and save sample images from the generator"""

@@ -47,15 +47,15 @@ def test_load_lte_rejects_tampered_file(tmp_path):
 
 def test_bounding_and_kd_known_answers():
     att, anchor = torch.zeros(2, 4), torch.ones(2, 4)  # MSE = 1
-    assert float(bounding(att, anchor, 0.25)) == pytest.approx(0.75)
-    assert float(bounding(att, anchor, 2.0)) == 0.0  # inside the radius: no penalty
+    assert float(bounding(att, anchor, 0.25)) == pytest.approx(3.75)
+    assert float(bounding(att, anchor, 5.0)) == 0.0  # inside the radius: no penalty
     s, t = torch.tensor([[0.0, 0.0]]), torch.tensor([[0.0, 0.0]])
     assert float(kd_ce(s, t, 2.0)) == pytest.approx(math.log(2))  # soft CE of two uniforms
 
 
-def test_scale_factors_official_form():
-    cur, pre = scale_factors(n_old=20, n_total=40, base_cur=0.2, base_pre=0.4)
-    alpha, beta = math.log2(21), math.sqrt(0.5)
+def test_scale_factors_paper_eq7():
+    cur, pre = scale_factors(n_old=20, n_current=10, base_cur=0.2, base_pre=0.4)
+    alpha, beta = math.log2(6), math.sqrt(2)
     assert cur == pytest.approx(0.2 * (1 + 1 / alpha) / beta)
     assert pre == pytest.approx(0.4 * alpha * beta)
 
@@ -92,9 +92,10 @@ def test_lander_end_to_end(world, tmp_path, monkeypatch):
                 lander_syn_rounds=3, lander_warmup=1, lander_bn=1.0, lander_oh=0.5, lander_adv=1.0, lander_nz=8,
                 lander_nl=4, lander_bn_mmt=0.9, lander_student_lr=0.1, lander_student_T=20.0,
                 lander_student_steps=2, lander_pool_max=20)
-    server = build_server(LANDERServer, genreplay_args(data_dir, proto_dir, str(tmp_path / "o"), **keys))
+    server = build_server(LANDERServer, genreplay_args(data_dir, proto_dir, str(tmp_path / "o"), batch_size=64, **keys))
     assert server.global_model.mapping.out_features == 6  # W is part of the averaged model
     server.train()
+    assert all(c.optimizer.state for c in server.clients)  # sub-batch shards trained
     assert server.pool is not None and len(server.pool) == 20  # 4 kept batches of 8, capped at 20
     assert float(server.pool.min()) >= 0 and float(server.pool.max()) <= 1
     c = server.clients[0]

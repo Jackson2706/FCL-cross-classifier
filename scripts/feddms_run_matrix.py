@@ -139,6 +139,7 @@ def run_config(method, setting, seed):
     if not own:
         cfg.update(copy.deepcopy(spec))
     cfg.update(dataset_overrides(setting, cfg))
+    cfg["data_dir"] = os.path.expanduser(DATASETS[SETTING_DATASET[setting]]["record"]["root"])
     cfg["protocol"], cfg["seed"] = SETTING_PROTOCOL[setting], seed
     cfg["protocol_sha256_class_order"], cfg["protocol_sha256_train_assign"] = protocol_hashes(cfg)
     name = f"{method}-{setting}_K20_T5-s{seed}"

@@ -139,7 +139,13 @@ def test_all_methods_matrix_resolves():
         cfg = L.resolve(d, p, m, s, "exploratory", "x")
         names.add(cfg["wandb"]["name"])
         with open(L.materialized_path(d, p, m, s)) as handle:  # committed reference copies are in sync
-            assert R.yaml.safe_load(handle) == L.materialized(d, p, m, s), (d, p, m, s)
+            reference = R.yaml.safe_load(handle)
+            # Validate the dataset-relative path even on a different machine.
+            root = L.M.DATASETS[d]["record"]["root"]
+            if root.startswith("~/") and reference.get("data_dir"):
+                assert reference["data_dir"].endswith(root[1:])
+                reference["data_dir"] = os.path.expanduser(root)
+            assert reference == L.materialized(d, p, m, s), (d, p, m, s)
         assert cfg["protocol"] == p, cfg["protocol"]  # arrays are rebuilt from configs/protocols at startup
     assert len(names) == 594
 

@@ -36,7 +36,7 @@ class clientTARGET(Client):
                 output = self.model(x)
                 loss = self.loss(output, y)
                 if self.syn_data_loader is not None:
-                    syn_inputs = next(iter(self.syn_data_loader)).to(self.device)
+                    syn_inputs = self.it.next().to(self.device)
                     syn_outputs = self.model(syn_inputs)
                     with torch.no_grad():
                         syn_old_outputs = self.old_network(syn_inputs)

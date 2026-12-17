@@ -112,6 +112,8 @@ class clientCoplay(Client):
         Returns:
             Generated images and their labels
         """
+        if self.generator is None or not self.replay_enabled:
+            return None, None
         self.generator.eval()
 
         if task_classes is None:
@@ -122,6 +124,8 @@ class clientCoplay(Client):
                     all_previous_classes.extend(self.task_classes[task_id])
 
 
+            if not all_previous_classes:
+                return None, None
             task_classes = all_previous_classes
 
         # Generate samples
@@ -291,12 +295,6 @@ class clientCoplay(Client):
                 y = y.to(self.device)
                 batch_size = x.size(0)
 
-                # === Train Generator (multiple updates per solver update) ===
-                if self.generator and self.replay_enabled and epoch > 0:  # Start after first epoch
-                    for _ in range(self.generator_updates):
-                        gen_loss = self.train_generator_step(x, y)
-                        epoch_gen.append(gen_loss)
-
                 # === Generate Replay Samples ===
                 replayed_images = None
                 replayed_predictions = None
@@ -355,7 +353,7 @@ class clientCoplay(Client):
                 self.learning_rate_scheduler.step()
 
         # Save current model for next task
-        self.save_previous_model()
+        # The server refreshes the frozen teacher at the next task boundary.
 
         # Final logging
         current_lr = self.optimizer.param_groups[0]['lr']

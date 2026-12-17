@@ -131,7 +131,7 @@ class FedTARGET(Server):
                         u.old_network = deepcopy(self.old_network)
                         u.syn_data_loader = u.get_syn_data_loader()
                         u.it = DataIter(u.syn_data_loader)
-                        u.old_network = u.old_network.to(self.device)
+                        u.old_network = u.old_network.to(self.device).eval()
 
                 glob_iter = i + self.global_rounds * task
                 s_t = time.time()
@@ -168,7 +168,8 @@ class FedTARGET(Server):
                 self.Budget.append(time.time() - s_t)
                 print('-'*25, 'time cost', '-'*25, self.Budget[-1])
 
-            self.data_generation(task=task, available_labels_current=self.available_labels_current)
+            if task + 1 < self.args.num_tasks:
+                self.data_generation(task=task, available_labels_current=self.available_labels_current)
 
             if int(task/self.N_TASKS) == int(self.args.num_tasks/self.N_TASKS-1):
                 if self.args.offlog == True and not self.args.debug:  
@@ -183,7 +184,7 @@ class FedTARGET(Server):
         teacher.eval()
         loader = self.get_all_syn_data(task=task) 
         data_iter = DataIter(loader)
-        for i in range(kd_steps):
+        for i in range(getattr(self.args, "kd_steps", kd_steps)):
             images = data_iter.next().to(self.device)
             with torch.no_grad():
                 t_out = teacher(images)#["logits"]
@@ -219,7 +220,7 @@ class FedTARGET(Server):
                     save_dir=tmp_dir,
                     transform=target_train_transform(self.img_size), normalizer=normalizer,
                     synthesis_batch_size=synthesis_batch_size, sample_batch_size=sample_batch_size,
-                    iterations=g_steps, warmup=warmup, lr_g=lr_g, lr_z=lr_z,
+                    iterations=getattr(self.args, "g_steps", g_steps), warmup=getattr(self.args, "warmup", warmup), lr_g=lr_g, lr_z=lr_z,
                     adv=adv, bn=bn, oh=oh,
                     reset_l0=reset_l0, reset_bn=reset_bn,
                     bn_mmt=bn_mmt, is_maml=is_maml, fabric=None, args = self.args)#, args=self.args)
@@ -229,9 +230,9 @@ class FedTARGET(Server):
                             momentum=0.9)
         #scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, 200, eta_min=2e-4)
 
-        for it in tqdm(range(syn_round), desc="Data Generation"):
+        for it in tqdm(range(getattr(self.args, "syn_round", syn_round)), desc="Data Generation"):
             synthesizer.synthesize() # generate synthetic data
-            if it >= warmup:
+            if it >= getattr(self.args, "warmup", warmup):
                 loss = self.kd_train(student, self.global_model, criterion, optimizer, task) # kd_steps
                 #test_acc = self._compute_accuracy(student, self.test_loader)
                 #print("Task {}, Data Generation, Epoch {}/{} =>  Student test_acc: {:.2f}".format(

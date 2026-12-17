@@ -14,7 +14,7 @@ At every task end except the last (official ``data_generation``, Alg. 1 lines 17
   steps of L = bn * L_bn + oh * CE + adv * L_adv + ltc * B(f_S, e_y) (Eq. 10-16), keeping the
   lowest-loss batch; BN statistics with momentum 0.9 (DeepInversion hook);
 - after ``lander_warmup`` rounds the batch joins the pool and Q trains 50 steps (SGD 0.1,
-  KL at T = 20 + ltc * feature MSE, Eq. 12) on the pool;
+  KL at T = 20 + feature MSE, Eq. 12) on the pool;
 - the pool (images in [0, 1], fp16) and the frozen global model go to the clients for the
   next task. Only the latest pool is kept (it covers every class seen so far), as in the code.
 """
@@ -27,7 +27,7 @@ import os
 import numpy as np
 import torch
 import torch.nn.functional as F
-from flcore.clients.client_lander import clientLANDER
+from flcore.clients.client_lander import bounding, clientLANDER
 from flcore.clients.client_pro import normalise, required
 from flcore.common.ssl import tensor_view
 from flcore.servers.server_genreplay import GenReplayServer
@@ -223,9 +223,9 @@ class LANDERServer(GenReplayServer):
                 loss_adv = loss_oh.new_zeros(())
                 if adv_w > 0 and ep - 1 > warmup + 1:  # official: after ep_start = warmup + 1
                     s_logits = student(xa)
-                    mask = (s_logits.argmax(1) == t_logits.argmax(1)).float()  # official code (Eq. 14 states !=)
+                    mask = (s_logits.argmax(1) != t_logits.argmax(1)).float()  # Eq. 14
                     loss_adv = -(kldiv(s_logits, t_logits, 1.0, "none").sum(1) * mask).mean()
-                loss_f = torch.relu(F.mse_loss(t_att, lte[targets]) - r)
+                loss_f = bounding(t_att, lte[targets], r)
                 loss = bn_w * loss_bn + oh_w * loss_oh + adv_w * loss_adv + ltc * loss_f
                 if float(loss) < best_cost or best is None:
                     best_cost, best = float(loss), x.detach()
@@ -241,14 +241,14 @@ class LANDERServer(GenReplayServer):
                     pool.append(best.half().cpu()[:room])
                 s_opt = torch.optim.SGD(student.parameters(), lr=float(required(a, "lander_student_lr")),
                                         momentum=0.9, weight_decay=2e-4)  # official: fresh SGD per student_train
-                self._student_step(student, teacher, s_opt, torch.cat(pool), gen, ltc)
+                self._student_step(student, teacher, s_opt, torch.cat(pool), gen)
         for h in hooks:
             h.remove()
         self.pool = torch.cat(pool)
         return {"best_loss_per_round": losses, "pool_size": int(len(self.pool))}
 
-    def _student_step(self, student, teacher, opt, pool, gen, ltc):
-        """Eq. 12: KL(Q, S) at T = 20 + ltc * MSE(f_Q, f_S) on the pool, 50 steps."""
+    def _student_step(self, student, teacher, opt, pool, gen):
+        """Eq. 12: KL(Q, S) at T = 20 + MSE(f_Q, f_S) on the pool, 50 steps."""
         T, bs = float(required(self.args, "lander_student_T")), int(self.args.batch_size)
         student.train()
         for _ in range(int(required(self.args, "lander_student_steps"))):
@@ -257,7 +257,7 @@ class LANDERServer(GenReplayServer):
             with torch.no_grad():
                 t_logits, t_att = self._att(teacher, x)
             s_logits, s_att = self._att(student, x)
-            loss = kldiv(s_logits, t_logits, T) + ltc * F.mse_loss(s_att, t_att)
+            loss = kldiv(s_logits, t_logits, T) + F.mse_loss(s_att, t_att)
             opt.zero_grad()
             loss.backward()
             opt.step()

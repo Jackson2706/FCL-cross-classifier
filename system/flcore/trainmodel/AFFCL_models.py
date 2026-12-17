@@ -212,7 +212,7 @@ class AFFCLModel(nn.Module):
         label = np.random.choice(labels, batch_size)
         class_onehot = np.zeros((batch_size, self.num_classes))
         class_onehot[np.arange(batch_size), label] = 1
-        class_onehot = torch.Tensor(class_onehot).cuda()
+        class_onehot = torch.as_tensor(class_onehot, dtype=torch.float32, device=next(flow.parameters()).device)
         flow_xa = flow.sample(num_samples=1, context=class_onehot).squeeze(1)
         flow_xa = flow_xa.detach()
         return flow_xa, label, class_onehot
@@ -256,8 +256,8 @@ class AFFCLModel(nn.Module):
 
             flow_xa = flow_xa.reshape(flow_xa.shape[0], *self.xa_shape)
             softmax_output_flow, _ = self.classifier.forward_from_xa(flow_xa)
-            c_loss_flow_generate = (self.classify_criterion_noreduce(torch.log(softmax_output_flow+eps), torch.Tensor(label).long().cuda())*flow_xa_prob).mean()
-            # c_loss_flow_generate = self.classify_criterion(torch.log(softmax_output_flow+eps), torch.Tensor(label).long().cuda())
+            c_loss_flow_generate = (self.classify_criterion_noreduce(torch.log(softmax_output_flow+eps), torch.as_tensor(label, dtype=torch.long, device=softmax_output_flow.device))*flow_xa_prob).mean()
+            # c_loss_flow_generate = self.classify_criterion(torch.log(softmax_output_flow+eps), torch.as_tensor(label, dtype=torch.long, device=softmax_output_flow.device))
             k_loss_flow_explore_forget = (1-self.flow_explore_theta)*prob_mean+self.flow_explore_theta
 
             kd_loss_output_last_flow, kd_loss_output_global_flow = self.knowledge_distillation_on_output(flow_xa, softmax_output_flow, last_classifier, global_classifier)

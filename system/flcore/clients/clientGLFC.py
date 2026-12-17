@@ -1,10 +1,8 @@
-import copy
-
-import numpy as np
+import time
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-import torch.optim as optim
+from torch.utils.data import ConcatDataset, DataLoader
 from flcore.clients.clientbase import Client
 
 
@@ -25,7 +23,7 @@ class GradientEncodingNet(nn.Module):
     def forward(self, x):
         x = self.pool(F.relu(self.conv1(x)))
         x = self.pool(F.relu(self.conv2(x)))
-        x = x.view(-1, 16 * 5 * 5)
+        x = F.adaptive_avg_pool2d(x, 5).flatten(1)
         x = F.relu(self.fc1(x))
         x = F.relu(self.fc2(x))
         x = self.fc3(x)
@@ -35,172 +33,66 @@ class GLFCClient(Client):
     def __init__(self, args, id, train_data, **kwargs):
         super().__init__(args, id, train_data, **kwargs)
         
-        # GLFC specific attributes
-        self.exemplar_memory = [] # Stores (image, label) tuples
-        self.memory_per_class = 20 # Example size per class [cite: 269]
-        self.old_model = None
-        self.best_old_model = None # Received from Proxy Server
-        
-        # For Task Transition Detection [cite: 196]
-        self.prev_entropy = 0
-        self.entropy_threshold = 1.2 
-        
-        # Gradient Encoding Network for Prototype Communication
-        self.gamma_net = GradientEncodingNet(args.num_classes).to(self.device)
-        # self.gamma_net.load_state_dict(torch.load("gamma_net.pth")) # Assume pre-shared weights
+        self.exemplar_memory = []
+        self.memory_per_class = int(getattr(args, "memory_per_class", 20))
+        self.best_old_model = None
+        self.old_classes = []
+        self.active = []
 
-    def detect_task_transition(self):
-        """
-        Calculates entropy of predictions to detect if new classes have arrived.
-        """
-        self.model.eval()
-        trainloader = self.load_train_data(task=self.current_task)
-        entropy_sum = 0
-        total_samples = 0
-        
+    def finish_task(self, model, encoder):
+        """Use the known task boundary. Keep nearest-to-mean local rows per class."""
+        data = self.load_train_data(task=self.current_task).dataset
+        groups = {}
+        model.eval()
         with torch.no_grad():
-            for x, _ in trainloader:
-                x = x.to(self.device)
-                outputs = F.softmax(self.model(x), dim=1)
-                entropy = -torch.sum(outputs * torch.log(outputs + 1e-9), dim=1)
-                entropy_sum += entropy.sum().item()
-                total_samples += x.size(0)
-        
-        avg_entropy = entropy_sum / total_samples
-        
-        # Check for spike in entropy
-        if (avg_entropy - self.prev_entropy) >= self.entropy_threshold:
-            print(f"Client {self.id}: Task Transition Detected!")
-            self.prev_entropy = avg_entropy
-            return True
-        
-        self.prev_entropy = avg_entropy
-        return False
+            for x, y in DataLoader(data, batch_size=self.batch_size):
+                features = F.normalize(model.base(x.to(self.device)).flatten(1), dim=1).cpu()
+                for image, label, feature in zip(x, y, features):
+                    groups.setdefault(int(label), []).append((image.clone(), label.clone(), feature.clone()))
+        for rows in groups.values():
+            features = torch.stack([r[2] for r in rows])
+            order = (features - features.mean(0)).square().sum(1).argsort().tolist()
+            self.exemplar_memory.extend(rows[i][:2] for i in order[:self.memory_per_class])
+            image, label, _ = rows[order[0]]
+            x = image.unsqueeze(0).to(self.device)
+            x = x + 0.1 * torch.randn_like(x)
+            loss = F.cross_entropy(encoder(x), label.view(1).long().to(self.device))
+            yield tuple(g.detach() for g in torch.autograd.grad(loss, encoder.parameters()))
 
-    def generate_prototype_gradients(self):
-        """
-        Selects prototypes, perturbs them, and computes gradients via Gamma Net.
-        """
-        # 1. Select Prototypes (Closest to mean)
-        # Simplified: Just picking random samples for this snippet, 
-        # normally you compute class means and find closest sample.
-        prototypes = []
-        labels = []
-        
-        # Assume self.current_labels contains new classes for this task
-        trainloader = self.load_train_data(task=self.current_task, batch_size=1)
-        seen_classes = set()
-        
-        for x, y in trainloader:
-            label = y.item()
-            if label in self.current_labels and label not in seen_classes:
-                prototypes.append(x)
-                labels.append(y)
-                seen_classes.add(label)
-        
-        if not prototypes:
-            return None
-
-        prototypes = torch.cat(prototypes).to(self.device)
-        labels = torch.cat(labels).to(self.device)
-
-        # 2. Perturb Prototypes [cite: 241, 243]
-        # (Simplified perturbation logic)
-        noise = torch.randn_like(prototypes) * 0.1
-        perturbed_prototypes = prototypes + noise
-        
-        # 3. Compute Gradients via Gamma Net
-        perturbed_prototypes.requires_grad = True
-        outputs = self.gamma_net(perturbed_prototypes)
-        loss = self.loss(outputs, labels)
-        
-        # Get gradients of the Gamma Net parameters
-        gradients = torch.autograd.grad(loss, self.gamma_net.parameters())
-        
-        return gradients
-
-    def update_memory(self):
-        """Standard reservoir sampling or similar to update exemplar memory"""
-        # Implementation omitted for brevity, standard CIL practice
-        pass
-
-    def train(self):
-        """
-        Local training with L_GC and L_RD.
-        """
-        # 1. Check for Task Transition
-        if self.detect_task_transition():
-            # If new task: generate proto-gradients to send to server
-            proto_grads = self.generate_prototype_gradients()
-            
-            # Update memory with old data before loading new
-            self.update_memory()
-            
-            # Note: In a real flow, proto_grads are sent to server, 
-            # and server responds with 'best_old_model' BEFORE training starts.
-            # Here we assume self.best_old_model is set by server via set_parameters.
-        
-        trainloader = self.load_train_data(task=self.current_task)
+    def train(self, task=None):
+        start = time.time()
+        data = self.load_train_data(task=task).dataset
+        joint = ConcatDataset([data, self.exemplar_memory])
+        loader = DataLoader(joint, batch_size=self.batch_size, shuffle=bool(len(joint)))
         self.model.train()
-        
-        # Hyperparameters for losses [cite: 185]
-        lambda1 = 0.5 
-        lambda2 = 0.5 if self.current_task > 0 else 0.0
-
-        for epoch in range(self.local_epochs):
-            for x, y in trainloader:
-                x, y = x.to(self.device), y.to(self.device)
-                
-                self.optimizer.zero_grad()
-                
-                # --- Forward Pass ---
-                logits = self.model(x)
-                
-                # --- L_GC: Class-Aware Gradient Compensation [cite: 112, 169] ---
-                # We need gradients per sample to re-weight. 
-                # Approximation: Reweight loss based on class type (New vs Old)
-                
-                # Identify new vs old classes in this batch
-                is_new_class = torch.tensor([label.item() in self.current_labels for label in y], device=self.device)
-                
-                # Calculate Cross Entropy (reduction='none' to weight individually)
-                ce_loss = F.cross_entropy(logits, y, reduction='none')
-                
-                # Calculate weights (G_n and G_o)
-                # Note: Exact calculation requires gradients. 
-                # Here we implement the conceptual weighting:
-                # Weight = |Grad| / Mean_Grad. 
-                # We simply assign higher weight to new classes if they are underrepresented
-                # or normalize as per Eq (4).
-                
-                # Simplified implementation of Eq (4) logic:
-                # Assume G_new and G_old are computed or estimated. 
-                # For this snippet, we use scalar placeholders.
-                w_new = 1.0 
-                w_old = 1.0 # These would be dynamic in full implementation
-                
-                weights = torch.where(is_new_class, w_new, w_old)
-                l_gc = (ce_loss * weights).mean()
-
-                # --- L_RD: Class-Semantic Relation Distillation [cite: 171, 179] ---
-                l_rd = 0
-                if self.best_old_model is not None:
+        ids = torch.tensor(self.active, device=self.device)
+        labels = torch.full((self.num_classes,), -1, device=self.device, dtype=torch.long)
+        labels[ids] = torch.arange(len(ids), device=self.device)
+        n_old = len(self.old_classes)
+        for _ in range(self.local_epochs):
+            for x, y in loader:
+                if len(x) < 2:
+                    continue
+                x, y = x.to(self.device), labels[y.long().to(self.device)]
+                logits = self.model(x)[:, ids]
+                ce = F.cross_entropy(logits, y, reduction="none")
+                grad = 1 - logits.detach().softmax(1).gather(1, y[:, None]).flatten()
+                weights = torch.ones_like(grad)
+                for group in (y < n_old, y >= n_old):
+                    if group.any():
+                        weights[group] = grad[group] / grad[group].mean().clamp_min(1e-8)
+                loss = (weights * ce).mean()
+                if n_old:
                     with torch.no_grad():
-                        old_logits = self.best_old_model(x)
-                        old_probs = F.softmax(old_logits, dim=1)
-                    
-                    # Create "Softened" targets Y_l^t [cite: 177]
-                    # Current logits for new classes, Old probs for old classes
-                    # (Simplified KL Divergence implementation)
-                    log_probs = F.log_softmax(logits, dim=1)
-                    
-                    # We match the old model's predictions on the old class indices
-                    # This requires mapping indices, assuming 0..C_old are old classes
-                    num_old = old_logits.shape[1]
-                    l_rd = F.kl_div(log_probs[:, :num_old], old_probs, reduction='batchmean')
-
-                # --- Total Loss ---
-                loss = lambda1 * l_gc + lambda2 * l_rd
-                
+                        targets = F.one_hot(y, len(ids)).float()
+                        targets[:, :n_old] = self.best_old_model(x)[:, ids[:n_old]].softmax(1)
+                        # Eq. 5 reverse KL needs positive normalized targets.
+                        targets = F.normalize(targets.clamp_min(1e-8), p=1, dim=1)
+                    log_probs = logits.log_softmax(1)
+                    rd = (log_probs.exp() * (log_probs - targets.log())).sum(1).mean()
+                    loss = 0.5 * (loss + rd)
+                self.optimizer.zero_grad()
                 loss.backward()
                 self.optimizer.step()
+        self.train_time_cost["num_rounds"] += 1
+        self.train_time_cost["total_cost"] += time.time() - start

@@ -31,12 +31,6 @@ class FedLwFClient(Client):
             for param in self.teacher_model.parameters():
                 param.requires_grad = False
 
-        # Calculate number of old classes
-        # Assuming args.num_classes is total and tasks are evenly split
-        # Or derived from model output size
-        classes_per_task = self.args.cpt
-        num_old_classes = self.current_task * classes_per_task
-
         for epoch in range(self.local_epochs):
             for x, y in trainloader:
                 x, y = x.to(self.device), y.to(self.device)
@@ -62,30 +56,7 @@ class FedLwFClient(Client):
                         # Get recorded responses Y_o from original network
                         teacher_logits = self.teacher_model(x)
                     
-                    # We only distill knowledge for OLD classes
-                    # Slice logits to [:, :num_old_classes]
-                    # Note: teacher_logits might only have num_old_classes outputs 
-                    # if the architecture grew, or same size if pre-allocated.
-                    # We assume teacher_logits matches the size of old classes.
-                    
-                    # Check dimensions to be safe
-                    teacher_out_dim = teacher_logits.shape[1]
-                    student_old_logits = logits[:, :teacher_out_dim]
-                    
-                    # LwF Distillation Loss (Modified Cross Entropy with Temperature)
-                    # Formula Eq (4): Softmax with T
-                    
-                    # Log-Softmax on Student (Old Classes)
-                    student_log_probs = F.log_softmax(student_old_logits / self.T, dim=1)
-                    
-                    # Softmax on Teacher
-                    teacher_probs = F.softmax(teacher_logits / self.T, dim=1)
-                    
-                    # KL Div Loss (equivalent to cross-entropy for soft targets up to a constant)
-                    # PyTorch KLDivLoss expects input as LogProb
-                    # We multiply by T^2 as per Hinton's Distillation paper guidance 
-                    # (referenced in LwF paper) to keep gradients invariant to T
-                    loss_kd = F.kl_div(student_log_probs, teacher_probs, reduction='batchmean') * (self.T ** 2)
+                    loss_kd = old_class_kd(logits, teacher_logits, self.old_classes, self.T)
 
                 # Total Loss
                 # LwF Paper Fig 3: lambda * L_old + L_new + R
@@ -93,3 +64,12 @@ class FedLwFClient(Client):
                 
                 loss.backward()
                 self.optimizer.step()
+
+
+def old_class_kd(student, teacher, old_classes, temperature):
+    """Gather the actual historical IDs before either distribution is normalized."""
+    if not old_classes:
+        return student.new_zeros(())
+    return F.kl_div(F.log_softmax(student[:, old_classes] / temperature, dim=1),
+                    F.softmax(teacher[:, old_classes].detach() / temperature, dim=1),
+                    reduction="batchmean") * temperature ** 2

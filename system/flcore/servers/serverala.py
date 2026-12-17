@@ -45,21 +45,7 @@ class FedALA(Server):
                     u.available_labels_past = list(available_labels_past)
 
             else:
-                self.current_task = task
-                
-                torch.cuda.empty_cache()
-                for i in range(len(self.clients)):
-                    
-                    if self.args.dataset == 'IMAGENET1k':
-                        train_data, label_info = read_client_data_FCL_imagenet1k(i, task=task, classes_per_task=self.args.cpt, count_labels=True)
-                    elif self.args.dataset == 'CIFAR100':
-                        train_data, label_info = read_client_data_FCL_cifar100(i, task=task, classes_per_task=self.args.cpt, count_labels=True)
-                    else:
-                        raise NotImplementedError("Not supported dataset")
-
-                    # update dataset
-                    self.clients[i].next_task(train_data, label_info) # assign dataloader for new data
-                    # print(self.clients[i].task_dict)
+                self.advance_baseline_task(task)
 
                 # update labels info.
                 available_labels = set()

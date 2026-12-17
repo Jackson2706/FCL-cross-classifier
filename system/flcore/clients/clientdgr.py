@@ -296,12 +296,6 @@ class clientDGR(Client):
                 y = y.to(self.device)
                 batch_size = x.size(0)
 
-                # === Train Generator (multiple updates per solver update) ===
-                if self.generator and self.replay_enabled and epoch > 0:  # Start after first epoch
-                    for _ in range(self.generator_updates):
-                        gen_loss = self.train_generator_step(x, y)
-                        epoch_gen.append(gen_loss)
-
                 # === Generate Replay Samples ===
                 replayed_images = None
                 replayed_predictions = None
@@ -360,7 +354,7 @@ class clientDGR(Client):
                 self.learning_rate_scheduler.step()
 
         # Save current model for next task
-        self.save_previous_model()
+        # The server refreshes the frozen teacher at the next task boundary.
 
         # Final logging
         current_lr = self.optimizer.param_groups[0]['lr']

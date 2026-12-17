@@ -52,7 +52,8 @@ class FedAS(Server):
         for id in self.uploaded_ids:
             FIM_weight_list.append(self.clients[id].fim_trace_history[-1])
         # normalization to obtain weight
-        FIM_weight_list = [FIM_value/sum(FIM_weight_list) for FIM_value in FIM_weight_list]
+        total = sum(FIM_weight_list)
+        FIM_weight_list = [v / total for v in FIM_weight_list] if total > 0 else self.uploaded_weights
 
         for w, client_model in zip(FIM_weight_list, self.uploaded_models):
             self.add_parameters(w, client_model)
@@ -80,21 +81,7 @@ class FedAS(Server):
                     u.available_labels_past = list(available_labels_past)
 
             else:
-                self.current_task = task
-                
-                torch.cuda.empty_cache()
-                for i in range(len(self.clients)):
-                    
-                    if self.args.dataset == 'IMAGENET1k':
-                        train_data, label_info = read_client_data_FCL_imagenet1k(i, task=task, classes_per_task=self.args.cpt, count_labels=True)
-                    elif self.args.dataset == 'CIFAR100':
-                        train_data, label_info = read_client_data_FCL_cifar100(i, task=task, classes_per_task=self.args.cpt, count_labels=True)
-                    else:
-                        raise NotImplementedError("Not supported dataset")
-
-                    # update dataset
-                    self.clients[i].next_task(train_data, label_info) # assign dataloader for new data
-                    # print(self.clients[i].task_dict)
+                self.advance_baseline_task(task)
 
                 # update labels info.
                 available_labels = set()

@@ -19,20 +19,13 @@ class FedLwFServer(Server):
         """
         for task in range(self.args.num_tasks):
             print(f"\n=== FedLwF Task {task} ===")
-            self.current_task = task
-            # self._handle_task_transition(task) # Helper from previous implementation logic
-            
-            # 1. Distribute Teacher Model to Clients
-            # For Task 0, there is no teacher.
-            # For Task > 0, teacher is the model from end of Task t-1.
-            
-            if task > 0:
-                print(f"Distributing Teacher Model (from end of Task {task-1})...")
+            old = sorted({int(y) for c in self.clients for y in c.classes_so_far})
+            self.advance_baseline_task(task)
+            if task:
                 for client in self.clients:
-                    # We send a deepcopy to ensure clients don't mutate the server's teacher ref
-                    client.teacher_model = copy.deepcopy(self.teacher_model)
-                    client.current_task = task
-            
+                    client.teacher_model = self.teacher_model
+                    client.old_classes = old
+
             # 2. Federated Training Rounds
             for round in range(self.global_rounds):
                 self.selected_clients = self.select_clients()

@@ -51,7 +51,7 @@ class clientProx(Client):
                 self.optimizer.step()
             
             # Step the scheduler if it exists
-            if self.learning_rate_scheduler:
+            if self.learning_rate_decay:
                 self.learning_rate_scheduler.step()
         
         # Cleanup to free GPU memory

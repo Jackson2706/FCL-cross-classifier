@@ -1,6 +1,6 @@
 # Provenance, audit status and readiness of the paper methods (read by scripts/feddms_paper.py).
 # status: official-code-adaptation | paper-reimplementation | partial | blocked. No reference repo has a LICENSE file,
-# so no official code was copied: every baseline is an independent implementation checked against paper and code.
+# Independent implementations. See docs/baseline_paper_audit.md for checks and limitations.
 # Reference clones (untrusted, never executed) live in references/ (gitignored).
 methods:
   LANDER:
@@ -13,12 +13,10 @@ methods:
       - {path: assets/lander/cifar100_clip_vitb32.npy, sha256: 5da59984f444c3a60db4868b7f3482bc8b61b20eb3d16c8d57a6c0c44a93426d}
       - {path: assets/lander/imagenet100_clip_vitb32.npy, sha256: 3eca98b6056aec30dd57f8edd2ce4e291ae351a61b2dab079ae9ad2132c576fd}
     synthetic_budget: "lander_pool_max = 10000 synthetic images kept by the server pool after each non-final task (official nums); generator re-trained per boundary"
-    follows_release_over_paper:
-      - "bounding loss: one batch-wide hinge relu(mean((Wf-e)^2) - r) (Eq. 3 is per sample)"
-      - "Eq. 7 kappa/delta use the seen-class count (paper: current-task count)"
-      - "adversarial gate = teacher/student agreement (Eq. 14 prints disagreement)"
-      - "student objective T^2 KL + 5 MSE at T=20 (Eq. 12 prints unit MSE); decoder without spectral norm (Table 6 shows it)"
-    adaptations: ["LTE = CLIP ViT-B/32 text features 'A photo of a {name}.' (paper's chosen encoder; official ships its own pickle, not loaded: untrusted pickle)",
+    paper_equations: ["Eq. 3 per-example squared Euclidean hinge", "Eq. 7 current-task class counts",
+                      "Eq. 14 disagreement gate", "Eq. 12 unit feature MSE, temperature-scaled KL"]
+    adaptations: ["Partial batches with at least two examples are retained; decoder without spectral normalization",
+                  "LTE = CLIP ViT-B/32 text features 'A photo of a {name}.' (paper's chosen encoder; official ships its own pickle, not loaded: untrusted pickle)",
                   "sample-weighted FedAvg (Algorithm 1) instead of the release's uniform average",
                   "common protocol: ResNet-18, Adam 1e-3, 20 clients, 5 tasks, 20 rounds x 5 local epochs"]
     fixed_this_audit: ["learned image mean/std carried across synthesis rounds", "fresh student SGD per kept round",
@@ -33,7 +31,8 @@ methods:
     unresolved: ["reference-model Pi schedule/temperature (KD from experts at T=20 after 20 synthesis rounds) not given in the paper",
                  "profiling evaluation split for forgetting (Eq. 6-9) not given; uses the synthetic probe samples",
                  "replay cost does not shrink with the buffer (Appendix B.2.1 claims it does)"]
-    fixed_this_audit: ["Eq. 2 expertise scored on the client; only (correct, total) per class reach the server",
+    fixed_this_audit: ["Partial batches retained, profiling counts actual optimizer steps",
+                       "Eq. 2 expertise scored on the client; only (correct, total) per class reach the server",
                        "no synthesis after the final task"]
   FedCBDR:
     paper: "Qi et al., Class-wise Balancing Data Replay for Federated Class-Incremental Learning, NeurIPS 2025"
@@ -45,11 +44,11 @@ methods:
       - "global SVD of the concatenated features (release: per-client SVD, per-client normalisation, equal 1/K mass)"
       - "Eq. 7 separate old/new means, one temperature division per column (release: second per-sample division, one mean)"
       - "ISVD masking not simulated: once each client undoes its P_k the scores equal the unmasked ones (test_leverage_invariant_to_isvd_encryption)"
-    adaptations: ["matched memory: cbdr_per_task = K*M/(T-1) global distinct draws per boundary, cbdr_client_cap = M per client (Sec. 3)",
-                  "i.i.d. draws continue until N distinct exemplars (fills the matched budget); duplicates dropped",
+    adaptations: ["matched memory: cbdr_per_task = K*M/(T-1) global replacement draws per boundary, cbdr_client_cap = M per client (Sec. 3)",
+                  "duplicates stored once, CE weighted by multiplicity / sqrt(n_s p); overflow discarded in first-draw order",
                   "growing head: unseen-class logits excluded from CE/TTS",
                   "TTS (tau_old, tau_new, w_old, w_new) = (0.9, 1.1, 1.1, 0.9), inside the paper's grid"]
-    unresolved: ["the 1/sqrt(n_s p) sampling-weight correction of Sec. 4.1 is not used by the release and not applied here"]
+    unresolved: ["Sec. 4.1 sampling-matrix scaling applied directly to CE and normalized within each group is an interpretation"]
   FEAT-F:
     paper: "FEAT (exemplar replay with Geometric Structure Alignment + Energy-based Geometric Correction), CVPR 2026 (arXiv 2604.08617)"
     source: {repo: https://github.com/qizhuang-qz/FEAT, commit: 459bab31e19a4215bd1cadde22296507d9f3fdb6, license: none,
@@ -73,15 +72,14 @@ methods:
     status: official-code-adaptation
     code: [system/flcore/servers/server_exemplar.py (lewis_weights, CLIFServer), system/flcore/clients/client_exemplar.py (clientCLIF)]
     equations: {"Def. 1 Lewis weights": lewis_weights, "Sec. 3.3 max-over-views fusion": CLIFServer.exemplar_step,
-                "Sec. 3.4 FWT": "repeated draws stored once per draw (release IndexedDataset)"}
-    variant: "CLIF-F (methods/CLIF_F.py): Lewis weights over the concatenated features of all clients, views = global model + k client models; plain CE locally"
+                "Sec. 3.4 FWT": "one row per distinct index with multiplicity times sampling correction"}
+    variant: "CLIF-F (methods/CLIF_F.py): Lewis weights over the concatenated features of all clients, views = global model + k client models; weighted CE locally"
     hyperparameters: {clif_p: 2, clif_views: 5}
-    adaptations: ["matched memory: clif_per_task = M/(T-1) distinct exemplars per client per boundary",
+    adaptations: ["matched memory: clif_per_task = M/(T-1) replacement draws per client per boundary",
                   "views drawn with a seeded generator (release: time-seeded random.sample)", "growing head mask"]
     unresolved: ["p and m: paper grid p in {1,2}, m in {2,5,10}, release defaults unusable (k=0, p=0); p=2, m=5 chosen",
-                 "paper FWT weight (m p)^(-1/p) vs release frequency duplication: release followed",
-                 "memory is nominal: the cache holds clif_per_task draws per boundary, with duplicate rows stored once per draw;
-                  realized distinct rows per client are logged (exemplar log 'distinct' vs 'draws')"]
+                 "Sec. 3.4 row scale applied directly to CE as count * (draws * probability)^(-1/p), normalized over the batch",
+                 "realized distinct rows may be below the draw budget"]
   UniformReplay:
     status: internal
     note: "V2-F00: uniform real memory M per client, true FedAvg, no stewardship, no reconstruction (= paper E03 A00)"

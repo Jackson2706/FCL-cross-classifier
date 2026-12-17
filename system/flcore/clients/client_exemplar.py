@@ -18,11 +18,26 @@ from torch.utils.data import DataLoader
 from utils.data_utils import Transform_dataset
 
 
+class WeightedReplay(Transform_dataset):
+    def __getitem__(self, index):
+        x, y = super().__getitem__(index)
+        return x, y, self.weights[index]
+
+
+def weighted_mean(values, weights):
+    return values.mean() if weights is None else (values * weights).sum() / weights.sum()
+
+
+def classification(logits, y, weights):
+    return weighted_mean(F.cross_entropy(logits, y, reduction="none"), weights)
+
+
 class clientExemplar(clientGenReplay):
     def __init__(self, args, id, train_data, **kwargs):
         super().__init__(args, id, train_data, **kwargs)
         self.cache_x = None  # raw [0,1] images
         self.cache_y = None
+        self.cache_weights = None
         self.local_seed = 0
         self.teacher = None  # previous-task global model (set by the server)
         self.old_classes = set()
@@ -43,26 +58,33 @@ class clientExemplar(clientGenReplay):
         if self.cache_x is not None and len(self.cache_y):
             x, y = torch.cat([x, self.cache_x]), torch.cat([y, self.cache_y.float()])
         # empty Dirichlet shards must not reach RandomSampler; partial batches train (single rows skipped in train)
-        return DataLoader(Transform_dataset(x, y, transform=data.transform), batch_size=self.batch_size,
+        cache_weights = getattr(self, "cache_weights", None)
+        if cache_weights is None:
+            dataset = Transform_dataset(x, y, transform=data.transform)
+        else:
+            dataset = WeightedReplay(x, y, transform=data.transform)
+            dataset.weights = torch.cat([torch.ones(len(data.X)), cache_weights])
+        return DataLoader(dataset, batch_size=self.batch_size,
                           shuffle=len(y) > 0, drop_last=False)
 
     def set_cache(self, x, y):
         self.cache_x, self.cache_y = x.clone(), y.long().clone()
 
-    def loss_fn(self, logits, y, task, x, h):
+    def loss_fn(self, logits, y, task, x, h, weights=None):
         return self.loss(logits, y)
 
     def train(self, task=None):
         loader = self.joint_loader(task)
         self.model.to(self.device).train()
         for _ in range(self.local_epochs):
-            for x, y in loader:
+            for x, y, *extra in loader:
                 if x.size(0) < 2:
                     continue
                 x, y = x.to(self.device), y.to(self.device).long()
                 self.optimizer.zero_grad()
                 h = self.model.base(x)  # == model(x) for BaseHeadSplit; FEAT's GSA needs the features
-                self.loss_fn(self.model.head(h), y, task, x, h).backward()
+                weights = extra[0].to(self.device) if extra else None
+                self.loss_fn(self.model.head(h), y, task, x, h, weights).backward()
                 self.optimizer.step()
         self.train_time_cost["num_rounds"] += 1
 
@@ -79,7 +101,7 @@ def head_grad_norm(logits, h, y):
 class clientFeDMRA(clientExemplar):
     """Eq. 11-13: L = CE + KL(S(F(x; w_g,t-1)) || S(F(x; w_c))) + delta * log(1 + ||F(x)||^2)."""
 
-    def loss_fn(self, logits, y, task, x, h):
+    def loss_fn(self, logits, y, task, x, h, weights=None):
         loss = self.loss(logits, y) + float(required(self.args, "fedmra_delta")) * torch.log1p(
             logits.pow(2).sum(1)).mean()
         if self.teacher is not None:
@@ -108,7 +130,7 @@ class clientFeDMRA(clientExemplar):
         epochs = int(required(self.args, "fedmra_pim_epochs"))
         bs = int(required(self.args, "fedmra_pim_batch"))
         for _ in range(epochs):
-            v.train()
+            v.train(len(y) > 1)
             chunks = list(torch.randperm(len(y), generator=gen).split(bs))
             if len(chunks) > 1 and len(chunks[-1]) == 1:  # BN needs > 1 sample; every sample needs a score
                 chunks[-2:] = [torch.cat(chunks[-2:])]
@@ -133,7 +155,7 @@ class clientFeDMRA(clientExemplar):
 
 
 # ---------------------------------------------------------------------------- FedCBDR
-def tts_loss(logits, y, old_classes, tau_old, tau_new, w_old, w_new):
+def tts_loss(logits, y, old_classes, tau_old, tau_new, w_old, w_new, weights=None):
     """Eq. 9: logits of old classes / tau_old, of the rest / tau_new; CE averaged separately over
     old-class and new-class samples, weighted w_old and w_new."""
     old_cols = torch.zeros(logits.size(1), dtype=torch.bool, device=logits.device)
@@ -144,28 +166,32 @@ def tts_loss(logits, y, old_classes, tau_old, tau_new, w_old, w_new):
     is_old = old_cols[y]
     loss = logits.new_zeros(())
     if is_old.any():
-        loss = loss + w_old * ce[is_old].mean()
+        loss = loss + w_old * weighted_mean(ce[is_old], None if weights is None else weights[is_old])
     if (~is_old).any():
-        loss = loss + w_new * ce[~is_old].mean()
+        loss = loss + w_new * weighted_mean(ce[~is_old], None if weights is None else weights[~is_old])
     return loss
 
 
 class clientFedCBDR(clientExemplar):
-    def loss_fn(self, logits, y, task, x, h):
+    def loss_fn(self, logits, y, task, x, h, weights=None):
         logits = self.grow(logits)
         if not self.old_classes:  # Stage 1: plain CE (Eq. 8)
             return self.loss(logits, y)
         a = self.args
         return tts_loss(logits, y, self.old_classes, float(required(a, "cbdr_tau_old")),
                         float(required(a, "cbdr_tau_new")), float(required(a, "cbdr_w_old")),
-                        float(required(a, "cbdr_w_new")))
+                        float(required(a, "cbdr_w_new")), weights)
 
-    def add_exemplars(self, task, idx):
+    def add_exemplars(self, task, idx, weights):
         data = self.current_data(task)
         x, y = data.X[idx], torch.as_tensor(data.Y).long()[idx]
         if self.cache_x is not None:
             x, y = torch.cat([self.cache_x, x]), torch.cat([self.cache_y, y])
+        weights = weights.float()
+        if self.cache_weights is not None:
+            weights = torch.cat([self.cache_weights, weights])
         self.set_cache(x, y)
+        self.cache_weights = weights
 
     @torch.no_grad()
     def features(self, task, model):
@@ -256,8 +282,8 @@ class clientFEAT(clientFedCBDR):
         super().__init__(args, id, train_data, **kwargs)
         self.egc_stats = None
 
-    def loss_fn(self, logits, y, task, x, h):
-        loss = self.loss(logits, y)
+    def loss_fn(self, logits, y, task, x, h, weights=None):
+        loss = classification(logits, y, weights)
         if self.old_classes:
             loss = loss + float(required(self.args, "feat_lambda")) * gsa_loss(
                 h, y, self.model.head.W, float(required(self.args, "feat_tau")))
@@ -286,9 +312,7 @@ class clientFEAT(clientFedCBDR):
 
 # ------------------------------------------------------------------------------ CLIF
 class clientCLIF(clientFedCBDR):
-    """CLIF-F client: plain CE (as the official CLIF_F local update). Exemplars drawn several times
-    are stored once per draw, so each counts in the loss in proportion to its selection frequency
-    (FWT; official IndexedDataset keeps repeated indices) while the budget counts distinct rows."""
+    """Frequency and Lewis sampling corrections apply only to replay rows."""
 
-    def loss_fn(self, logits, y, task, x, h):
-        return self.loss(self.grow(logits), y)
+    def loss_fn(self, logits, y, task, x, h, weights=None):
+        return classification(self.grow(logits), y, weights)

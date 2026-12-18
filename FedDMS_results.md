@@ -3,7 +3,9 @@
 **Main question.** Does FedDMS retain earlier classes better than uniform allocation when both use selective aggregation and joint classifier reconstruction (JCR)? Record the primary difference in final average accuracy, **g₁**, in [Paired comparisons](#paired-comparisons). Check [earlier and current tasks](#earlier-and-current-tasks) to see which tasks account for the difference.
 
 [Setup](#setup) · [Main results](#main-results) · [Ablations](#ablations) · [Memory and sensitivity](#memory-and-sensitivity) · [Diagnostics](#diagnostics) · [Resources](#resources) · [Figures](#figures) · [Run record](#run-record)
-**18 December 2026 · 26/27 FedDMS main runs complete.** ImageNet-100 (64×64), α = 0.1, seed 2 was still running and is excluded. The uniform control and other baselines have no completed runs in the campaign summaries, so g₁ remains open. Seed cells link to the raw seen-class accuracy matrices. All summaries use unrounded measurements.
+**18 December 2026.** The previous report recorded 26/27 FedDMS main runs. Their source files are absent from this checkout, and ImageNet-100 (64×64), α = 0.1, seed 2 has no available completion record here.
+
+This update adds eight completed CAN runs and four completed Uniform Replay runs, all at seed 0. The CAN run for ImageNet-100, α = 0.1, seed 0 has two of five task rows and remains excluded. The uniform allocation control with selective aggregation and JCR (A8) is still missing, so g₁ remains open. Seed cells link to the raw seen-class accuracy matrices. All summaries use unrounded measurements.
 
 
 1. Copy the [run record](#run-record) for each run or link its raw logs. Keep unrounded measurements.
@@ -39,7 +41,7 @@ Appendix `tab:exp_config`. The middle column is the plan. Record the actual sett
 
 Main paper `tab:exp_main`. Each seed cell holds **AIA / FAA / FF**. Enter the three numbers in that order, separated by slashes. Average incremental accuracy (AIA) and final average accuracy (FAA) are percentages. Final forgetting (FF) is in percentage points (pp). Higher accuracy and lower forgetting are better.
 
-Use the indicated M for exemplar methods. For LANDER and CAN, record the generator and synthesis budget in the run record. Uniform replay here uses federated averaging.
+Use the indicated M for exemplar methods. For LANDER and CAN, record the generator and synthesis budget in the run record. Uniform replay here uses federated averaging. CAN uses a class-conditional generator with a pool of 7,680 synthetic examples per completed synthesis boundary and a replay buffer of 1,250 per client. [CAN implementation](system/flcore/servers/server_can.py) · [CAN configuration](configs/experiments/cifar100/iid/B09__s0.yaml)
 
 ### CIFAR-10 · M = 100
 
@@ -50,47 +52,47 @@ Use the indicated M for exemplar methods. For LANDER and CAN, record the generat
 | IID | FEAT-F | — | — | — | — | — | — | — |
 | IID | CLIF | — | — | — | — | — | — | — |
 | IID | LANDER | — | — | — | — | — | — | — |
-| IID | CAN | — | — | — | — | — | — | — |
+| IID | CAN | [41.63 / 16.54 / 46.24](results/paper_v2/seed_0/runs/CAN_CIFAR10_IID_Syn1250_Main_S0/20261216T221548540605Z-d498f2/CIFAR10_CAN_ResNet18_adam_lr0.001_CAN_CIFAR10_IID_Syn1250_Main_S0/global_acc_matrix_post_seen_masked.csv) | — | — | 1 | 41.63 | 16.54 | 46.24 |
 | IID | FedDMS | [70.75 / 62.02 / 26.97](results/paper_v2/seed_0/runs/FedDMS_CIFAR10_IID_M100_Full_S0/20261216T233227654444Z-64cdf5/CIFAR10_FedDMSv2_ResNet18_adam_lr0.001_FedDMS_CIFAR10_IID_M100_Full_S0/global_acc_matrix_post_seen_masked.csv) | [74.01 / 58.04 / 35.26](results/paper_v2/seed_1/runs/FedDMS_CIFAR10_IID_M100_Full_S1/20261217T021932416858Z-a452a1/CIFAR10_FedDMSv2_ResNet18_adam_lr0.001_FedDMS_CIFAR10_IID_M100_Full_S1/global_acc_matrix_post_seen_masked.csv) | [71.52 / 62.03 / 31.79](results/paper_v2/seed_2/runs/FedDMS_CIFAR10_IID_M100_Full_S2/20261217T051356931980Z-ad5093/CIFAR10_FedDMSv2_ResNet18_adam_lr0.001_FedDMS_CIFAR10_IID_M100_Full_S2/global_acc_matrix_post_seen_masked.csv) | 3 | 72.09 ± 1.70 | 60.70 ± 2.30 | 31.34 ± 4.16 |
 | α = 0.5 | Uniform replay | — | — | — | — | — | — | — |
 | α = 0.5 | FedCBDR | — | — | — | — | — | — | — |
 | α = 0.5 | FEAT-F | — | — | — | — | — | — | — |
 | α = 0.5 | CLIF | — | — | — | — | — | — | — |
 | α = 0.5 | LANDER | — | — | — | — | — | — | — |
-| α = 0.5 | CAN | — | — | — | — | — | — | — |
+| α = 0.5 | CAN | [28.60 / 11.38 / 7.40](results/paper_v2/seed_0/runs/CAN_CIFAR10_Dir0.5_Syn1250_Main_S0/20261217T004637471045Z-7c6f51/CIFAR10_CAN_ResNet18_adam_lr0.001_CAN_CIFAR10_Dir0.5_Syn1250_Main_S0/global_acc_matrix_post_seen_masked.csv) | — | — | 1 | 28.60 | 11.38 | 7.40 |
 | α = 0.5 | FedDMS | [60.99 / 54.37 / 41.00](results/paper_v2/seed_0/runs/FedDMS_CIFAR10_Dir0.5_M100_Full_S0/20261217T002949544238Z-3f95ca/CIFAR10_FedDMSv2_ResNet18_adam_lr0.001_FedDMS_CIFAR10_Dir0.5_M100_Full_S0/global_acc_matrix_post_seen_masked.csv) | [69.95 / 54.75 / 41.73](results/paper_v2/seed_1/runs/FedDMS_CIFAR10_Dir0.5_M100_Full_S1/20261217T031925824608Z-5900b6/CIFAR10_FedDMSv2_ResNet18_adam_lr0.001_FedDMS_CIFAR10_Dir0.5_M100_Full_S1/global_acc_matrix_post_seen_masked.csv) | [62.36 / 48.66 / 48.55](results/paper_v2/seed_2/runs/FedDMS_CIFAR10_Dir0.5_M100_Full_S2/20261217T061153853549Z-b9f722/CIFAR10_FedDMSv2_ResNet18_adam_lr0.001_FedDMS_CIFAR10_Dir0.5_M100_Full_S2/global_acc_matrix_post_seen_masked.csv) | 3 | 64.43 ± 4.83 | 52.59 ± 3.41 | 43.76 ± 4.17 |
 | α = 0.1 | Uniform replay | — | — | — | — | — | — | — |
 | α = 0.1 | FedCBDR | — | — | — | — | — | — | — |
 | α = 0.1 | FEAT-F | — | — | — | — | — | — | — |
 | α = 0.1 | CLIF | — | — | — | — | — | — | — |
 | α = 0.1 | LANDER | — | — | — | — | — | — | — |
-| α = 0.1 | CAN | — | — | — | — | — | — | — |
+| α = 0.1 | CAN | [24.80 / 16.89 / 1.77](results/paper_v2/seed_0/runs/CAN_CIFAR10_Dir0.1_Syn1250_Main_S0/20261217T030919177203Z-0963fc/CIFAR10_CAN_ResNet18_adam_lr0.001_CAN_CIFAR10_Dir0.1_Syn1250_Main_S0/global_acc_matrix_post_seen_masked.csv) | — | — | 1 | 24.80 | 16.89 | 1.77 |
 | α = 0.1 | FedDMS | [49.08 / 36.99 / 58.33](results/paper_v2/seed_0/runs/FedDMS_CIFAR10_Dir0.1_M100_Full_S0/20261217T012630901344Z-046b49/CIFAR10_FedDMSv2_ResNet18_adam_lr0.001_FedDMS_CIFAR10_Dir0.1_M100_Full_S0/global_acc_matrix_post_seen_masked.csv) | [57.54 / 34.93 / 63.82](results/paper_v2/seed_1/runs/FedDMS_CIFAR10_Dir0.1_M100_Full_S1/20261217T041950896616Z-29161b/CIFAR10_FedDMSv2_ResNet18_adam_lr0.001_FedDMS_CIFAR10_Dir0.1_M100_Full_S1/global_acc_matrix_post_seen_masked.csv) | [53.35 / 41.11 / 44.33](results/paper_v2/seed_2/runs/FedDMS_CIFAR10_Dir0.1_M100_Full_S2/20261217T070906088227Z-c0c10b/CIFAR10_FedDMSv2_ResNet18_adam_lr0.001_FedDMS_CIFAR10_Dir0.1_M100_Full_S2/global_acc_matrix_post_seen_masked.csv) | 3 | 53.33 ± 4.23 | 37.68 ± 3.15 | 55.49 ± 10.05 |
 
 ### CIFAR-100 · M = 500
 
 | Split | Method | Seed 0 | Seed 1 | Seed 2 | n | AIA ↑ | FAA ↑ | FF ↓ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| IID | Uniform replay | — | — | — | — | — | — | — |
+| IID | Uniform replay | [49.18 / 39.33 / 21.86](results/paper_v2/seed_0/runs/UniformReplay_CIFAR100_IID_M500_Main_S0/20261216T003558777152Z-c34785/CIFAR100_FedDMSv2_ResNet18_adam_lr0.001_UniformReplay_CIFAR100_IID_M500_Main_S0/global_acc_matrix_post_seen_masked.csv) | — | — | 1 | 49.18 | 39.33 | 21.86 |
 | IID | FedCBDR | — | — | — | — | — | — | — |
 | IID | FEAT-F | — | — | — | — | — | — | — |
 | IID | CLIF | — | — | — | — | — | — | — |
 | IID | LANDER | — | — | — | — | — | — | — |
-| IID | CAN | — | — | — | — | — | — | — |
+| IID | CAN | [32.91 / 19.83 / 11.16](results/paper_v2/seed_0/runs/CAN_CIFAR100_IID_Syn1250_Main_S0/20261217T053241000534Z-5ca05a/CIFAR100_CAN_ResNet18_adam_lr0.001_CAN_CIFAR100_IID_Syn1250_Main_S0/global_acc_matrix_post_seen_masked.csv) | — | — | 1 | 32.91 | 19.83 | 11.16 |
 | IID | FedDMS | [49.36 / 40.75 / 14.69](results/paper_v2/seed_0/runs/FedDMS_CIFAR100_IID_M500_Full_S0/20261216T073727749052Z-7bf250/CIFAR100_FedDMSv2_ResNet18_adam_lr0.001_FedDMS_CIFAR100_IID_M500_Full_S0/global_acc_matrix_post_seen_masked.csv) | [51.65 / 41.29 / 14.56](results/paper_v2/seed_1/runs/FedDMS_CIFAR100_IID_M500_Full_S1/20261216T083649224888Z-2cdacd/CIFAR100_FedDMSv2_ResNet18_adam_lr0.001_FedDMS_CIFAR100_IID_M500_Full_S1/global_acc_matrix_post_seen_masked.csv) | [52.98 / 42.48 / 14.64](results/paper_v2/seed_2/runs/FedDMS_CIFAR100_IID_M500_Full_S2/20261216T134400808729Z-2a6050/CIFAR100_FedDMSv2_ResNet18_adam_lr0.001_FedDMS_CIFAR100_IID_M500_Full_S2/global_acc_matrix_post_seen_masked.csv) | 3 | 51.33 ± 1.83 | 41.51 ± 0.89 | 14.63 ± 0.06 |
 | α = 0.5 | Uniform replay | — | — | — | — | — | — | — |
 | α = 0.5 | FedCBDR | — | — | — | — | — | — | — |
 | α = 0.5 | FEAT-F | — | — | — | — | — | — | — |
 | α = 0.5 | CLIF | — | — | — | — | — | — | — |
 | α = 0.5 | LANDER | — | — | — | — | — | — | — |
-| α = 0.5 | CAN | — | — | — | — | — | — | — |
+| α = 0.5 | CAN | [27.59 / 13.95 / 6.66](results/paper_v2/seed_0/runs/CAN_CIFAR100_Dir0.5_Syn1250_Main_S0/20261217T081222690568Z-15dd61/CIFAR100_CAN_ResNet18_adam_lr0.001_CAN_CIFAR100_Dir0.5_Syn1250_Main_S0/global_acc_matrix_post_seen_masked.csv) | — | — | 1 | 27.59 | 13.95 | 6.66 |
 | α = 0.5 | FedDMS | [49.15 / 40.39 / 16.84](results/paper_v2/seed_0/runs/FedDMS_CIFAR100_Dir0.5_M500_Full_S0/20261216T053340649897Z-218924/CIFAR100_FedDMSv2_ResNet18_adam_lr0.001_FedDMS_CIFAR100_Dir0.5_M500_Full_S0/global_acc_matrix_post_seen_masked.csv) | [50.91 / 41.03 / 15.19](results/paper_v2/seed_1/runs/FedDMS_CIFAR100_Dir0.5_M500_Full_S1/20261216T093701553153Z-eac352/CIFAR100_FedDMSv2_ResNet18_adam_lr0.001_FedDMS_CIFAR100_Dir0.5_M500_Full_S1/global_acc_matrix_post_seen_masked.csv) | [51.12 / 40.45 / 17.56](results/paper_v2/seed_2/runs/FedDMS_CIFAR100_Dir0.5_M500_Full_S2/20261216T144503468723Z-b025c0/CIFAR100_FedDMSv2_ResNet18_adam_lr0.001_FedDMS_CIFAR100_Dir0.5_M500_Full_S2/global_acc_matrix_post_seen_masked.csv) | 3 | 50.39 ± 1.08 | 40.62 ± 0.35 | 16.53 ± 1.22 |
 | α = 0.1 | Uniform replay | — | — | — | — | — | — | — |
 | α = 0.1 | FedCBDR | — | — | — | — | — | — | — |
 | α = 0.1 | FEAT-F | — | — | — | — | — | — | — |
 | α = 0.1 | CLIF | — | — | — | — | — | — | — |
 | α = 0.1 | LANDER | — | — | — | — | — | — | — |
-| α = 0.1 | CAN | — | — | — | — | — | — | — |
+| α = 0.1 | CAN | [14.39 / 4.20 / 5.02](results/paper_v2/seed_0/runs/CAN_CIFAR100_Dir0.1_Syn1250_Main_S0/20261217T105524219675Z-e80518/CIFAR100_CAN_ResNet18_adam_lr0.001_CAN_CIFAR100_Dir0.1_Syn1250_Main_S0/global_acc_matrix_post_seen_masked.csv) | — | — | 1 | 14.39 | 4.20 | 5.02 |
 | α = 0.1 | FedDMS | [44.62 / 36.27 / 21.41](results/paper_v2/seed_0/runs/FedDMS_CIFAR100_Dir0.1_M500_Full_S0/20261216T063404265091Z-875016/CIFAR100_FedDMSv2_ResNet18_adam_lr0.001_FedDMS_CIFAR100_Dir0.1_M500_Full_S0/global_acc_matrix_post_seen_masked.csv) | [46.46 / 37.96 / 19.01](results/paper_v2/seed_1/runs/FedDMS_CIFAR100_Dir0.1_M500_Full_S1/20261216T124334793335Z-a77abf/CIFAR100_FedDMSv2_ResNet18_adam_lr0.001_FedDMS_CIFAR100_Dir0.1_M500_Full_S1/global_acc_matrix_post_seen_masked.csv) | [46.48 / 36.98 / 21.81](results/paper_v2/seed_2/runs/FedDMS_CIFAR100_Dir0.1_M500_Full_S2/20261216T154631349316Z-b6993b/CIFAR100_FedDMSv2_ResNet18_adam_lr0.001_FedDMS_CIFAR100_Dir0.1_M500_Full_S2/global_acc_matrix_post_seen_masked.csv) | 3 | 45.85 ± 1.07 | 37.07 ± 0.85 | 20.75 ± 1.51 |
 
 ### ImageNet-100 · M = 500
@@ -102,14 +104,14 @@ Use the indicated M for exemplar methods. For LANDER and CAN, record the generat
 | IID | FEAT-F | — | — | — | — | — | — | — |
 | IID | CLIF | — | — | — | — | — | — | — |
 | IID | LANDER | — | — | — | — | — | — | — |
-| IID | CAN | — | — | — | — | — | — | — |
+| IID | CAN | [33.09 / 19.64 / 7.77](results/paper_v2/seed_0/runs/CAN_ImageNet100_IID_Syn1250_Main_S0/20261217T134156828709Z-525a48/IMAGENET100_CAN_ResNet18_adam_lr0.001_CAN_ImageNet100_IID_Syn1250_Main_S0/global_acc_matrix_post_seen_masked.csv) | — | — | 1 | 33.09 | 19.64 | 7.77 |
 | IID | FedDMS | [51.51 / 40.48 / 21.85](results/paper_v2/seed_0/runs/FedDMS_ImageNet100_IID_M500_Full_S0/20261217T080421634029Z-8f422f/IMAGENET100_FedDMSv2_ResNet18_adam_lr0.001_FedDMS_ImageNet100_IID_M500_Full_S0/global_acc_matrix_post_seen_masked.csv) | [48.70 / 41.64 / 19.32](results/paper_v2/seed_1/runs/FedDMS_ImageNet100_IID_M500_Full_S1/20261217T141925311705Z-540c6f/IMAGENET100_FedDMSv2_ResNet18_adam_lr0.001_FedDMS_ImageNet100_IID_M500_Full_S1/global_acc_matrix_post_seen_masked.csv) | [49.94 / 40.90 / 21.02](results/paper_v2/seed_2/runs/FedDMS_ImageNet100_IID_M500_Full_S2/20261217T203117021022Z-c3544e/IMAGENET100_FedDMSv2_ResNet18_adam_lr0.001_FedDMS_ImageNet100_IID_M500_Full_S2/global_acc_matrix_post_seen_masked.csv) | 3 | 50.05 ± 1.41 | 41.01 ± 0.59 | 20.73 ± 1.29 |
 | α = 0.5 | Uniform replay | — | — | — | — | — | — | — |
 | α = 0.5 | FedCBDR | — | — | — | — | — | — | — |
 | α = 0.5 | FEAT-F | — | — | — | — | — | — | — |
 | α = 0.5 | CLIF | — | — | — | — | — | — | — |
 | α = 0.5 | LANDER | — | — | — | — | — | — | — |
-| α = 0.5 | CAN | — | — | — | — | — | — | — |
+| α = 0.5 | CAN | [27.75 / 15.80 / 3.90](results/paper_v2/seed_0/runs/CAN_ImageNet100_Dir0.5_Syn1250_Main_S0/20261217T183852049775Z-e038ac/IMAGENET100_CAN_ResNet18_adam_lr0.001_CAN_ImageNet100_Dir0.5_Syn1250_Main_S0/global_acc_matrix_post_seen_masked.csv) | — | — | 1 | 27.75 | 15.80 | 3.90 |
 | α = 0.5 | FedDMS | [49.98 / 40.66 / 21.25](results/paper_v2/seed_0/runs/FedDMS_ImageNet100_Dir0.5_M500_Full_S0/20261217T100820096599Z-68566c/IMAGENET100_FedDMSv2_ResNet18_adam_lr0.001_FedDMS_ImageNet100_Dir0.5_M500_Full_S0/global_acc_matrix_post_seen_masked.csv) | [46.15 / 39.26 / 20.40](results/paper_v2/seed_1/runs/FedDMS_ImageNet100_Dir0.5_M500_Full_S1/20261217T162252809466Z-e5efec/IMAGENET100_FedDMSv2_ResNet18_adam_lr0.001_FedDMS_ImageNet100_Dir0.5_M500_Full_S1/global_acc_matrix_post_seen_masked.csv) | [49.62 / 41.16 / 21.45](results/paper_v2/seed_2/runs/FedDMS_ImageNet100_Dir0.5_M500_Full_S2/20261217T223244212826Z-013c60/IMAGENET100_FedDMSv2_ResNet18_adam_lr0.001_FedDMS_ImageNet100_Dir0.5_M500_Full_S2/global_acc_matrix_post_seen_masked.csv) | 3 | 48.58 ± 2.12 | 40.36 ± 0.98 | 21.03 ± 0.56 |
 | α = 0.1 | Uniform replay | — | — | — | — | — | — | — |
 | α = 0.1 | FedCBDR | — | — | — | — | — | — | — |
@@ -174,16 +176,16 @@ Memory measured after task 4, before training task 5. Depth is the total number 
 
 | M | Method | Seed 0 | Seed 1 | Seed 2 | n | FAA | FF | Slots | Depth | Stewards |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 100 | Uniform replay | — | — | — | — | — | — | — | — | — |
+| 100 | Uniform replay | [27.33 / 43.79](results/paper_v2/seed_0/runs/UniformReplay_CIFAR100_IID_M100_Main_S0/20261216T094017457136Z-e74c6b/CIFAR100_FedDMSv2_ResNet18_adam_lr0.001_UniformReplay_CIFAR100_IID_M100_Main_S0/global_acc_matrix_post_seen_masked.csv) | — | — | 1 | 27.33 | 43.79 | [100.00](results/paper_v2/seed_0/runs/UniformReplay_CIFAR100_IID_M100_Main_S0/20261216T094017457136Z-e74c6b/CIFAR100_FedDMSv2_ResNet18_adam_lr0.001_UniformReplay_CIFAR100_IID_M100_Main_S0/v2_memory.jsonl) | 1.25 | 20.00 |
 | 100 | FedCBDR | — | — | — | — | — | — | — | — | — |
 | 100 | FedDMS | — | — | — | — | — | — | — | — | — |
-| 200 | Uniform replay | — | — | — | — | — | — | — | — | — |
+| 200 | Uniform replay | [32.25 / 35.44](results/paper_v2/seed_0/runs/UniformReplay_CIFAR100_IID_M200_Main_S0/20261216T123936057149Z-a5ebad/CIFAR100_FedDMSv2_ResNet18_adam_lr0.001_UniformReplay_CIFAR100_IID_M200_Main_S0/global_acc_matrix_post_seen_masked.csv) | — | — | 1 | 32.25 | 35.44 | [200.00](results/paper_v2/seed_0/runs/UniformReplay_CIFAR100_IID_M200_Main_S0/20261216T123936057149Z-a5ebad/CIFAR100_FedDMSv2_ResNet18_adam_lr0.001_UniformReplay_CIFAR100_IID_M200_Main_S0/v2_memory.jsonl) | 2.50 | 20.00 |
 | 200 | FedCBDR | — | — | — | — | — | — | — | — | — |
 | 200 | FedDMS | — | — | — | — | — | — | — | — | — |
-| 500 | Uniform replay | — | — | — | — | — | — | — | — | — |
+| 500 | Uniform replay | [39.33 / 21.86](results/paper_v2/seed_0/runs/UniformReplay_CIFAR100_IID_M500_Main_S0/20261216T003558777152Z-c34785/CIFAR100_FedDMSv2_ResNet18_adam_lr0.001_UniformReplay_CIFAR100_IID_M500_Main_S0/global_acc_matrix_post_seen_masked.csv) | — | — | 1 | 39.33 | 21.86 | [500.00](results/paper_v2/seed_0/runs/UniformReplay_CIFAR100_IID_M500_Main_S0/20261216T003558777152Z-c34785/CIFAR100_FedDMSv2_ResNet18_adam_lr0.001_UniformReplay_CIFAR100_IID_M500_Main_S0/v2_memory.jsonl) | 6.25 | 20.00 |
 | 500 | FedCBDR | — | — | — | — | — | — | — | — | — |
 | 500 | FedDMS | [40.75 / 14.69](results/paper_v2/seed_0/runs/FedDMS_CIFAR100_IID_M500_Full_S0/20261216T073727749052Z-7bf250/CIFAR100_FedDMSv2_ResNet18_adam_lr0.001_FedDMS_CIFAR100_IID_M500_Full_S0/global_acc_matrix_post_seen_masked.csv) | [41.29 / 14.56](results/paper_v2/seed_1/runs/FedDMS_CIFAR100_IID_M500_Full_S1/20261216T083649224888Z-2cdacd/CIFAR100_FedDMSv2_ResNet18_adam_lr0.001_FedDMS_CIFAR100_IID_M500_Full_S1/global_acc_matrix_post_seen_masked.csv) | [42.48 / 14.64](results/paper_v2/seed_2/runs/FedDMS_CIFAR100_IID_M500_Full_S2/20261216T134400808729Z-2a6050/CIFAR100_FedDMSv2_ResNet18_adam_lr0.001_FedDMS_CIFAR100_IID_M500_Full_S2/global_acc_matrix_post_seen_masked.csv) | 3 | 41.51 ± 0.89 | 14.63 ± 0.06 | 500.00 ± 0.00 | 13.82 ± 0.02 | 9.04 ± 0.01 |
-| 1000 | Uniform replay | — | — | — | — | — | — | — | — | — |
+| 1000 | Uniform replay | [43.61 / 13.54](results/paper_v2/seed_0/runs/UniformReplay_CIFAR100_IID_M1000_Main_S0/20261216T153824214477Z-c82340/CIFAR100_FedDMSv2_ResNet18_adam_lr0.001_UniformReplay_CIFAR100_IID_M1000_Main_S0/global_acc_matrix_post_seen_masked.csv) | — | — | 1 | 43.61 | 13.54 | [1000.00](results/paper_v2/seed_0/runs/UniformReplay_CIFAR100_IID_M1000_Main_S0/20261216T153824214477Z-c82340/CIFAR100_FedDMSv2_ResNet18_adam_lr0.001_UniformReplay_CIFAR100_IID_M1000_Main_S0/v2_memory.jsonl) | 12.50 | 20.00 |
 | 1000 | FedCBDR | — | — | — | — | — | — | — | — | — |
 | 1000 | FedDMS | — | — | — | — | — | — | — | — | — |
 
@@ -279,12 +281,12 @@ Per-seed logs · [Seed 0](results/paper_v2/seed_0/runs/FedDMS_CIFAR100_IID_M500_
 
 | Method | n | Exemplars (MiB/client) | Auxiliary (MiB/client) | Peak GPU (MiB) | Traffic (MiB) | Time (h) | FAA (%) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Uniform replay | — | — | — | — | — | — | — |
+| [Uniform replay](results/paper_v2/seed_0/runs/UniformReplay_CIFAR100_IID_M500_Main_S0/20261216T003558777152Z-c34785/CIFAR100_FedDMSv2_ResNet18_adam_lr0.001_UniformReplay_CIFAR100_IID_M500_Main_S0/run_summary.json) | 1 | — | — | 5395.56 | — | 9.07 | 39.33 |
 | FedCBDR | — | — | — | — | — | — | — |
 | FEAT-F | — | — | — | — | — | — | — |
 | CLIF | — | — | — | — | — | — | — |
 | LANDER | — | — | — | — | — | — | — |
-| CAN | — | — | — | — | — | — | — |
+| [CAN](results/paper_v2/seed_0/runs/CAN_CIFAR100_IID_Syn1250_Main_S0/20261217T053241000534Z-5ca05a/CIFAR100_CAN_ResNet18_adam_lr0.001_CAN_CIFAR100_IID_Syn1250_Main_S0/run_summary.json) | 1 | — | — | 6326.87 | — | 2.66 | 19.83 |
 | FedDMS | 3 | — | — | 5395.14 ± 1.01 | — | 1.00 ± 0.01 | 41.51 ± 0.89 |
 
 ### FedDMS overhead

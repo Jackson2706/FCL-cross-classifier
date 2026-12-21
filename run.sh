@@ -5,6 +5,9 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 if [ "$#" -eq 0 ]; then set -- --help; fi
+if [ -x "$PWD/envs/feddms/bin/python" ]; then
+  export CONDA_ENVS_PATH="$PWD/envs${CONDA_ENVS_PATH:+:$CONDA_ENVS_PATH}"
+fi
 if [ "${CONDA_DEFAULT_ENV:-}" != "feddms" ] && [ -f "$HOME/miniconda3/etc/profile.d/conda.sh" ]; then
   # shellcheck disable=SC1091
   source "$HOME/miniconda3/etc/profile.d/conda.sh" && conda activate feddms

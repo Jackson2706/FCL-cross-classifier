@@ -6,7 +6,7 @@ Task t >= 1 (Eq. 4-6, official ``_local_finetune``):
   + pre * (KD(old-class logits, previous global model, tau = 2) + MSE(f_C(x_syn), f_S(x_syn)))
 with one synthetic batch (same size as the real batch) per real batch from the server's
 pool of the previous boundary, augmented with crop + flip.
-Eq. 3 uses per-example squared distances. Eq. 7 uses current-task class counts.
+Follow the released implementation for the MSE hinge and cumulative class counts.
 """
 
 import math
@@ -19,8 +19,8 @@ from flcore.common.ssl import tensor_view
 
 
 def bounding(att, anchors, r):
-    """Eq. 3, averaged after the per-sample hinge."""
-    return torch.relu((att - anchors).square().sum(dim=1) - r).mean()
+    """Apply one hinge to the mean over examples and embedding dimensions."""
+    return torch.relu(F.mse_loss(att, anchors) - r)
 
 
 def kd_ce(student_logits, teacher_logits, tau):
@@ -29,9 +29,17 @@ def kd_ce(student_logits, teacher_logits, tau):
 
 
 def scale_factors(n_old, n_current, base_cur, base_pre):
-    alpha = math.log2(n_current / 2 + 1)
-    beta = math.sqrt(n_old / n_current)
+    total = n_old + n_current
+    alpha = math.log2(total / 2 + 1)
+    beta = math.sqrt(n_old / total)
     return base_cur * (1 + 1 / alpha) / beta, base_pre * alpha * beta
+
+
+def round_lr(base, index, rounds, dataset):
+    """Restart the release's communication-round schedule for each task."""
+    if "imagenet" in dataset.lower():
+        return base * 0.1 ** ((index >= 50) + (index >= 75))
+    return 0.001 + (base - 0.001) * (1 + math.cos(math.pi * index / rounds)) / 2
 
 
 class clientLANDER(clientGenReplay):
@@ -42,6 +50,7 @@ class clientLANDER(clientGenReplay):
         self.old_model = None
         self.task_classes, self.old_classes = [], []
         self.local_seed = 0
+        self.round_in_task = 0
 
     def _att(self, model, x):
         f = model.base(x)
@@ -54,6 +63,11 @@ class clientLANDER(clientGenReplay):
         gen = torch.Generator().manual_seed(int(self.local_seed))
         lte = self.lte.to(self.device)
         model = self.model.to(self.device).train()
+        # The release creates a new local solver on every broadcast. Historical
+        # Adam configurations retain their explicit optimizer selection.
+        if a.optimizer == "sgd":
+            lr = round_lr(a.local_learning_rate, self.round_in_task, a.global_rounds, a.dataset)
+            self.optimizer = torch.optim.SGD(model.parameters(), lr=lr, momentum=0.9, weight_decay=5e-4)
         replay = self.pool is not None and self.old_model is not None and len(self.old_classes) > 0
         if replay:
             cur_idx = torch.tensor(self.task_classes, device=self.device)

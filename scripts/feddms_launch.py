@@ -13,6 +13,7 @@ matrix count as COMPLETED / RUNNING, so they are never duplicated.
 """
 
 import argparse
+import fcntl
 import datetime
 import hashlib
 import json
@@ -206,15 +207,28 @@ def disk_free_gib(path):
 def acquire_lock(kdir, run_id):
     """Atomic: exactly one launcher can hold a key. A lock left by a dead process is replaced."""
     os.makedirs(kdir, exist_ok=True)
+    fd = os.open(kdir, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        return _acquire_lock(kdir, run_id)
+    finally:
+        os.close(fd)
+
+
+def _acquire_lock(kdir, run_id):
     path = os.path.join(kdir, "LOCK")
     for _ in range(2):
         try:
             fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
         except FileExistsError:
             held = R.read_json(path, {}) or {}
-            if R.pid_alive(held.get("pid")) or R.pid_alive(held.get("child_pid")):
+            if (not held.get("pid") or held.get("host") not in (None, socket.gethostname())
+                    or R.pid_alive(held.get("pid")) or R.pid_alive(held.get("child_pid"))):
                 return False
-            os.replace(path, f"{path}.stale.{int(time.time())}")  # kept for the record
+            try:
+                os.replace(path, f"{path}.stale.{time.time_ns()}")  # kept for the record
+            except FileNotFoundError:  # the previous owner released it
+                pass
             continue
         with os.fdopen(fd, "w") as handle:
             json.dump({"pid": os.getpid(), "host": socket.gethostname(), "run_id": run_id,

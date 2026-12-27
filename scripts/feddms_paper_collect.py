@@ -288,7 +288,8 @@ def collect(runs, seeds, root):
     for run in runs:
         if run["seed"] not in seeds:
             continue
-        st, det = status(run, root)
+        verified_attempt = run.get("verified_attempt")
+        st, det = ("completed", verified_attempt) if verified_attempt else status(run, root)
         rows.append(dict(run_row(run, det if st == "completed" else None), status=st))
     cols = ["name", "seed", "method", "dataset", "protocol", "memory", "variant", "status", *METRICS, "result_dir"]
     for seed in seeds:

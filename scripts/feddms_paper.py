@@ -3,6 +3,8 @@
     ./run.sh --all --seed 0,1,2 [--dry-run | --resume] [--jobs 1|2]
     ./run.sh --suite main|memory|stewardship|reconstruction|sensitivity --seed 0 [--method ..] [--dataset ..]
     ./run.sh --status [--seed 0]      ./run.sh --collect --seed 0,1,2      ./run.sh --list
+    ./run.sh --priority|--remaining|--stage 1..5 [--dry-run] [--jobs 1|2]
+    ./run.sh --extra a2|feat-f|clif|can|capacity|lander-r3 [--dry-run]
 
 Single source of truth: configs/paper_v2/registry.yaml (+ baselines.yaml for readiness). A run is one
 (scientific config sha256, seed); suites sharing a config share the run. Seeds execute strictly in the requested
@@ -12,7 +14,9 @@ Results: results/paper_v2/seed_<s>/runs/<display name>/<run_id>/ (manifest.json,
 """
 
 import argparse
+from contextlib import contextmanager
 import datetime
+import fcntl
 import json
 import math
 import os
@@ -228,14 +232,29 @@ def status(run, root=ROOT):
     if lock and (R.pid_alive(lock.get("pid")) or R.pid_alive(lock.get("child_pid"))):
         return "running", lock.get("run_id", "")
     last = None
+    review = None
     for adir in reversed(attempts(rdir)):
         man = R.read_json(os.path.join(adir, "manifest.json"), {}) or {}
-        if man.get("scientific_config_sha256") != run["sci"]:
+        exact = man.get("scientific_config_sha256") == run["sci"]
+        needs_evidence = "implementation" in man or run["cfg"].get("baseline_revision") == 3
+        if not exact:
+            from feddms_remaining import older_baseline
+            needs_evidence = older_baseline(run, adir)
+        if not exact and not needs_evidence:
             continue  # an attempt of another config version is never evidence for this one
+        st = (R.read_json(os.path.join(adir, "status.json"), {}) or {}).get("status", "INTERRUPTED")
+        if st == "COMPLETED" and needs_evidence:
+            from feddms_remaining import evidence, worker_matches
+            problems = evidence(run, adir)
+            if not problems and worker_matches(run, adir, man):
+                return "completed", adir
+            review = review or f"{adir}: " + "; ".join(problems or ["different or unverified training revision"])
+            continue
         if verified(adir, int(run["cfg"]["num_tasks"])):
             return "completed", adir
-        st = (R.read_json(os.path.join(adir, "status.json"), {}) or {}).get("status", "INTERRUPTED")
         last = last or ("failed" if st == "FAILED" else "interrupted", adir)  # RUNNING without a live lock
+    if review:
+        return "blocked", review
     old = reusable(run)
     if old:
         return "completed", old
@@ -284,19 +303,56 @@ def new_run_id():
     return datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%S%fZ") + "-" + os.urandom(3).hex()
 
 
-def start(run, root, gpu, jobs, commit, dirty, spawn):
+@contextmanager
+def dispatch_lock(root):
+    """Only one paper dispatcher may own this results root at a time."""
+    os.makedirs(root, exist_ok=True)
+    fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            yield False
+        else:
+            yield True
+    finally:
+        os.close(fd)
+
+
+def start(run, root, gpu, jobs, commit, dirty, spawn, recheck=None):
     """Lock, write the attempt (config, manifest, status) atomically and spawn main.py. None if locked elsewhere."""
     rdir = run_dir(run, root)
     run_id = new_run_id()
     if not L.acquire_lock(rdir, run_id):
         return None
     adir = os.path.join(rdir, run_id)
+    try:
+        if recheck is not None and not recheck(run, rdir):
+            L.release_lock(rdir)
+            return None
+        return _start_locked(run, gpu, jobs, commit, dirty, spawn, rdir, run_id, adir)
+    except BaseException as error:
+        try:
+            if os.path.isdir(adir):
+                R.write_json_atomic(os.path.join(adir, "status.json"), {
+                    "status": "FAILED", "run_id": run_id, "launch_error": str(error), "ended": time.time(),
+                })
+        finally:
+            L.release_lock(rdir)
+        raise
+
+
+def _start_locked(run, gpu, jobs, commit, dirty, spawn, rdir, run_id, adir):
     os.makedirs(adir)
     cfg = dict(run["cfg"], note=run["name"], out_folder=os.path.relpath(adir, REPO))
     cfg["wandb"] = wandb_block(run, run_id, os.environ.get("WANDB_MODE") or L.wandb_default_mode())
     cfg["launch"] = {"run_key": [run["dataset"], run["protocol"], run["name"], run["seed"]], "run_id": run_id,
                      "phase": "paper", "git_commit": commit, "git_dirty": dirty,
                      "scientific_config_sha256": run["sci"], **{k: cfg[k] for k in L.PROTOCOL_PINS}}
+    if "implementation" in run:
+        cfg["launch"]["implementation"] = run["implementation"]
+    if "worker_git_diff_sha256" in run:
+        cfg["launch"]["worker_git_diff_sha256"] = run["worker_git_diff_sha256"]
     path = os.path.join(adir, "resolved_config.yaml")
     with open(path, "w") as handle:
         yaml.safe_dump(cfg, handle, sort_keys=False)
@@ -307,18 +363,27 @@ def start(run, root, gpu, jobs, commit, dirty, spawn):
         gpu=gpu, jobs=jobs, protocol_version=REG["protocol_version"], baseline=READY.get(run["method"], {}).get("source"),
         wandb={k: cfg["wandb"][k] for k in ("entity", "project", "name", "group", "id")}))
     proc = spawn(cmd, adir)
-    R.write_json_atomic(os.path.join(rdir, "LOCK"), dict(R.read_json(os.path.join(rdir, "LOCK"), {}) or {},
-                                                         child_pid=proc.pid))
-    R.write_json_atomic(os.path.join(adir, "status.json"), {"status": "RUNNING", "run_id": run_id, "pid": os.getpid(),
-                                                            "child_pid": proc.pid, "started": time.time()})
+    try:
+        R.write_json_atomic(os.path.join(rdir, "LOCK"), dict(R.read_json(os.path.join(rdir, "LOCK"), {}) or {},
+                                                             child_pid=proc.pid))
+        R.write_json_atomic(os.path.join(adir, "status.json"), {
+            "status": "RUNNING", "run_id": run_id, "pid": os.getpid(), "child_pid": proc.pid, "started": time.time(),
+        })
+    except BaseException:
+        _signal_group(proc, signal.SIGKILL)
+        proc.wait()
+        raise
     return {"run": run, "proc": proc, "adir": adir, "rdir": rdir}
 
 
-def finish(job, stopping):
+def finish(job, stopping, validate=None):
     rc, adir = job["proc"].returncode, job["adir"]
     log = os.path.join(adir, "train.log")
     oom = rc != 0 and os.path.isfile(log) and bool(OOM.search(open(log, errors="replace").read()[-200000:]))
-    problems = paper_problems(R.find_result_dir(adir), int(job["run"]["cfg"]["num_tasks"])) if rc == 0 else []
+    problems = [] if rc != 0 else (
+        validate(job["run"], adir) if validate else paper_problems(
+            R.find_result_dir(adir), int(job["run"]["cfg"]["num_tasks"]))
+    )
     st = "COMPLETED" if rc == 0 and not problems else "INTERRUPTED" if (rc < 0 or stopping) else "FAILED"
     R.write_json_atomic(os.path.join(adir, "status.json"), dict(
         R.read_json(os.path.join(adir, "status.json"), {}) or {}, status=st, exit_code=rc, oom=oom,
@@ -334,9 +399,9 @@ def popen(gpu, jobs):
                WANDB_CONSOLE="off", WANDB__DISABLE_META="true", WANDB_DISABLE_GIT="true", WANDB_DISABLE_CODE="true")
 
     def spawn(cmd, adir):
-        log = open(os.path.join(adir, "train.log"), "w")
-        return subprocess.Popen(cmd, cwd=REPO, env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
-                                start_new_session=True)
+        with open(os.path.join(adir, "train.log"), "w") as log:
+            return subprocess.Popen(cmd, cwd=REPO, env=env, stdin=subprocess.DEVNULL, stdout=log,
+                                    stderr=subprocess.STDOUT, start_new_session=True)
     return spawn
 
 
@@ -560,7 +625,8 @@ def main(argv=None):
     import feddms_paper_collect as C
     if a.collect:
         seeds = parse_seeds(a.seed or "0")
-        return C.collect(expand(seeds), seeds, ROOT)
+        from feddms_remaining import collection_runs
+        return C.collect(collection_runs(expand(seeds), seeds, ROOT), seeds, ROOT)
     if a.status:
         seeds = parse_seeds(a.seed) if a.seed else sorted(int(d[5:]) for d in os.listdir(ROOT)
                                                           if d.startswith("seed_")) if os.path.isdir(ROOT) else [0]
@@ -595,8 +661,12 @@ def main(argv=None):
         if input(f"start the paper campaign for seeds {seeds}, {a.jobs} job(s) on GPU {a.gpu}? [y/N] ").strip().lower() != "y":
             print("aborted; nothing started.")
             return 1
-    return campaign(runs, seeds, ROOT, a.jobs, str(a.gpu), a.resume, popen(str(a.gpu), a.jobs), L.gpu_free_mib,
-                    lambda s: C.collect(expand(s), s, ROOT))
+    with dispatch_lock(ROOT) as acquired:
+        if not acquired:
+            print("another paper dispatcher owns this results root", file=sys.stderr)
+            return 1
+        return campaign(runs, seeds, ROOT, a.jobs, str(a.gpu), a.resume, popen(str(a.gpu), a.jobs), L.gpu_free_mib,
+                        lambda s: C.collect(expand(s), s, ROOT))
 
 
 if __name__ == "__main__":

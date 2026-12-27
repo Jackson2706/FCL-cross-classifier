@@ -13,12 +13,11 @@ methods:
       - {path: assets/lander/cifar100_clip_vitb32.npy, sha256: 5da59984f444c3a60db4868b7f3482bc8b61b20eb3d16c8d57a6c0c44a93426d}
       - {path: assets/lander/imagenet100_clip_vitb32.npy, sha256: 3eca98b6056aec30dd57f8edd2ce4e291ae351a61b2dab079ae9ad2132c576fd}
     synthetic_budget: "lander_pool_max = 10000 synthetic images kept by the server pool after each non-final task (official nums); generator re-trained per boundary"
-    paper_equations: ["Eq. 3 per-example squared Euclidean hinge", "Eq. 7 current-task class counts",
-                      "Eq. 14 disagreement gate", "Eq. 12 unit feature MSE, temperature-scaled KL"]
+    release_choices: ["batch MSE hinge", "cumulative class counts", "agreement gate", "LTC-weighted student MSE"]
     adaptations: ["Partial batches with at least two examples are retained; decoder without spectral normalization",
                   "LTE = CLIP ViT-B/32 text features 'A photo of a {name}.' (paper's chosen encoder; official ships its own pickle, not loaded: untrusted pickle)",
                   "sample-weighted FedAvg (Algorithm 1) instead of the release's uniform average",
-                  "common protocol: ResNet-18, Adam 1e-3, 20 clients, 5 tasks, 20 rounds x 5 local epochs"]
+                  "ResNet-18, fresh SGD each round starting at 0.04 per task, 20 clients, 5 tasks, 20 rounds x 5 local epochs"]
     fixed_this_audit: ["learned image mean/std carried across synthesis rounds", "fresh student SGD per kept round",
                        "student replay capped at lander_pool_max", "LTE assets restored from a9eda65^ (sha256-checked)"]
   CAN:

@@ -15,7 +15,7 @@ protocols: {iid: IID, dir05: Dir0.5, dir01: Dir0.1}
 # (verified A01 optimization). ``cell``: a FedDMS v2 cell of configs/feddms_v2/methods.yaml. ``synthetic``: the key
 # holding the generative replay capacity (named Syn<n>, never as real memory). Status/provenance: baselines.yaml.
 methods:
-  LANDER: {base: B07, synthetic: lander_pool_max, set: {baseline_revision: 2}}
+  LANDER: {base: B07, synthetic: lander_pool_max, set: {baseline_revision: 3, optimizer: sgd, local_learning_rate: 0.04}}
   CAN: {base: B09, synthetic: can_buffer_size, set: {baseline_revision: 2}}
   FedCBDR: {base: B13, set: {baseline_revision: 2}}
   FEAT-F: {base: B13, set: {algorithm: FEAT, method_id: B14, feat_scale: 16.0, feat_lambda: 0.1, feat_tau: 0.07,

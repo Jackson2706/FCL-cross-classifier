@@ -14,7 +14,7 @@ At every task end except the last (official ``data_generation``, Alg. 1 lines 17
   steps of L = bn * L_bn + oh * CE + adv * L_adv + ltc * B(f_S, e_y) (Eq. 10-16), keeping the
   lowest-loss batch; BN statistics with momentum 0.9 (DeepInversion hook);
 - after ``lander_warmup`` rounds the batch joins the pool and Q trains 50 steps (SGD 0.1,
-  KL at T = 20 + feature MSE, Eq. 12) on the pool;
+  KL at T = 20 + LTC-weighted feature MSE) on the pool;
 - the pool (images in [0, 1], fp16) and the frozen global model go to the clients for the
   next task. Only the latest pool is kept (it covers every class seen so far), as in the code.
 """
@@ -129,6 +129,16 @@ def kldiv(s, t, T, reduction="batchmean"):
     return F.kl_div(F.log_softmax(s / T, 1), F.softmax(t / T, 1), reduction=reduction) * T * T
 
 
+def adversarial_loss(student, teacher):
+    """Encourage divergence while the two models still predict the same class."""
+    agree = student.argmax(1) == teacher.argmax(1)
+    return -(kldiv(student, teacher, 1.0, "none").sum(1) * agree).mean()
+
+
+def student_loss(student, teacher, features, targets, temperature, ltc):
+    return kldiv(student, teacher, temperature) + ltc * F.mse_loss(features, targets)
+
+
 def load_lte(path):
     """Label-text embeddings as float32 (no pickle); sha256 checked against the provenance JSON."""
     with open(path[:-4] + ".json") as handle:
@@ -162,6 +172,7 @@ class LANDERServer(GenReplayServer):
     def _prepare_client(self, client, task, round_in_task, global_round):
         super()._prepare_client(client, task, round_in_task, global_round)
         cpt = int(self.args.cpt)
+        client.round_in_task = round_in_task
         client.lte = self.lte
         client.local_seed = self._replay_seed(client.id, global_round)
         client.task_classes = self.class_order[task * cpt:(task + 1) * cpt]
@@ -223,8 +234,7 @@ class LANDERServer(GenReplayServer):
                 loss_adv = loss_oh.new_zeros(())
                 if adv_w > 0 and ep - 1 > warmup + 1:  # official: after ep_start = warmup + 1
                     s_logits = student(xa)
-                    mask = (s_logits.argmax(1) != t_logits.argmax(1)).float()  # Eq. 14
-                    loss_adv = -(kldiv(s_logits, t_logits, 1.0, "none").sum(1) * mask).mean()
+                    loss_adv = adversarial_loss(s_logits, t_logits)
                 loss_f = bounding(t_att, lte[targets], r)
                 loss = bn_w * loss_bn + oh_w * loss_oh + adv_w * loss_adv + ltc * loss_f
                 if float(loss) < best_cost or best is None:
@@ -248,7 +258,7 @@ class LANDERServer(GenReplayServer):
         return {"best_loss_per_round": losses, "pool_size": int(len(self.pool))}
 
     def _student_step(self, student, teacher, opt, pool, gen):
-        """Eq. 12: KL(Q, S) at T = 20 + MSE(f_Q, f_S) on the pool, 50 steps."""
+        """Distill the teacher with the released feature-loss coefficient."""
         T, bs = float(required(self.args, "lander_student_T")), int(self.args.batch_size)
         student.train()
         for _ in range(int(required(self.args, "lander_student_steps"))):
@@ -257,7 +267,7 @@ class LANDERServer(GenReplayServer):
             with torch.no_grad():
                 t_logits, t_att = self._att(teacher, x)
             s_logits, s_att = self._att(student, x)
-            loss = kldiv(s_logits, t_logits, T) + F.mse_loss(s_att, t_att)
+            loss = student_loss(s_logits, t_logits, s_att, t_att, T, float(required(self.args, "lander_ltc")))
             opt.zero_grad()
             loss.backward()
             opt.step()

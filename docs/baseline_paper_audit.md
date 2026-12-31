@@ -8,7 +8,7 @@ The findings after the divider describe the **pre-repair** code. File locations 
 
 | Scope | Change and remaining assumptions |
 |---|---|
-| CAN and LANDER | Keep partial batches of at least two and skip singletons for batch normalization. CAN counts actual profiling steps. LANDER uses a per-example squared-distance hinge, current-task class counts, a disagreement gate and unit feature MSE. The shard table below measures the old loader. |
+| CAN and LANDER | Keep partial batches of at least two and skip singletons for batch normalization. CAN counts actual profiling steps. LANDER revision 3 follows the [released implementation](https://github.com/tmtuan1307/LANDER/blob/44d7acc103e4402c7f26348808d2febddf98a860/methods/lander.py) for the batch MSE hinge, cumulative class counts, agreement gate and LTC-weighted student MSE. The paper launcher uses fresh SGD with momentum 0.9 and weight decay 0.0005 each round. The starting learning rate is 0.04 with a per-task cosine schedule for CIFAR and milestones 50 and 75 for ImageNet. The 20-round tasks never reach those milestones. The shared protocol retains sample-weighted aggregation and the CIFAR-style generator for 64×64 inputs. The shard table below measures the old loader. |
 | FedCBDR, FEAT-F and CLIF-F | Use a fixed number of replacement draws, compact repeats and apply multiplicity times the sampling correction to per-row CE, normalized within each group. This is an interpretation of sampling-matrix scaling for CE. The simulator still has access to unmasked features. |
 | FeDMRA | Redistribute clipped quotas within feasible bounds, including zero-score clients. |
 | FedAvg, FedProx, FedNova and FedLwF | Refresh shards and labels at task boundaries. Construct each participant once. Normalize FedNova by accepted local step counts, which assumes plain SGD. Restrict LwF distillation to prior class IDs. |
@@ -20,7 +20,7 @@ The findings after the divider describe the **pre-repair** code. File locations 
 | FedL2P | Require VitL2P and a prompt pool. Freeze backbone and train prompt keys via the pull objective. Set l2p_backbone_path to compatible pretrained weights for a paper comparison. The historical ResNet fixture is incompatible. |
 | FedWeIT | Implement [Eqs. 1–2 and Algorithm 1](https://proceedings.mlr.press/v139/yoon21b/yoon21b.pdf) with the repository's LeNet dimensions, masked base uploads, retroactive adaptation and sampled peer knowledge. Evaluation uses task IDs and private heads with global label indices. Dense tensors simulate sparse communication. Memory and communication costs at full scale remain unverified. |
 
-The v1 launcher templates are restored and use the configured dataset root. The v2 registry adds baseline_revision 2 for CAN, LANDER, FedCBDR, FEAT-F and CLIF. Rerun affected comparisons with new outputs. Keep historical results separate. Unchanged methods retain the verification limits listed below.
+The v1 launcher templates are restored and use the configured dataset root. The v2 registry adds baseline_revision 3 for LANDER and 2 for CAN, FedCBDR, FEAT-F and CLIF. Rerun affected comparisons with new outputs. Keep historical results separate. Unchanged methods retain the verification limits listed below.
 
 ### Checks after repair
 
